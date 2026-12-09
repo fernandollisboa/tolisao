@@ -1,6 +1,6 @@
 # language: pt
 Funcionalidade: Cadastrar a chave pix
-  Chave aleatória, e-mail ou celular; CPF não, que todo mundo com o link vê a chave. Quem cadastra guarda um segredo no aparelho,
+  Chave aleatória, e-mail, celular ou CPF; o CPF só depois de um aviso, que todo mundo com o link vê a chave. Quem cadastra guarda um segredo no aparelho,
   e só esse aparelho consegue trocar ou apagar a chave depois, no cartão de quem é você.
 
   Contexto:
@@ -21,10 +21,9 @@ Funcionalidade: Cadastrar a chave pix
 
     Exemplos:
       | tipo               | chave            |
-      | CPF                | 123.456.789-09   |
-      | CPF sem pontos     | 12345678909      |
       | telefone fixo      | (83) 3222-1234   |
       | e-mail sem o ponto | fernando@exemplo |
+      | CPF que não fecha  | 123.456.789-00   |
 
   Esquema do Cenário: <tipo> passa
     Quando eu abro o evento como Fernando
@@ -40,6 +39,26 @@ Funcionalidade: Cadastrar a chave pix
       | e-mail          | Fernando@Exemplo.com                 | fernando@exemplo.com                 |
       | celular         | (83) 99999-8888                      | +5583999998888                       |
       | celular com +55 | +55 83 99999-8888                    | +5583999998888                       |
+
+  Esquema do Cenário: CPF passa depois do aviso
+    O CPF é um dado que a pessoa nem sempre quer mostrar: o aviso diz que todo mundo com o link vai ver.
+    Quando eu abro o evento como Fernando
+    E eu cadastro a chave pix "<chave>"
+    Então o cartão pergunta "Usar o CPF?" com o botão "pode mostrar"
+    Quando eu confirmo
+    Então aparece o aviso "Chave Pix salva"
+    E o banco guarda a chave do Fernando "12345678909"
+
+    Exemplos:
+      | chave          |
+      | 123.456.789-09 |
+      | 12345678909    |
+
+  Cenário: CPF sem confirmar o aviso não salva
+    Quando eu abro o evento como Fernando
+    E eu cadastro a chave pix "123.456.789-09"
+    E eu volto
+    Então o banco não tem chave do Fernando
 
   Cenário: outro aparelho não troca a chave
     Dado que o Fernando já cadastrou a chave pix "7d9f2a1c-3b4e-4f5a-8c6d-0e1f2a3b4c5d" em outro aparelho
@@ -140,6 +159,14 @@ Funcionalidade: Cadastrar a chave pix
       Quando eu abro o evento como Fernando
       Então o banco guarda a chave do Fernando "fernando@exemplo.com"
       E não aparece o botão de cadastrar pix
+
+    Exemplo: o CPF não vai sozinho pro evento seguinte
+      Cada evento é outra turma: o aviso de que todo mundo vê o CPF vale pra um só.
+      Dado que eu já usei a chave pix "12345678909" como Fernando
+      E que este aparelho foi Fernando em 2 eventos
+      Quando eu abro o evento como Fernando
+      Então aparece o botão de cadastrar pix
+      E o banco não tem chave do Fernando
 
     Exemplo: outra chave, pelo cartão de quem é você
       Dado que eu já usei a chave pix "fernando@exemplo.com" em outro evento

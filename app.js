@@ -1098,10 +1098,10 @@
     k = k.trim();
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(k)) return k.toLowerCase();
     if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(k) && /^[\x20-\x7e]+$/.test(k)) return k.toLowerCase();
-    return celularPix(k);
+    return celularPix(k) || cpfPix(k);
   }
-  /** celular com DDD vira a chave pix no formato do BCB (+55DDDNÚMERO). CPF não passa: escrito
-   *  como CPF, ou 11 dígitos sem o +55 que fecham o dígito de CPF (aí não dá pra saber o que é) */
+  /** celular com DDD vira a chave pix no formato do BCB (+55DDDNÚMERO). CPF não entra aqui: escrito
+   *  como CPF, ou 11 dígitos sem o +55 que fecham o dígito de CPF (aí vale o CPF; pra celular, põe o +55) */
   function celularPix(k) {
     if (!/^[\d\s()+.-]+$/.test(k) || /^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(k)) return null;
     const d = k.replace(/\D/g, ''),
@@ -1110,6 +1110,14 @@
     if (d.length === 11 && !k.startsWith('+') && cpfValido(n)) return null;
     return '+55' + n;
   }
+  /** CPF, com pontos ou sem, vira os 11 números (o formato da chave CPF no BCB). Todo mundo com o link vê a chave:
+   *  o savePix só grava depois do aviso, e o aparelho não lembra ela pra outros eventos */
+  function cpfPix(k) {
+    if (!/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test(k)) return null;
+    const d = k.replace(/\D/g, '');
+    return cpfValido(d) ? d : null;
+  }
+  const ehCpf = (key) => /^\d{11}$/.test(key);
   /** os dois dígitos verificadores do CPF batem */
   function cpfValido(c) {
     if (/^(\d)\1{10}$/.test(c)) return false;
@@ -1122,8 +1130,8 @@
   }
   async function savePix() {
     if (!me) return showWho();
-    // a chave fica à vista de todo mundo do evento: celular passa (o grupo já tem o número),
-    // CPF não. O erro fica no próprio cartão, que não fecha — um toast no pé da tela a pessoa nem via
+    // a chave fica à vista de todo mundo do evento: celular passa (o grupo já tem o número), CPF só depois
+    // do aviso. O erro fica no próprio cartão, que não fecha — um toast no pé da tela a pessoa nem via
     const k = await askText(
       'Chave Pix',
       '',
@@ -1131,18 +1139,22 @@
       pixKeys[me] || minhaChave(),
       'salvar',
       (v) => !!validPixKey(v),
-      '✋ CPF não ✋',
+      '✋ isso não é chave pix ✋',
     );
     if (k === null) return;
     const key = validPixKey(k);
     if (!key) return;
+    if (ehCpf(key) && !(await ask('Usar o CPF?', 'todo mundo com o link do evento vai ver o seu CPF.', 'pode mostrar')))
+      return;
     await putPix(me, key);
   }
   /** a chave que o dono cadastrou neste aparelho, se ainda serve e se quem eu sou aqui (ou `nome`) é ele: pros
    *  outros nomes o aparelho não sugere nada. A chave lembrada antes do pixName é do dono */
   const minhaChave = (nome = temMe() ? nameOf(me) : '') => {
-    const k = (typeof device().pixKey === 'string' && validPixKey(device().pixKey)) || '',
-      dela = typeof device().pixName === 'string' && device().pixName ? device().pixName : dono().nome;
+    // CPF não se oferece nem entra sozinho: cada evento pede o aviso de novo
+    let k = (typeof device().pixKey === 'string' && validPixKey(device().pixKey)) || '';
+    if (ehCpf(k)) k = '';
+    const dela = typeof device().pixName === 'string' && device().pixName ? device().pixName : dono().nome;
     return k && nome && buscaNome(nome) === buscaNome(dela) && souDono(nome) ? k : '';
   };
   /** o dono em PIX_DIRETO eventos ou mais nem toca: a chave dele entra sozinha, uma vez por evento */
@@ -1194,10 +1206,11 @@
       if (!r.ok) return toast('A chave não salvou, tenta de novo');
       // a minha chave fica lembrada no aparelho, pra oferecer no próximo evento (só a chave: o tok é de cada evento)
       if (pid === eu) {
-        if (key) {
+        // o CPF não fica lembrado (minhaChave): a chave de antes continua pros outros eventos
+        if (key && !ehCpf(key)) {
           setDevice('pixKey', key);
           setDevice('pixName', nameOf(eu));
-        } else if (device().pixKey === pixKeys[pid]) {
+        } else if (!key && device().pixKey === pixKeys[pid]) {
           setDevice('pixKey', undefined);
           setDevice('pixName', undefined);
         }

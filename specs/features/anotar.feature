@@ -258,8 +258,21 @@ Funcionalidade: Anotar um gasto
     Então a parte da Júlia fica "40,00"
     E o formulário diz que fechou
 
+  Cenário: qualquer um corrige o item, e ele continua de quem anotou
+    No rolê quem viu o erro conserta na hora, sem caçar quem anotou. A linha diz quem anotou e quem mexeu.
+    Dado que a Lia anotou o "Gasolina ida"
+    Quando eu abro o evento como Fernando
+    E eu abro a lista de itens
+    E eu edito o "Gasolina ida"
+    E eu troco o valor pra R$ 140,00 e salvo
+    Então o "Gasolina ida" diz "anotado por Lia · editado por Fernando · era 136,00"
+    E eu posso editar mas não excluir o "Gasolina ida"
+    Quando eu abro o evento como Lia em outro aparelho
+    E eu abro a lista de itens
+    Então eu posso editar e excluir o "Gasolina ida"
+
   Regra: o item é de quem anotou, mesmo depois de trocar de nome
-    Só quem anotou edita e exclui o item. Trocar de nome no Quem vai? não tira isso de ninguém,
+    Qualquer um edita, mas só quem anotou exclui o item. Trocar de nome no Quem vai? não tira isso de ninguém,
     e quem chega depois com o nome antigo não ganha os itens de outra pessoa.
 
     Exemplo: quem trocou de nome continua dona do que anotou
@@ -279,5 +292,5 @@ Funcionalidade: Anotar um gasto
       E que entrou na turma outra Lia
       Quando eu abro o evento como Lia
       E eu abro a lista de itens
-      Então eu não posso editar nem excluir o "Gasolina ida"
+      Então eu posso editar mas não excluir o "Gasolina ida"
       E o "Gasolina ida" diz que foi anotado por Liazinha

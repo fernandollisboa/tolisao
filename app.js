@@ -2298,15 +2298,22 @@
                 .filter(Boolean)
                 .join(' de ')
             : '';
-          const by = g
-            ? `<span class="by"> · editado${autorNome(g) ? ` por ${autorHtml(g)}` : ''}${era ? ` · era ${era}` : ''}</span>`
-            : autorNome(e) && !anotouQuem(e, e.payer)
-              ? `<span class="by"> · anotado por ${autorHtml(e)}</span>`
+          // qualquer um edita, mas o item continua de quem anotou: a linha diz as duas coisas
+          // (o "anotado por" sai quando quem anotou é quem pagou ou quem editou)
+          const editor = g ? autorNome(g) : '';
+          const anotou =
+            autorNome(e) && !anotouQuem(e, e.payer) && !(g && editor === autorNome(e))
+              ? ` · anotado por ${autorHtml(e)}`
               : '';
+          const mexeu = g ? ` · editado${editor ? ` por ${autorHtml(g)}` : ''}${era ? ` · era ${era}` : ''}` : '';
+          const by = anotou || mexeu ? `<span class="by">${anotou}${mexeu}</span>` : '';
+          // excluir continua só de quem anotou
           const meu = e.byId || e.by ? anotouQuem(e, me) : !!me && e.payer === me;
-          const botoes = meu
-            ? `<button class="edita" data-edit-expense="${e.id}" title="editar">editar</button><button class="danger" data-del-expense="${e.id}" title="Excluir" aria-label="excluir o gasto ${esc(e.desc)}">✕</button>`
-            : '';
+          const botoes =
+            (me ? `<button class="edita" data-edit-expense="${e.id}" title="editar">editar</button>` : '') +
+            (meu
+              ? `<button class="danger" data-del-expense="${e.id}" title="Excluir" aria-label="excluir o gasto ${esc(e.desc)}">✕</button>`
+              : '');
           return (
             head +
             `<div class="item ${openItems.has(e.id) ? 'open' : ''}" data-item="${e.id}">` +
@@ -4409,6 +4416,9 @@
     }
     if (velho) {
       exp.at = velho.at;
+      // quem editou fica no rastro da edição; o item segue de quem anotou
+      exp.by = velho.by;
+      exp.byId = velho.byId;
       apagaItem(velho, exp.id);
     } else aAvisar.add(exp.id); // gasto novo: quem divide fica sabendo no celular (editar não avisa)
     state.expenses.push(exp);

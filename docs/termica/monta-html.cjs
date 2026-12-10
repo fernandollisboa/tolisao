@@ -1,8 +1,7 @@
 // junta o Estúdio original com os modelos do tô lisa: um <script> a mais no fim, sem mexer no resto
 const fs = require('fs'), path = require('path'), D = __dirname;
 const NOMES = [['nota', 'tô lisa · nota'], ['comanda', 'tô lisa · comanda'], ['cobranca', 'tô lisa · cobrança Pix (lote)'], ['pago', 'tô lisa · recibo de pago (lote)'],
-  ['mesa', 'tô lisa · plaquinha de mesa'], ['divulga-a', 'tô lisa · divulgação (cartaz)'], ['divulga-b', 'tô lisa · divulgação (lambe)'], ['lambe-faixas', 'tô lisa · lambe (faixas)'], ['lambe-crescendo', 'tô lisa · lambe (crescendo)'],
-  ['lb-og3', 'tô lisa · lambe da prévia 1 (Lula)'], ['lb-og4', 'tô lisa · lambe da prévia 2 (diva)'], ['lb-og5', 'tô lisa · lambe da prévia 3 (gato)'], ['lb-og6', 'tô lisa · lambe da prévia 4 (racha a conta)'], ['lb-inicio', 'tô lisa · lambe da prévia 5 (tô lisa)']];
+  ['mesa', 'tô lisa · plaquinha de mesa'], ['divulga-a', 'tô lisa · divulgação (cartaz)'], ['divulga-b', 'tô lisa · divulgação (lambe)'], ['lambe-faixas', 'tô lisa · lambe (faixas)'], ['lambe-crescendo', 'tô lisa · lambe (crescendo)']];
 let diva = null; const mods = {};
 for (const [arq, nome] of NOMES) {
   const d = JSON.parse(fs.readFileSync(path.join(D, 'modelos', `tolisa-${arq}.json`), 'utf8'));

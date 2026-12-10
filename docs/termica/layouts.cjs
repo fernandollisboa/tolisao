@@ -6,7 +6,6 @@ const L = (st = 'dashed', th = 2) => ({ t: 'line', th, st, h: th + 8, x: 6, w: W
 const IMG = (w, th = 128) => ({ t: 'img', src: 'DIVA', w, h: w, m: 'd', th, x: CX(w) });
 const QR = (s, w) => ({ t: 'qr', s, w, h: w, x: CX(w) });
 const M = 2, Tm = (s, z, o = {}) => T(s, z, { x: M, w: W - 2 * M, ...o }), TLm = (s, s2, z = 12, o = {}) => TL(s, s2, z, { x: M, w: W - 2 * M, ...o }), Lm = (st = 'dashed', th = 2) => ({ ...L(st, th), x: M, w: W - 2 * M });
-const ARQ = (arq, crop, w, h, th = 128) => ({ t: 'img', src: 'ARQ:' + arq, crop, w, h, m: 'd', th, x: CX(w) });
 const SITE = 'https://tolisa.com.br/';
 const EVENTO = 'https://tolisa.com.br/?evento=m89819';
 const CHAVE = { key: 'fernando@exemplo.com', nm: 'FERNANDO', city: 'RECIFE' };
@@ -207,9 +206,4 @@ module.exports = { Wmm, W, PX, layouts: [
     [Tm('COBRA PELO', 15, { b: 1 }), 0], [Tm('tô lisa', 44, { b: 1 }), 6], [QR(SITE, 104), 2], [Tm('tolisa.com.br', 18, { b: 1 }), 2], [Tm('sem app · sem cadastro', 12), 8],
     [Tm('QUEM ME DEVE? QUEM ME DEVE?', 13, { b: 1 }), 0], [Tm('TÔ LISA\nQUEM ME DEVE?\nTÔ LISA', 20, { b: 1, inv: 1 }), 0], [Tm('✂ - - - - - - - - - - - - - -', 12), 0],
   ] },
-  { nome: 'lb-og3', titulo: 'lambe da prévia · com o Lula', itens: [[{ ...ARQ(require('path').join(__dirname, 'lambes/og3.jpg'), null, W - 4, Math.round((W - 4) * 1187 / 642)), x: 2, fx: 'grayscale(1) brightness(1.2) contrast(1.6)' }, 0]] },
-  { nome: 'lb-og4', titulo: 'lambe da prévia · diva no meio', itens: [[{ ...ARQ(require('path').join(__dirname, 'lambes/og4.jpg'), null, W - 4, Math.round((W - 4) * 1186 / 642)), x: 2, fx: 'grayscale(1) brightness(1.2) contrast(1.6)' }, 0]] },
-  { nome: 'lb-og5', titulo: 'lambe da prévia · gato e 😳', itens: [[{ ...ARQ(require('path').join(__dirname, 'lambes/og5.jpg'), null, W - 4, Math.round((W - 4) * 1188 / 642)), x: 2, fx: 'grayscale(1) brightness(1.2) contrast(1.6)' }, 0]] },
-  { nome: 'lb-og6', titulo: 'lambe da prévia · racha a conta', itens: [[{ ...ARQ(require('path').join(__dirname, 'lambes/og6.jpg'), null, W - 4, Math.round((W - 4) * 1188 / 642)), x: 2, fx: 'grayscale(1) brightness(1.2) contrast(1.6)' }, 0]] },
-  { nome: 'lb-inicio', titulo: 'lambe da prévia · tô lisa', itens: [[{ ...ARQ(require('path').join(__dirname, 'lambes/inicio.jpg'), null, W - 4, Math.round((W - 4) * 1159 / 467)), x: 2, fx: 'grayscale(1) brightness(1.2) contrast(1.6)' }, 0]] },
 ] };

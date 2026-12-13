@@ -194,7 +194,8 @@ h2.longo{font-size:20px;letter-spacing:1px;white-space:nowrap}
    que abre, os itens saem de trás da linha em leque, como os quitados antigos: todos do topo da lista (o --topo de cada
    um, medido no toque; as linhas têm alturas diferentes) e o de cima por cima. O .leque é do toque, não de cada render:
    um sync com a lista aberta não abre o leque de novo. As outras opções ficaram em docs/animacoes.md */
-#itemsBody{overflow:clip;margin-top:8px}
+/* a lista se estica até a borda do papel dos dois lados: o recorte não come o "novo" da margem */
+#itemsBody{overflow:clip;margin:8px -18px 0;padding:0 18px}
 /* o z-index do leque fica preso dentro da lista: o item sai de trás da linha (z-index 1 ali em cima), e o fundo
    dele não cobre a borda de baixo dela no abre e no fecha (#388) */
 #expenses{isolation:isolate}
@@ -535,7 +536,21 @@ button.ico.amb.minha{max-width:100%;text-transform:none;white-space:nowrap} butt
 #gone>.c{margin-top:10px} #goneToggle{color:var(--muted)}
 button.edita{border-color:transparent;background:transparent;text-decoration:underline;padding:2px 6px;display:none}
 .item.open button.edita{display:inline-block}
-.tag{display:inline-block;border:1px solid var(--ink);padding:0 5px;font-size:13px;line-height:1.4;margin-right:6px;vertical-align:2px;text-transform:uppercase}
+/* o que chegou desde a última visita: faixa de marca-texto na cor de quem pagou atrás da linha e "novo" (ou "mudou")
+   de caneta, deitado na margem. Os dois ficam fora do fluxo: o nome não sai do alinhamento dos outros. O isolation
+   prende a faixa (z-index -1) atrás do texto da linha e na frente do papel */
+.row.nv{isolation:isolate}
+.row.nv:before{content:"";position:absolute;left:-6px;right:-6px;top:16%;bottom:12%;background:color-mix(in srgb,var(--ri,var(--ink)) 16%,transparent);z-index:-1;border-radius:3px 8px 4px 9px/9px 3px 8px 4px;transform:rotate(-.4deg);transform-origin:left;pointer-events:none}
+.row .tag{position:absolute;left:-9px;top:50%;font:9px/1 'Permanent Marker',cursive;letter-spacing:.5px;color:var(--ink);text-transform:lowercase;transform:translate(-50%,-50%) rotate(-90deg);white-space:nowrap}
+/* a faixa corre da esquerda pra direita e o "novo" se escreve (de baixo pra cima, que ele está deitado) */
+html[data-escuro] .row.nv:before{background:color-mix(in srgb,var(--ri,var(--ink)) 26%,transparent)}
+@keyframes marcaTexto{from{transform:rotate(-.4deg) scaleX(0)}}
+@keyframes escreve{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.row.nv.marca:before{animation:marcaTexto .4s ease-out both;animation-delay:var(--nd,0ms)}
+.row.nv.marca .tag{animation:escreve .3s linear both;animation-delay:calc(var(--nd,0ms) + .3s)}
+#itemsBody.marcando .row.nv:before{animation:marcaTexto .4s ease-out .45s both}
+#itemsBody.marcando .row.nv .tag{animation:escreve .3s linear .75s both}
+@media (prefers-reduced-motion:reduce){.row.nv.marca:before,.row.nv.marca .tag,#itemsBody.marcando .row.nv:before,#itemsBody.marcando .row.nv .tag{animation:none}}
 .day{font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:2px;text-align:center;margin:10px 0 2px}
 /* cada item é uma unidade: o nome e o "quem pagou" colados, e um fio pontilhado entre um item e outro.
    Aberto, o nome comprido quebra em vez de cortar */

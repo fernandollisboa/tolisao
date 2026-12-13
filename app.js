@@ -884,6 +884,7 @@
     fab: 0, // a vez de cada bloco
     naTela: { mine: false, itens: false, settle: false },
     riscos: new Map(), // pagamento -> quando o risco dele começa (pode ser no futuro)
+    marcas: new Map(), // pagamento novo -> quando o marca-texto passa nele, depois dos riscos
     pix: new Map(), // pessoa -> quando o copiar pix dela brota
     cutucas: [], // timers do Sou Fulano e do ✎
     viuItens: false, // a linha dos itens convida com um verbo ("ver os 3 itens") até a pessoa abrir
@@ -897,6 +898,10 @@
   let anim = novaNota();
   const RISCO_MS = 550,
     RISCO_GAP = 130;
+  // o que chegou desde a última visita: o marca-texto passa (400 ms) e o "novo" se escreve na margem (300 ms, a partir
+  // dos 300), uma linha atrás da outra
+  const MARCA_MS = 600,
+    MARCA_GAP = 300;
   // a caneta é rápida, mas não escreve dois traços ao mesmo tempo: cada volta começa
   // quando a anterior fecha, dentro da linha e de uma linha pra outra
   const DESENHA_MS = 180,
@@ -971,6 +976,12 @@
       css: `--rot:${rot}deg;--dy:${dy}px`,
       rd: dt < RISCO_MS ? `--rd:${-dt}ms` : '',
     };
+  };
+  /** o marca-texto do pagamento novo: a classe e o atraso, retomando de onde estava se o #settle for refeito */
+  const marcaStyle = (id) => {
+    const t = anim.marcas.get(id),
+      dt = t === undefined ? Infinity : Date.now() - t;
+    return dt < MARCA_MS ? { cls: ' marca', css: `;--nd:${-dt}ms` } : { cls: '', css: '' };
   };
   /** traço de marca-texto feito à mão: ângulo, altura e pontas tortas, fixos por linha */
   const markStyle = (seed, color) => {
@@ -1634,7 +1645,10 @@
     overlayCancel = () => setRoom('naoSou', p.id);
   }
   /** chegou depois da última visita e foi outra pessoa que anotou */
-  const tagNovo = (e) => (lastSeen > 0 && e.at > lastSeen && !anotouQuem(e, me) ? '<span class="tag">novo</span>' : '');
+  const ehNovo = (e) => lastSeen > 0 && e.at > lastSeen && !anotouQuem(e, me);
+  /** o "novo" de caneta na margem. A linha que leva ele ganha a classe `nv` (a faixa de marca-texto atrás): a etiqueta
+   *  fica fora do fluxo e o nome não sai do alinhamento dos outros */
+  const tagNovo = (e) => (ehNovo(e) ? '<span class="tag">novo</span>' : '');
   /** foi editado depois da última visita, e por outra pessoa @param {Gone | undefined} g */
   const tagMudou = (g) =>
     g && lastSeen > 0 && g.goneAt > lastSeen && !anotouQuem(g, me) ? '<span class="tag">mudou</span>' : '';
@@ -1899,6 +1913,10 @@
     anim.settle = agenda(nMeus ? (nMeus - 1) * VOLTA_GAP + DESENHA_GAP + DESENHA_MS : 0);
     anim.risco = agenda(pays.length ? (pays.length - 1) * RISCO_GAP + RISCO_MS : 0);
     pays.forEach((e, i) => anim.riscos.set(e.id, anim.risco + i * RISCO_GAP));
+    // depois dos riscos, o marca-texto passa nos pagamentos que chegaram desde a última visita
+    const novos = pays.filter(ehNovo);
+    const t = agenda(novos.length ? (novos.length - 1) * MARCA_GAP + MARCA_MS : 0);
+    novos.forEach((e, i) => anim.marcas.set(e.id, t + i * MARCA_GAP));
   }
   /** com a fila no fim, o Sou Fulano sublinha e, com a tela parada um tempo, o ✎ se
    *  apresenta. Só depois que cada seção à vista pegou a vez, senão o ✎ furava a fila */
@@ -2254,7 +2272,8 @@
       .map((e) => {
         const st = stampStyle(e.id),
           cor = colorOf(e.payer);
-        const quem = `<span class="n">${tagNovo(e)}${nomeHtml(e.payer)} → ${nomeHtml(e.among[0])}</span>`;
+        const quem = `<span class="n">${tagNovo(e)}${nomeHtml(e.payer)} → ${nomeHtml(e.among[0])}</span>`,
+          mk = ehNovo(e) ? marcaStyle(e.id) : null;
         // três toques no carimbo desfazem o pagamento
         const desfaz = ` data-undo="${e.id}"`;
         // perdão é pagamento com outro carimbo; o "por" aparece quando quem perdoou não é quem recebe
@@ -2262,7 +2281,15 @@
         const carimbo = `<span class="stampbox"><span class="stamp"${desfaz} style="color:${cor};${st.css}" title="${quando} em ${new Date(e.at).toLocaleDateString('pt-BR')}">${selo}</span></span>`;
         const dono = e.forgiven ? e.among[0] : e.payer;
         const por = autorNome(e) && !anotouQuem(e, dono) ? `<div class="small">por ${esc(autorNome(e))}</div>` : '';
-        return linha(quem + carimbo, valorHtml(centavos(e)), 'paid' + st.cls, '', `--ri:${cor};${st.rd}`) + por;
+        return (
+          linha(
+            quem + carimbo,
+            valorHtml(centavos(e)),
+            'paid' + st.cls + (mk ? ' nv' + mk.cls : ''),
+            '',
+            `--ri:${cor};${st.rd}${mk ? mk.css : ''}`,
+          ) + por
+        );
       })
       .join('');
     $('#settle').innerHTML = (deve || nada) + pagos;
@@ -2304,13 +2331,20 @@
               ? `<span class="by"> · anotado por ${autorHtml(e)}</span>`
               : '';
           const meu = e.byId || e.by ? anotouQuem(e, me) : !!me && e.payer === me;
+          const tag = tagNovo(e) || tagMudou(g);
           const botoes = meu
             ? `<button class="edita" data-edit-expense="${e.id}" title="editar">editar</button><button class="danger" data-del-expense="${e.id}" title="Excluir" aria-label="excluir o gasto ${esc(e.desc)}">✕</button>`
             : '';
           return (
             head +
             `<div class="item ${openItems.has(e.id) ? 'open' : ''}" data-item="${e.id}">` +
-            linha(`${tagNovo(e) || tagMudou(g)}${esc(e.desc)}`, reais(centavos(e))) +
+            linha(
+              `${tag}${esc(e.desc)}`,
+              reais(centavos(e)),
+              tag ? 'nv' : '',
+              '',
+              tag ? `--ri:${colorOf(e.payer)}` : '',
+            ) +
             `<div class="small"><span>${nomeHtml(e.payer)} pagou · ${howText(e, nomeHtml, true)}${by}</span>${botoes}</div></div>`
           );
         })
@@ -4174,6 +4208,8 @@
     corpo.classList.toggle('fechando', anima && !itemsOpen);
     // o leque é só do toque que abre (o style.css): tira no fim, senão o próximo render abria de novo
     corpo.classList.toggle('leque', itemsOpen && anima);
+    // o marca-texto passa no que é novo depois que o leque assenta, e só no toque que abre
+    corpo.classList.toggle('marcando', itemsOpen && anima);
     if (!anima) return;
     const caixa = corpo.getBoundingClientRect(),
       ate = itemsOpen ? caixa.height : 0;
@@ -4207,6 +4243,7 @@
       l.style.setProperty('--topo', `${y - y0}px`);
     }
     setTimeout(() => corpo.classList.remove('leque'), 700);
+    setTimeout(() => corpo.classList.remove('marcando'), 1200);
   };
   /** @type {HTMLElement | null} */
   let sheetDeQuem = null;

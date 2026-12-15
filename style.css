@@ -506,9 +506,8 @@ button.ico.amb.minha{max-width:100%;text-transform:none;white-space:nowrap} butt
 #mineRows .row.hdr{font-size:15px;color:var(--ink2);line-height:1.4;margin-top:6px} #mineRows .row.hdr .v{font-size:15px;text-transform:uppercase} #mineRows .row.hdr .d{visibility:hidden}
 /* linha de quem eu devo: circulada à caneta, com a volta dupla de quem rabisca duas vezes */
 /* as duas voltas ficam em pseudo-elementos pra poderem ser desenhadas sem mexer no número */
-/* a volta é maior que a linha: sem folga ela encostava na de cima e na de baixo,
-   e a barriga da direita ia parar em cima da borda do papel */
-#settle .row.mine{margin:5px 0}
+/* a volta é maior que a linha e encosta na de cima e na de baixo: a linha não ganha folga, que a nota anda num passo
+   só (o dono escolheu assim) */
 .row.mine .v{position:relative;z-index:3;padding:2px 7px;margin:0 -5px;cursor:pointer}   /* acima do risco da linha vizinha */
 .row.mine .v:after{content:"";position:absolute;inset:-2px;border:2.5px solid var(--mk,#7a6a4a);border-radius:40% 60% 45% 55%/60% 45% 55% 40%;pointer-events:none}
 .row.mine .v:before{content:"";position:absolute;inset:-5px -4px -4px -5px;border:2px solid var(--mk,#7a6a4a);border-radius:55% 45% 60% 40%/45% 60% 40% 55%;opacity:.8;transform:rotate(1.5deg);pointer-events:none}
@@ -547,10 +546,14 @@ html[data-escuro] .row.nv:before{background:color-mix(in srgb,var(--ri,var(--ink
 @keyframes marcaTexto{from{transform:rotate(-.4deg) scaleX(0)}}
 @keyframes escreve{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .row.nv.marca:before{animation:marcaTexto .4s ease-out both;animation-delay:var(--nd,0ms)}
-.row.nv.marca .tag{animation:escreve .3s linear both;animation-delay:calc(var(--nd,0ms) + .3s)}
+/* depois de escrito, o "novo" treme de caneta a cada 2,5 s (TREME_MS no app.js); o --nt põe a volta no compasso do
+   relógio, senão cada sync refazia a linha e recomeçava ela */
+@keyframes treme{0%,80%,100%{transform:translate(-50%,-50%) rotate(-90deg)}84%{transform:translate(-50%,-50%) rotate(-78deg) scale(1.25)}88%{transform:translate(-50%,-50%) rotate(-100deg) scale(1.25)}92%{transform:translate(-50%,-50%) rotate(-84deg) scale(1.1)}96%{transform:translate(-50%,-50%) rotate(-93deg)}}
+.row.nv .tag{animation:treme 2.5s ease-in-out var(--nt,0ms) infinite}
+.row.nv.marca .tag{animation:escreve .3s linear calc(var(--nd,0ms) + .3s) both,treme 2.5s ease-in-out calc(var(--nd,0ms) + .6s) infinite}
 #itemsBody.marcando .row.nv:before{animation:marcaTexto .4s ease-out .45s both}
-#itemsBody.marcando .row.nv .tag{animation:escreve .3s linear .75s both}
-@media (prefers-reduced-motion:reduce){.row.nv.marca:before,.row.nv.marca .tag,#itemsBody.marcando .row.nv:before,#itemsBody.marcando .row.nv .tag{animation:none}}
+#itemsBody.marcando .row.nv .tag{animation:escreve .3s linear .75s both,treme 2.5s ease-in-out 1.05s infinite}
+@media (prefers-reduced-motion:reduce){.row.nv.marca:before,.row.nv .tag,.row.nv.marca .tag,#itemsBody.marcando .row.nv:before,#itemsBody.marcando .row.nv .tag{animation:none}}
 .day{font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:2px;text-align:center;margin:10px 0 2px}
 /* cada item é uma unidade: o nome e o "quem pagou" colados, e um fio pontilhado entre um item e outro.
    Aberto, o nome comprido quebra em vez de cortar */

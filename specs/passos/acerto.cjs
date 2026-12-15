@@ -58,11 +58,6 @@ When('eu toco duas vezes no carimbo do pagamento {string}', async ({ mundo }, tx
 Then('nenhum cartão abre', async ({ mundo }) => { await expect(mundo.p.locator('#overlay')).toBeHidden(); });
 When('eu desfaço o pagamento {string}', async ({ mundo }, txt) => { await desfaz(mundo.p, txt); await mundo.p.click('#okBtn'); });
 Then('o pagamento {string} está carimbado {string}', async ({ mundo }, txt, selo) => { await expect(pago(mundo.p, txt).locator('.stamp', { hasText: selo })).toHaveCount(1); });
-Then('o pagamento {string} está carimbado {string} por {word}', async ({ mundo }, txt, selo, quem) => {
-  const l = pago(mundo.p, txt).filter({ has: mundo.p.locator('.stamp', { hasText: selo }) });
-  await expect(l.locator('.stamp')).toHaveText(selo);
-  await expect(l.locator('xpath=following-sibling::*[1]')).toHaveText(`por ${quem}`);
-});
 Then('o pagamento {string} continua carimbado', async ({ mundo }, txt) => {
   const selo = pago(mundo.p, txt).locator('.stamp');
   await expect(selo).toBeVisible(); await expect(selo).toHaveText('PAGO');

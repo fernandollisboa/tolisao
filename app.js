@@ -901,7 +901,8 @@
   // o que chegou desde a última visita: o marca-texto passa (400 ms) e o "novo" se escreve na margem (300 ms, a partir
   // dos 300), uma linha atrás da outra
   const MARCA_MS = 600,
-    MARCA_GAP = 300;
+    MARCA_GAP = 300,
+    TREME_MS = 2500; // a volta do tremidinho do "novo" (o --nt, no style.css)
   // a caneta é rápida, mas não escreve dois traços ao mesmo tempo: cada volta começa
   // quando a anterior fecha, dentro da linha e de uma linha pra outra
   const DESENHA_MS = 180,
@@ -1647,11 +1648,12 @@
   /** chegou depois da última visita e foi outra pessoa que anotou */
   const ehNovo = (e) => lastSeen > 0 && e.at > lastSeen && !anotouQuem(e, me);
   /** o "novo" de caneta na margem. A linha que leva ele ganha a classe `nv` (a faixa de marca-texto atrás): a etiqueta
-   *  fica fora do fluxo e o nome não sai do alinhamento dos outros */
-  const tagNovo = (e) => (ehNovo(e) ? '<span class="tag">novo</span>' : '');
+   *  fica fora do fluxo e o nome não sai do alinhamento dos outros. Ela treme de tempos em tempos (TREME_MS); a linha é
+   *  refeita a cada sync, e o atraso negativo pelo relógio segura o compasso em vez de recomeçar a volta */
+  const etiqueta = (txt) => `<span class="tag" style="--nt:${-(Date.now() % TREME_MS)}ms">${txt}</span>`;
+  const tagNovo = (e) => (ehNovo(e) ? etiqueta('novo') : '');
   /** foi editado depois da última visita, e por outra pessoa @param {Gone | undefined} g */
-  const tagMudou = (g) =>
-    g && lastSeen > 0 && g.goneAt > lastSeen && !anotouQuem(g, me) ? '<span class="tag">mudou</span>' : '';
+  const tagMudou = (g) => (g && lastSeen > 0 && g.goneAt > lastSeen && !anotouQuem(g, me) ? etiqueta('mudou') : '');
   /** uma linha da nota: texto à esquerda, pontinhos, valor à direita (`vat` são atributos a mais no valor) */
   const linha = (l, v, cls = '', extra = '', style = '', vat = '') =>
     `<div class="row ${cls}"${style ? ` style="${style}"` : ''}><span class="l">${l}</span><span class="d"></span><span class="v"${vat}>${v}</span>${extra}</div>`;
@@ -2278,17 +2280,16 @@
         const desfaz = ` data-undo="${e.id}"`;
         // perdão é pagamento com outro carimbo; o "por" aparece quando quem perdoou não é quem recebe
         const [selo, quando] = e.forgiven ? ['PERDOADO', 'perdoado'] : ['PAGO', 'pago'];
-        const carimbo = `<span class="stampbox"><span class="stamp"${desfaz} style="color:${cor};${st.css}" title="${quando} em ${new Date(e.at).toLocaleDateString('pt-BR')}">${selo}</span></span>`;
+        // quem marcou por outra pessoa fica só na dica do carimbo: uma linha embaixo tirava a nota do passo
         const dono = e.forgiven ? e.among[0] : e.payer;
-        const por = autorNome(e) && !anotouQuem(e, dono) ? `<div class="small">por ${esc(autorNome(e))}</div>` : '';
-        return (
-          linha(
-            quem + carimbo,
-            valorHtml(centavos(e)),
-            'paid' + st.cls + (mk ? ' nv' + mk.cls : ''),
-            '',
-            `--ri:${cor};${st.rd}${mk ? mk.css : ''}`,
-          ) + por
+        const por = autorNome(e) && !anotouQuem(e, dono) ? ` · por ${esc(autorNome(e))}` : '';
+        const carimbo = `<span class="stampbox"><span class="stamp"${desfaz} style="color:${cor};${st.css}" title="${quando} em ${new Date(e.at).toLocaleDateString('pt-BR')}${por}">${selo}</span></span>`;
+        return linha(
+          quem + carimbo,
+          valorHtml(centavos(e)),
+          'paid' + st.cls + (mk ? ' nv' + mk.cls : ''),
+          '',
+          `--ri:${cor};${st.rd}${mk ? mk.css : ''}`,
         );
       })
       .join('');

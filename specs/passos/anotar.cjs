@@ -235,7 +235,7 @@ When('outro aparelho anota:', async ({ mundo }, tabela) => {
 // a edição do outro aparelho é de um minuto antes da minha (o relógio da página começa em AGORA)
 const trocaValor = async ({ mundo }, quem, desc, valor) => {
   const sala = salaNoBanco(mundo), velho = sala.expenses.find(e => e.desc === desc);
-  sala.expenses = [...sala.expenses.filter(e => e !== velho), { ...velho, id: 'dooutro', amount: valor, by: quem }];
+  sala.expenses = [...sala.expenses.filter(e => e !== velho), { ...velho, id: 'dooutro', amount: valor }];
   sala.deleted = [...(sala.deleted || []), velho.id];
   sala.gone = [...(sala.gone || []), { id: velho.id, desc, amount: velho.amount, at: velho.at, by: quem, goneAt: AGORA - 60000, to: 'dooutro' }];
 };
@@ -264,8 +264,9 @@ Then('eu posso editar e excluir o {string}', async ({ mundo }, nome) => {
   await expect(item(mundo.p, nome).locator('[data-edit-expense]')).toHaveCount(1);
   await expect(item(mundo.p, nome).locator('[data-del-expense]')).toHaveCount(1);
 });
-Then('eu não posso editar nem excluir o {string}', async ({ mundo }, nome) => {
-  await expect(item(mundo.p, nome).locator('[data-edit-expense], [data-del-expense]')).toHaveCount(0);
+Then('eu posso editar mas não excluir o {string}', async ({ mundo }, nome) => {
+  await expect(item(mundo.p, nome).locator('[data-edit-expense]')).toHaveCount(1);
+  await expect(item(mundo.p, nome).locator('[data-del-expense]')).toHaveCount(0);
 });
 
 // o outro aparelho grava direto no banco, uns minutos antes: a minha nota ainda não sabe dele

@@ -28,7 +28,7 @@ Funcionalidade: Cadastrar a chave pix
   Esquema do Cenário: <tipo> passa
     Quando eu abro o evento como Fernando
     E eu cadastro a chave pix "<chave>"
-    Então aparece o aviso "Chave Pix salva"
+    Então aparece o aviso "Pix salvo. Agora é só esperar cair."
     E o cartão fecha
     E o banco guarda a chave do Fernando "<fica>"
     E o cabeçalho diz "sou Fernando"
@@ -46,7 +46,7 @@ Funcionalidade: Cadastrar a chave pix
     E eu cadastro a chave pix "<chave>"
     Então o cartão pergunta "Usar o CPF?" com o botão "pode mostrar"
     Quando eu confirmo
-    Então aparece o aviso "Chave Pix salva"
+    Então aparece o aviso "Pix salvo. Agora é só esperar cair."
     E o banco guarda a chave do Fernando "12345678909"
 
     Exemplos:
@@ -101,7 +101,7 @@ Funcionalidade: Cadastrar a chave pix
   Cenário: sem chave, o cartão de quem é você cadastra
     Quando eu abro o evento como Lia
     E eu cadastro a chave pix "lia@exemplo.com" pelo cartão de quem é você
-    Então aparece o aviso "Chave Pix salva"
+    Então aparece o aviso "Pix salvo. Agora é só esperar cair."
     E o banco guarda a chave da Lia "lia@exemplo.com"
 
   Cenário: trocar a chave no aparelho que cadastrou
@@ -110,7 +110,7 @@ Funcionalidade: Cadastrar a chave pix
     E eu toco no meu nome
     E eu toco em trocar a chave pix
     E eu troco a chave por "fernando@novo.com"
-    Então aparece o aviso "Chave Pix salva"
+    Então aparece o aviso "Pix salvo. Agora é só esperar cair."
     E o banco guarda a chave do Fernando "fernando@novo.com"
 
   # apagar grava a chave vazia: sem chave, qualquer aparelho cadastra de novo, como no começo
@@ -119,7 +119,7 @@ Funcionalidade: Cadastrar a chave pix
     E eu cadastro a chave pix "fernando@exemplo.com"
     E eu toco no meu nome
     E eu apago a chave pix
-    Então aparece o aviso "Chave Pix apagada"
+    Então aparece o aviso "Chave apagada."
     E o banco guarda a chave do Fernando ""
     Quando eu abro o evento como Fernando em outro aparelho
     E eu cadastro a chave pix "fernando@outro.com"
@@ -130,7 +130,7 @@ Funcionalidade: Cadastrar a chave pix
     Quando eu abro o evento como Fernando
     E este aparelho fica sem espaço
     E eu cadastro a chave pix "fernando@exemplo.com"
-    Então aparece o aviso "Sem espaço neste aparelho: a chave não salvou"
+    Então aparece o aviso "O celular tá sem espaço: a chave não salvou"
     E o banco não tem chave do Fernando
 
   Regra: a chave do dono do aparelho entra num toque, e depois sozinha
@@ -143,7 +143,7 @@ Funcionalidade: Cadastrar a chave pix
       Quando eu abro o evento como Fernando
       Então o botão do pix mostra a chave "fernando@exemplo.com"
       Quando eu toco em usar minha chave pix
-      Então aparece o aviso "Chave Pix salva"
+      Então aparece o aviso "Pix salvo. Agora é só esperar cair."
       E o banco guarda a chave do Fernando "fernando@exemplo.com"
       E não aparece o botão de cadastrar pix
 

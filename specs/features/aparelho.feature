@@ -36,7 +36,7 @@ Funcionalidade: O que fica guardado no aparelho
   Cenário: o segredo da chave nova fica na gaveta do evento
     Quando eu abro o evento como Júlia
     E eu cadastro a chave pix "julia@exemplo.com"
-    Então aparece o aviso "Chave Pix salva"
+    Então aparece o aviso "Pix salvo. Agora é só esperar cair."
     E o segredo que o banco guarda pra Júlia é o que ficou no aparelho
     Quando eu recarrego a página
     Então o cabeçalho diz "sou Júlia"

@@ -43,7 +43,8 @@ Funcionalidade: Meus eventos
       """
       TÔ LISA
       *** MEUS EVENTOS ***
-      no total: te devem R$ 70,00
+      ME DEVEM
+      R$ 70,00
       PRAIA
       R$ 100,00
       ✕
@@ -123,14 +124,28 @@ Funcionalidade: Meus eventos
     Quando eu confirmo
     Então a lista do cartão tem só "praia"
 
-  Cenário: o que mudou em outro aparelho entra no saldo da lista e na soma
+  Cenário: o que mudou em outro aparelho entra no saldo da lista e no extrato
     Com dois eventos ou mais, a soma dos saldos fica em cima da lista.
     Quando eu abro o evento "praia" como Lia
     E eu entro no evento "churras" como Lia
     E a Mengla paga R$ 100,00 pra Lia no "praia", em outro aparelho
     E eu toco no nome do evento
     Então o saldo do "praia" na lista é "quite"
-    E em cima da lista diz "no total: você deve R$ 30,00", em vermelho
+    E o extrato em cima da lista é:
+      | eu devo       | R$ 30,00  | vermelho |
+      | já me pagaram | R$ 100,00 | verde    |
+
+  Cenário: o extrato conta o que já me pagaram e o que eu paguei, em todos os eventos
+    Ver quanto dinheiro já voltou dá gosto. Conta até o evento quitado; perdoar não é receber.
+    Dado que a Mengla já pagou R$ 60,00 pra Lia no "praia"
+    E que a Lia já perdoou os R$ 40,00 da Mengla no "praia"
+    E que a Lia já pagou R$ 30,00 pra Júlia no "churras"
+    Quando eu abro o evento "churras" como Lia
+    E eu entro no evento "praia" como Lia
+    E eu toco no nome do evento
+    Então o extrato em cima da lista é:
+      | já me pagaram | R$ 60,00 | verde    |
+      | eu paguei     | R$ 30,00 | vermelho |
 
   Cenário: evento parado em que me devem diz há quanto tempo está parado
     Uma semana sem mudança e com dinheiro pra receber: no lugar da data, a lista lembra de cobrar.

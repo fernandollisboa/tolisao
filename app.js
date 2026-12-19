@@ -3860,8 +3860,10 @@
   const AMPULHETA =
     '<svg class="ampulheta" viewBox="0 0 5 7" width="10" height="14" shape-rendering="crispEdges" role="img" aria-label="parado"><path fill="currentColor" d="M0 0h5v1H0zM0 1h1v1H0zM4 1h1v1H4zM1 2h1v1H1zM3 2h1v1H3zM2 3h1v1H2zM1 4h1v1H1zM3 4h1v1H3zM0 5h1v1H0zM4 5h1v1H4zM0 6h5v1H0z"/><path fill="var(--ink2)" d="M2 5h1v1H2z"/></svg>';
   /** cada evento com o meu saldo nele, contado da cópia do aparelho: abre sem internet.
-   * Em cima, a soma dos saldos (com dois eventos ou mais, e se não der zero); no evento parado
-   * em que me devem, "parado há N dias" no lugar da data; os quites antigos, recolhidos no fim */
+   * Em cima, o extrato: a soma dos saldos (com dois eventos ou mais, e se não der zero), quanto já me
+   * pagaram e quanto eu já paguei, somando os pagamentos de todos os eventos (os quitados antigos também;
+   * o perdão não é dinheiro e fica de fora). No evento parado em que me devem, "parado há N dias" no lugar
+   * da data; os quites antigos, recolhidos no fim */
   function listaEventos(evs, comX) {
     /** @param {MeuEvento} e @returns {number|null} */
     const saldo = (e) => {
@@ -3870,10 +3872,23 @@
     };
     const saldos = evs.map(saldo).filter((b) => b !== null),
       total = saldos.reduce((a, b) => a + b, 0);
-    const topo =
-      saldos.length > 1 && total
-        ? `<div class="evtotal">no total: <b class="${total > 0 ? 'pos' : 'neg'}">${total > 0 ? 'te devem' : 'você deve'} ${comSifrao(total)}</b></div>`
-        : '';
+    let recebi = 0,
+      paguei = 0;
+    for (const e of evs)
+      for (const x of e.snap && e.me ? e.snap.expenses : [])
+        if (x.kind === 'payment' && !x.forgiven && x.payer !== x.among[0]) {
+          if (x.among[0] === e.me) recebi += centavos(x);
+          else if (x.payer === e.me) paguei += centavos(x);
+        }
+    // só o valor ganha a cor: o .pos e o .neg pintam o que tocam
+    const conta = (l, c, cor, cls = '') =>
+      `<div class="row${cls}"><span class="l">${l}</span><span class="d"></span><span class="v ${cor}">${comSifrao(c)}</span></div>`;
+    const extrato = [
+      saldos.length > 1 && total ? conta(total > 0 ? 'me devem' : 'eu devo', total, total > 0 ? 'pos' : 'neg') : '',
+      recebi ? conta('já me pagaram', recebi, 'pos', ' grande') : '',
+      paguei ? conta('eu paguei', paguei, 'neg') : '',
+    ].join('');
+    const topo = extrato ? `<div class="evtotal">${extrato}</div>` : '';
     /** @param {MeuEvento} e */
     const cartao = (e) => {
       const s = e.snap,

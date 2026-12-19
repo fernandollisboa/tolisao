@@ -3884,9 +3884,9 @@
           if (x.among[0] === e.me) recebi += centavos(x);
           else if (x.payer === e.me) paguei += centavos(x);
         }
-    // o que importa é o me devem: só ele ganha cor (no valor; o .pos e o .neg pintam o que tocam), o resto fica na tinta fraca
+    // o que importa é o me devem: só ele ganha cor (no valor; o .pos e o .neg pintam o que tocam) e é maior, o resto fica miúdo na tinta fraca
     const conta = (l, c, cor = '') =>
-      `<div class="row"><span class="l">${l}</span><span class="d"></span><span class="v${cor ? ' ' + cor : ''}">${comSifrao(c)}</span></div>`;
+      `<div class="row${cor ? ' forte' : ''}"><span class="l">${l}</span><span class="d"></span><span class="v${cor ? ' ' + cor : ''}">${comSifrao(c)}</span></div>`;
     return `<div class="evtotal">${[
       saldos.length > 1 && total ? conta(total > 0 ? 'me devem' : 'eu devo', total, total > 0 ? 'pos' : 'neg') : '',
       recebi ? conta('já me pagaram', recebi) : '',

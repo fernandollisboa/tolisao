@@ -33,7 +33,10 @@
   const DONO_CERTO = 2;
   const PIX_DIRETO = 3;
   const PARADO_DIAS = 7; // evento sem mudança há tantos dias, e me devem: ganha selo na lista e o zap cobra com outro tom
-  const QUITADO_DIAS = 7; // evento quite e sem mudança há tantos dias desce pros "quitados antigos", recolhidos no fim da lista
+  // com a lista cheia (QUITADO_LISTA eventos ou mais no aparelho), o evento quite e sem mudança há QUITADO_HORAS desce
+  // pros "quitados antigos", recolhidos no fim. Com poucos eventos, nada se recolhe: o quitado antigo fica à vista pra sempre
+  const QUITADO_LISTA = 3;
+  const QUITADO_HORAS = 24;
   const ESQUECIDO_DIAS = 30; // daí em diante a cobrança é da diva
   // guardar e entrar com a digital (passkey, #168), protótipo: desligado pra todo mundo. O dono liga só no
   // aparelho dele abrindo o site com ?digital (fica lembrado; ?digital=0 desliga)
@@ -3860,8 +3863,10 @@
   const AMPULHETA =
     '<svg class="ampulheta" viewBox="0 0 5 7" width="10" height="14" shape-rendering="crispEdges" role="img" aria-label="parado"><path fill="currentColor" d="M0 0h5v1H0zM0 1h1v1H0zM4 1h1v1H4zM1 2h1v1H1zM3 2h1v1H3zM2 3h1v1H2zM1 4h1v1H1zM3 4h1v1H3zM0 5h1v1H0zM4 5h1v1H4zM0 6h5v1H0z"/><path fill="var(--ink2)" d="M2 5h1v1H2z"/></svg>';
   /** cada evento com o meu saldo nele, contado da cópia do aparelho: abre sem internet.
-   * Em cima, a soma dos saldos (com dois eventos ou mais, e se não der zero); no evento parado
-   * em que me devem, "parado há N dias" no lugar da data; os quites antigos, recolhidos no fim */
+   * Em cima, o extrato: a soma dos saldos (com dois eventos ou mais, e se não der zero), quanto já me
+   * pagaram e quanto eu já paguei, somando os pagamentos de todos os eventos (os quitados antigos também;
+   * o perdão não é dinheiro e fica de fora). No evento parado em que me devem, "parado há N dias" no lugar
+   * da data; com a lista cheia, os quites antigos, recolhidos no fim */
   function listaEventos(evs, comX) {
     /** @param {MeuEvento} e @returns {number|null} */
     const saldo = (e) => {
@@ -3870,10 +3875,23 @@
     };
     const saldos = evs.map(saldo).filter((b) => b !== null),
       total = saldos.reduce((a, b) => a + b, 0);
-    const topo =
-      saldos.length > 1 && total
-        ? `<div class="evtotal">no total: <b class="${total > 0 ? 'pos' : 'neg'}">${total > 0 ? 'te devem' : 'você deve'} ${comSifrao(total)}</b></div>`
-        : '';
+    let recebi = 0,
+      paguei = 0;
+    for (const e of evs)
+      for (const x of e.snap && e.me ? e.snap.expenses : [])
+        if (x.kind === 'payment' && !x.forgiven && x.payer !== x.among[0]) {
+          if (x.among[0] === e.me) recebi += centavos(x);
+          else if (x.payer === e.me) paguei += centavos(x);
+        }
+    // só o valor ganha a cor: o .pos e o .neg pintam o que tocam
+    const conta = (l, c, cor, cls = '') =>
+      `<div class="row${cls}"><span class="l">${l}</span><span class="d"></span><span class="v ${cor}">${comSifrao(c)}</span></div>`;
+    const extrato = [
+      saldos.length > 1 && total ? conta(total > 0 ? 'me devem' : 'eu devo', total, total > 0 ? 'pos' : 'neg') : '',
+      recebi ? conta('já me pagaram', recebi, 'pos', ' grande') : '',
+      paguei ? conta('eu paguei', paguei, 'neg') : '',
+    ].join('');
+    const topo = extrato ? `<div class="evtotal">${extrato}</div>` : '';
     /** @param {MeuEvento} e */
     const cartao = (e) => {
       const s = e.snap,
@@ -3898,8 +3916,13 @@
         <div class="row"><span class="l">${esc(e.nome)}</span><span class="d"></span><span class="v ${cls}">${v}</span>${comX ? `<button class="ico x" data-esquece="${e.id}" title="esquecer" aria-label="esquecer o evento ${esc(e.nome)}">✕</button>` : ''}</div>
         <div class="sub"><span>${sub}</span>${data}</div></div>`;
     };
-    // quite e parado há tempo desce pro fim, recolhido como os itens apagados; o evento aberto fica sempre à vista
-    const antigo = (e) => e.id !== groupId && saldo(e) === 0 && e.at && diasDesde(e.at) >= QUITADO_DIAS;
+    // lista cheia: quite e parado há um dia desce pro fim, recolhido como os itens apagados; o evento aberto fica sempre à vista
+    const antigo = (e) =>
+      evs.length >= QUITADO_LISTA &&
+      e.id !== groupId &&
+      saldo(e) === 0 &&
+      e.at &&
+      Date.now() - e.at >= QUITADO_HORAS * 3600000;
     const antigos = evs.filter(antigo);
     return `<div class="evs">${topo}${evs
       .filter((e) => !antigo(e))

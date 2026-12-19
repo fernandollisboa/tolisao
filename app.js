@@ -3883,13 +3883,13 @@
           if (x.among[0] === e.me) recebi += centavos(x);
           else if (x.payer === e.me) paguei += centavos(x);
         }
-    // só o valor ganha a cor: o .pos e o .neg pintam o que tocam
-    const conta = (l, c, cor, cls = '') =>
-      `<div class="row${cls}"><span class="l">${l}</span><span class="d"></span><span class="v ${cor}">${comSifrao(c)}</span></div>`;
+    // o que importa é o me devem: só ele ganha cor (no valor; o .pos e o .neg pintam o que tocam), o resto fica na tinta fraca
+    const conta = (l, c, cor = '') =>
+      `<div class="row"><span class="l">${l}</span><span class="d"></span><span class="v${cor ? ' ' + cor : ''}">${comSifrao(c)}</span></div>`;
     const extrato = [
       saldos.length > 1 && total ? conta(total > 0 ? 'me devem' : 'eu devo', total, total > 0 ? 'pos' : 'neg') : '',
-      recebi ? conta('já me pagaram', recebi, 'pos', ' grande') : '',
-      paguei ? conta('eu paguei', paguei, 'neg') : '',
+      recebi ? conta('já me pagaram', recebi) : '',
+      paguei ? conta('eu paguei', paguei) : '',
     ].join('');
     const topo = extrato ? `<div class="evtotal">${extrato}</div>` : '';
     /** @param {MeuEvento} e */

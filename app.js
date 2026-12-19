@@ -1508,6 +1508,42 @@
     setTimeout(() => c.abort(new Error(SEM_REDE)), REDE_MS);
     return fetch(API + rota, { method: 'POST', body: JSON.stringify(corpo), signal: c.signal });
   };
+  /** esquecer o evento desliga o aviso dele: sai da API e da gaveta do sw.js, senão o celular seguia tocando por um
+   *  evento que nem está mais na lista. O pushTok fica (quem inscreve primeiro manda: é ele que religa), e o pushTry
+   *  marca a pessoa, pra o aviso não religar sozinho quando o link trouxer o evento de volta @param {string} id */
+  async function desligaAviso(id) {
+    const k = roomKey(id),
+      { pushOn: quem, pushTok: tok } = gaveta(k);
+    if (!okId(quem)) return;
+    mexe(k, (o) => {
+      delete o.pushOn;
+      o.pushTry = quem;
+    });
+    await avisosDb('readwrite', (s) => s.delete(id)).catch(() => {});
+    if (typeof tok !== 'string' || !('serviceWorker' in navigator)) return;
+    // sem service worker o ready nunca chega: o prazo da rede segura
+    const prazo = new Promise((ok) => setTimeout(ok, REDE_MS, null)),
+      reg = await Promise.race([navigator.serviceWorker.ready, prazo]),
+      sub = reg && (await reg.pushManager.getSubscription().catch(() => null));
+    if (sub)
+      await fetch(API + '/desinscreve', {
+        method: 'POST',
+        keepalive: true, // esquecer o evento aberto troca de página logo em seguida
+        body: JSON.stringify({ sala: id, pessoa: quem, endpoint: sub.endpoint, tok }),
+      }).catch(() => {});
+  }
+  /** quem esqueceu evento antes do esquecer desligar o aviso: ao abrir o site, desliga o de cada esquecido */
+  function desligaEsquecidos() {
+    let ks = [];
+    try {
+      ks = Object.keys(localStorage);
+    } catch {}
+    for (const k of ks) {
+      const id = k.slice(DEVICE.length + 1),
+        o = k.startsWith(DEVICE + ':') && /^[0-9a-f]{64}$/.test(id) ? gaveta(k) : {};
+      if (o.hidden && o.pushOn) desligaAviso(id);
+    }
+  }
   let mexendoAviso = false;
   /** quem já disse sim ao 🔔 neste aparelho não é perguntado de novo: os outros eventos em que recebe ligam sozinhos */
   const jaDisseSim = () =>
@@ -1749,6 +1785,7 @@
     }
     // evento sem ninguém começa pela lista de gente; com gente, é só dizer qual você é
     if ($('#whoBtn')) $('#whoBtn').onclick = () => (state.people.length ? showWho() : showSetup());
+    separaCabecalho();
     if ($('#tagline')) $('#tagline').textContent = subtitulo(hasMe, bal);
     const frase = $('#signoff');
     // todo mundo quite: a frase do rodapé é o convite pro próximo rolê
@@ -1757,6 +1794,14 @@
         '<a class="link" id="proxRole" role="button" tabindex="0">Zerou. Bora abrir outra, meu bem?</a>';
     else if (frase) frase.textContent = pick(frasesDoRodape(hasMe, bal, allEven));
   }
+  /** o " · " entre o evento e o "Sou": quebrando a linha, ele sobrava sozinho no fim da de cima, então some. Some
+   *  sem sair do lugar (visibility, no style.css): saindo, a quebra podia se desfazer e os dois ficavam se alternando */
+  function separaCabecalho() {
+    const quem = $('#whoLine').getClientRects()[0],
+      ev = [...$('#roomLabel').getClientRects()].pop();
+    $('#eventLine').classList.toggle('quebrou', !!quem && !!ev && quem.top > ev.top + ev.height / 2);
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(() => separaCabecalho()).observe($('#eventLine'));
   /** um botão por pessoa, numa cápsula com contorno e pontinho na cor dela, com o id em data-<attr>
    *  @param {Person[]} gente @param {string} attr */
   function linkpras(gente, attr) {
@@ -3873,7 +3918,8 @@
     ) {
       esconde(e.id);
       atualizaBolinha();
-      if (e.id === groupId) return leave();
+      const desliga = desligaAviso(e.id);
+      if (e.id === groupId) return desliga.then(leave);
     }
     volta();
   }
@@ -5921,6 +5967,7 @@
   // ---------- início ----------
   // colar outro link de evento na mesma aba: mudar a query já recarrega a página sozinho
   atualizaBolinha();
+  desligaEsquecidos();
   (async () => {
     // ?senha= é o nome antigo do parâmetro: link velho no zap continua abrindo
     const q = new URLSearchParams(location.search);

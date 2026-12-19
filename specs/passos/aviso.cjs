@@ -23,6 +23,22 @@ Then('o celular fica inscrito pra receber o aviso da/do {word}', async ({ mundo 
   expect(i.tok).toMatch(/^[a-z0-9]{16,64}$/);
 });
 
+// o aparelho de antes da correção: o evento sumiu da lista, mas o aviso dele seguia inscrito
+Given('que neste aparelho eu esqueci o evento com o aviso da/do {word} ligado', async ({ mundo }, nome) => {
+  const a = (mundo.antes ||= {}), k = `tolisa:${mundo.sala}`;
+  a[k] = JSON.stringify({ ...JSON.parse(a[k] || '{}'), code: mundo.evento.name, hidden: true, me: mundo.pessoa(nome).id,
+    pushOn: mundo.pessoa(nome).id, pushTok: 'segredodoavisodajulia' });
+  mundo.aparelho.push(() => { /** @type {any} */ (window).__jaInscrito = true; });
+});
+When('eu abro o site sem evento', async ({ mundo }) => { await mundo.abre({ semEvento: true }); });
+
+Then('o celular deixa de receber o aviso da/do {word}', async ({ mundo }, nome) => {
+  await expect.poll(() => pedidos(mundo, '/desinscreve').length).toBe(1);
+  const [d] = pedidos(mundo, '/desinscreve'), [i] = pedidos(mundo, '/inscreve');
+  expect(d).toMatchObject({ sala: mundo.sala, pessoa: mundo.pessoa(nome).id, endpoint: 'https://push.exemplo/celular-de-teste' });
+  expect(d.tok).toBe(i ? i.tok : 'segredodoavisodajulia'); // o mesmo segredo de quando ligou
+});
+
 Then('o/a {word} é avisado/avisada no celular do pagamento da/do {word}', async ({ mundo }, quem, pagou) => {
   await expect.poll(() => pedidos(mundo, '/avisa').length).toBe(1);
   const [{ sala, id }] = pedidos(mundo, '/avisa');

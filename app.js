@@ -4390,9 +4390,15 @@
   };
   // a nota subindo passa por baixo do ✎ e do zap: cada um fica meio transparente quando
   // o texto chega nele, não os dois de uma vez. O de baixo é alcançado primeiro. A régua é
-  // o tracejado do cabeçalho, onde a nota começa a correr por baixo deles
+  // o começo do conteúdo logo abaixo do cabeçalho (a régua dele é invisível e não tem altura)
   const vaza = () => {
-    const corte = /** @type {HTMLElement} */ ($('#app > .hr')).getBoundingClientRect().top;
+    let el = /** @type {HTMLElement} */ ($('#app > .hr'));
+    for (let x = el.nextElementSibling; x; x = x.nextElementSibling)
+      if (/** @type {HTMLElement} */ (x).offsetHeight) {
+        el = /** @type {HTMLElement} */ (x);
+        break;
+      }
+    const corte = el.getBoundingClientRect().top;
     for (const b of [$('#fab'), $('#waBtn')]) {
       const r = b.getBoundingClientRect();
       b.classList.toggle('vaza', r.height > 0 && corte < r.bottom);

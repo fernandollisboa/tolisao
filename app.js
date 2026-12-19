@@ -1785,6 +1785,7 @@
     }
     // evento sem ninguém começa pela lista de gente; com gente, é só dizer qual você é
     if ($('#whoBtn')) $('#whoBtn').onclick = () => (state.people.length ? showWho() : showSetup());
+    separaCabecalho();
     if ($('#tagline')) $('#tagline').textContent = subtitulo(hasMe, bal);
     const frase = $('#signoff');
     // todo mundo quite: a frase do rodapé é o convite pro próximo rolê
@@ -1793,6 +1794,14 @@
         '<a class="link" id="proxRole" role="button" tabindex="0">Zerou. Bora abrir outra, meu bem?</a>';
     else if (frase) frase.textContent = pick(frasesDoRodape(hasMe, bal, allEven));
   }
+  /** o " · " entre o evento e o "Sou": quebrando a linha, ele sobrava sozinho no fim da de cima, então some. Some
+   *  sem sair do lugar (visibility, no style.css): saindo, a quebra podia se desfazer e os dois ficavam se alternando */
+  function separaCabecalho() {
+    const quem = $('#whoLine').getClientRects()[0],
+      ev = [...$('#roomLabel').getClientRects()].pop();
+    $('#eventLine').classList.toggle('quebrou', !!quem && !!ev && quem.top > ev.top + ev.height / 2);
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(() => separaCabecalho()).observe($('#eventLine'));
   /** um botão por pessoa, numa cápsula com contorno e pontinho na cor dela, com o id em data-<attr>
    *  @param {Person[]} gente @param {string} attr */
   function linkpras(gente, attr) {

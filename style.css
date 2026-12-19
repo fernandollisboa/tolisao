@@ -466,6 +466,7 @@ button.ico,button.danger,a.link.amb,#chegouFora,#whoBtn,.digital a.link{position
 #eventLine{padding:0 48px}
 /* o "Sou" não fica sozinho no fim da linha: quebrando, desce junto do nome (30 letras cabem). Abaixo de 390 ele já tem linha própria */
 @media (min-width:390px){#whoLine{white-space:nowrap}}
+#eventLine.quebrou .sep{visibility:hidden}   /* o app.js mede: o "Sou" desceu, o " · " não fica pendurado (some sem mexer no layout) */
 /* celular estreito: evento numa linha, quem é você na outra, sem o ponto no meio */
 @media (max-width:389px){#eventLine>span{display:block} #eventLine>.sep{display:none}}
 /* a caixa do caderno em branco também abre o anotar */

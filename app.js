@@ -5216,7 +5216,13 @@
       // cabeçalho
       const data = agora.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
       const hora = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + 'H';
-      centraliza('TÔ LISA');
+      // o nome do app grande no topo, como o letreiro da nota; o resto segue na letra da máquina
+      ctx.font = `64px 'VT323'`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = TINTA;
+      ctx.fillText('TÔ LISA', LARGURA / 2, y + 18);
+      y += 70;
+      ctx.font = `${FONTE}px 'VT323'`;
       centraliza(cabe(`${maiusc(evento())} · ${data} ${hora}`, COLUNAS));
       pula();
 

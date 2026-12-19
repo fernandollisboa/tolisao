@@ -159,17 +159,28 @@ Funcionalidade: Meus eventos
       | churras | há 1 semana |
       | praia   | há 12 dias  |
 
-  Cenário: evento quite e antigo desce pros quitados antigos
-    Uma semana sem mudança e ninguém devendo nada: sai do caminho, recolhido no fim da lista.
+  Cenário: com a lista cheia, evento quite há um dia desce pros quitados antigos
+    Com três eventos ou mais, quem já acertou tudo sai do caminho, recolhido no fim da lista.
     O evento aberto fica sempre à vista.
+    Dado o evento "bar" com Lia e Júlia
+    E que o "bar" mudou pela última vez há 2 dias
+    Quando eu abro o evento "churras" como Lia
+    E eu entro no evento "praia" como Lia
+    E eu entro no evento "bar" como Lia
+    E eu entro no evento "churras" como Lia
+    E eu toco no nome do evento
+    Então a lista à vista tem "churras" e "praia"
+    E embaixo diz "1 quitado antigo", com o "bar" dentro
+
+  Cenário: com poucos eventos, o quitado fica à vista pra sempre
+    Lista curta não atrapalha: o evento antigão continua lá, guardado.
     Dado que a Mengla já pagou R$ 100,00 pra Lia
-    E que o "praia" mudou pela última vez há 10 dias
+    E que o "praia" mudou pela última vez há 30 dias
     Quando eu abro o evento "churras" como Lia
     E eu entro no evento "praia" como Lia
     E eu entro no evento "churras" como Lia
     E eu toco no nome do evento
-    Então a lista à vista tem só "churras"
-    E embaixo diz "1 quitado antigo", com o "praia" dentro
+    Então a lista à vista tem "churras" e "praia"
 
   Cenário: a cobrança de evento parado muda o tom
     Dado que o "churras" mudou pela última vez há 10 dias

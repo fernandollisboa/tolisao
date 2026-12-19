@@ -88,6 +88,9 @@ Then('o saldo do {string} na lista é {string}', async ({ mundo }, nome, txt) =>
 Then('a lista à vista tem só {string}', async ({ mundo }, nome) => {
   await expect.poll(() => mundo.p.$$eval('#overlayBox .evs > .ev .l', l => l.map(n => n.textContent.trim()))).toEqual([nome]);
 });
+Then('a lista à vista tem {string} e {string}', async ({ mundo }, a, b) => {
+  await expect.poll(() => mundo.p.$$eval('#overlayBox .evs > .ev .l', l => l.map(n => n.textContent.trim()))).toEqual([a, b]);
+});
 Then('embaixo diz {string}, com o {string} dentro', async ({ mundo }, txt, nome) => {
   const a = mundo.p.locator('#overlayBox details.antigos');
   await expect(a.locator('summary')).toHaveText(txt); await expect(a).not.toHaveAttribute('open', '');

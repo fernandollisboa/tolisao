@@ -42,9 +42,9 @@ Funcionalidade: Meus eventos
     Então o cartão mostra:
       """
       TÔ LISA
-      *** MEUS EVENTOS ***
       me devem
       R$ 70,00
+      *** MEUS EVENTOS ***
       PRAIA
       R$ 100,00
       ✕
@@ -125,13 +125,13 @@ Funcionalidade: Meus eventos
     Então a lista do cartão tem só "praia"
 
   Cenário: o que mudou em outro aparelho entra no saldo da lista e no extrato
-    Com dois eventos ou mais, a soma dos saldos fica em cima da lista.
+    Com dois eventos ou mais, a soma dos saldos fica no extrato, em cima de Meus eventos.
     Quando eu abro o evento "praia" como Lia
     E eu entro no evento "churras" como Lia
     E a Mengla paga R$ 100,00 pra Lia no "praia", em outro aparelho
     E eu toco no nome do evento
     Então o saldo do "praia" na lista é "quite"
-    E o extrato em cima da lista é:
+    E o extrato em cima de Meus eventos é:
       | eu devo       | R$ 30,00  | vermelho |
       | já me pagaram | R$ 100,00 | cinza    |
 
@@ -144,7 +144,7 @@ Funcionalidade: Meus eventos
     Quando eu abro o evento "churras" como Lia
     E eu entro no evento "praia" como Lia
     E eu toco no nome do evento
-    Então o extrato em cima da lista é:
+    Então o extrato em cima de Meus eventos é:
       | já me pagaram | R$ 60,00 | cinza |
       | eu paguei     | R$ 30,00 | cinza |
 

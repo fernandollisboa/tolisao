@@ -3071,9 +3071,9 @@
     const titulo = temDigital()
       ? `<h2 class="corte"><button type="button" id="evMenu" class="evMenu" aria-haspopup="true" aria-expanded="false" aria-controls="evMenuBox"><span class="nome">Meus eventos</span></button></h2>${menuDigital(evs.length > 0)}`
       : '<h2 class="corte">Meus eventos</h2>';
-    // sem evento, a tela é só o convite e o campo: nem Meus eventos nem Criar evento
+    // sem evento, a tela é só o convite e o campo: nem Meus eventos nem Criar evento. O extrato fecha a lista, como o total da nota
     const lista = evs.length
-      ? `${extratoEventos(evs)}${titulo}${listaEventos(evs, true)}<h2 class="corte">Outro evento</h2>`
+      ? `${titulo}${listaEventos(evs, true)}${extratoEventos(evs)}<h2 class="corte">Outro evento</h2>`
       : '';
     // aparelho vazio com a digital: o entrar com ela vira um link solto, embaixo do campo
     const entraSolto =
@@ -3884,10 +3884,12 @@
     // o que importa é o me devem: só ele ganha cor (no valor; o .pos e o .neg pintam o que tocam) e é maior, o resto fica miúdo na tinta fraca
     const conta = (l, c, cor = '') =>
       `<div class="row${cor ? ' forte' : ''}"><span class="l">${l}</span><span class="d"></span><span class="v${cor ? ' ' + cor : ''}">${comSifrao(c)}</span></div>`;
-    return `<div class="evtotal">${[
+    const linhas = [
       saldos.length > 1 && total ? conta(total > 0 ? 'me devem' : 'eu devo', total, total > 0 ? 'pos' : 'neg') : '',
       recebi ? conta('já me pagaram', recebi) : '',
-    ].join('')}</div>`;
+    ].join('');
+    // a régua de cima vem junto com as linhas: sem nada a somar, a caixa fica vazia e some
+    return `<div class="evtotal">${linhas ? `<div class="hr"></div>${linhas}` : ''}</div>`;
   }
   /** cada evento com o meu saldo nele, contado da cópia do aparelho: abre sem internet. No evento parado
    * em que me devem, "parado há N dias" no lugar da data; com a lista cheia, os quites antigos, recolhidos no fim */

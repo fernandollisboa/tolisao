@@ -65,8 +65,8 @@ Given('alguém mexe no {string} ontem, em outro aparelho', async ({ mundo }, nom
 
 // soma e selo da lista: chegam depois do cartão abrir quando o banco trouxe novidade
 const cores = { verde: 'rgb(21, 112, 58)', vermelho: 'rgb(155, 28, 28)', cinza: 'rgb(90, 74, 48)' };
-// o extrato de cima: cada linha com o nome, o valor e a cor do valor
-Then('o extrato em cima de Meus eventos é:', async ({ mundo }, tabela) => {
+// o extrato embaixo da lista: cada linha com o nome, o valor e a cor do valor
+Then('o extrato embaixo da lista é:', async ({ mundo }, tabela) => {
   const nomeDa = Object.fromEntries(Object.entries(cores).map(([n, c]) => [c, n]));
   await expect.poll(() => mundo.p.$$eval('#overlayBox .evtotal .row', rs => rs.map(r => {
     const v = r.querySelector('.v');

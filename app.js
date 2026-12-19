@@ -5293,9 +5293,13 @@
       escreve(comPontinhos('TOTAL', 'R$ ' + reais(totalCents)), TINTA_CLARA);
       traco();
       pula();
-      centraliza('* * *');
 
-      // o QR do link do grupo, como o da nota fiscal: a imagem encaminhada sem o texto ainda leva pro evento
+      // o endereço do site e, embaixo, o QR do link do grupo, como o da nota fiscal: a imagem encaminhada
+      // sem o texto ainda leva pro evento
+      ctx.fillStyle = TINTA_CLARA;
+      ctx.textAlign = 'center';
+      ctx.fillText('tolisa.com.br', LARGURA / 2, y);
+      y += 16;
       const qr = qrMatriz(linkDoQr());
       if (qr) {
         const MODULO = 4,
@@ -5306,28 +5310,9 @@
         qr.forEach((l, i) =>
           l.forEach((preto, j) => preto && ctx.fillRect(qx + j * MODULO, qy + i * MODULO, MODULO, MODULO)),
         );
-        y += lado + ENTRELINHA;
+        y += lado;
       }
-      // o código de barras do rodapé, o mesmo da página
-      {
-        const barras = code128Widths('420420420420');
-        const unidades = [...barras].reduce((a, n) => a + +n, 0);
-        const LARG_BARRAS = 240,
-          ALT_BARRAS = 40,
-          porUnidade = LARG_BARRAS / unidades;
-        let bx = LARGURA / 2 - LARG_BARRAS / 2;
-        ctx.fillStyle = TINTA;
-        for (let i = 0; i < barras.length; i++) {
-          const w = +barras[i] * porUnidade;
-          if (i % 2 === 0) ctx.fillRect(bx, y - 8, w, ALT_BARRAS); // posição par é barra, ímpar é vão
-          bx += w;
-        }
-        y += ALT_BARRAS + 4;
-      }
-      ctx.fillStyle = TINTA_CLARA;
-      ctx.textAlign = 'center';
-      ctx.fillText('tolisa.com.br', LARGURA / 2, y + 16);
-      y += ENTRELINHA + 6;
+      y += ENTRELINHA; // a folga até o picote
       return y;
     };
 

@@ -135,9 +135,9 @@ Funcionalidade: Meus eventos
       | eu devo       | R$ 30,00  | vermelho |
       | já me pagaram | R$ 100,00 | cinza    |
 
-  Cenário: o extrato conta o que já me pagaram e o que eu paguei, em todos os eventos
-    Ver quanto dinheiro já voltou dá gosto. Conta até o evento quitado; perdoar não é receber.
-    Só o me devem tem cor: é o que ainda falta, o resto é história.
+  Cenário: o extrato soma o que já me pagaram, em todos os eventos
+    Ver quanto dinheiro já voltou dá gosto. Conta até o evento quitado; perdoar não é receber,
+    e o que eu paguei não entra. Só o me devem tem cor: é o que ainda falta, o resto é história.
     Dado que a Mengla já pagou R$ 60,00 pra Lia no "praia"
     E que a Lia já perdoou os R$ 40,00 da Mengla no "praia"
     E que a Lia já pagou R$ 30,00 pra Júlia no "churras"
@@ -146,7 +146,6 @@ Funcionalidade: Meus eventos
     E eu toco no nome do evento
     Então o extrato em cima de Meus eventos é:
       | já me pagaram | R$ 60,00 | cinza |
-      | eu paguei     | R$ 30,00 | cinza |
 
   Cenário: evento parado em que me devem diz há quanto tempo está parado
     Uma semana sem mudança e com dinheiro pra receber: no lugar da data, a lista lembra de cobrar.

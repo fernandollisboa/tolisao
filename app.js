@@ -3870,27 +3870,22 @@
     return eu ? balances(e.snap)[eu.id] || 0 : null;
   }
   /** o extrato da tela inicial, logo abaixo do título e acima de Meus eventos: a soma dos saldos (com dois eventos ou
-   * mais, e se não der zero), quanto já me pagaram e quanto eu já paguei, somando os pagamentos de todos os eventos
-   * (os quitados antigos também; o perdão não é dinheiro e fica de fora). Sem nada pra mostrar, a caixa vem vazia e
+   * mais, e se não der zero) e quanto já me pagaram, somando os pagamentos de todos os eventos (os quitados antigos
+   * também; o perdão não é dinheiro e fica de fora). Sem nada pra mostrar, a caixa vem vazia e
    * some (o redesenho da lista acha ela pra trocar) @param {MeuEvento[]} evs */
   function extratoEventos(evs) {
     const saldos = evs.map(saldoNo).filter((b) => b !== null),
       total = saldos.reduce((a, b) => a + b, 0);
-    let recebi = 0,
-      paguei = 0;
+    let recebi = 0;
     for (const e of evs)
       for (const x of e.snap && e.me ? e.snap.expenses : [])
-        if (x.kind === 'payment' && !x.forgiven && x.payer !== x.among[0]) {
-          if (x.among[0] === e.me) recebi += centavos(x);
-          else if (x.payer === e.me) paguei += centavos(x);
-        }
+        if (x.kind === 'payment' && !x.forgiven && x.among[0] === e.me && x.payer !== e.me) recebi += centavos(x);
     // o que importa é o me devem: só ele ganha cor (no valor; o .pos e o .neg pintam o que tocam) e é maior, o resto fica miúdo na tinta fraca
     const conta = (l, c, cor = '') =>
       `<div class="row${cor ? ' forte' : ''}"><span class="l">${l}</span><span class="d"></span><span class="v${cor ? ' ' + cor : ''}">${comSifrao(c)}</span></div>`;
     return `<div class="evtotal">${[
       saldos.length > 1 && total ? conta(total > 0 ? 'me devem' : 'eu devo', total, total > 0 ? 'pos' : 'neg') : '',
       recebi ? conta('já me pagaram', recebi) : '',
-      paguei ? conta('eu paguei', paguei) : '',
     ].join('')}</div>`;
   }
   /** cada evento com o meu saldo nele, contado da cópia do aparelho: abre sem internet. No evento parado

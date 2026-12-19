@@ -3066,13 +3066,14 @@
       ? `<div class="c" style="text-transform:none;font-size:18px;line-height:1.4;margin:6px 0 8px">${natal() ? 'ho ho ho, racha a ceia.' : 'racha a conta do rolê.'}<br>sem app, sem cadastro.</div>
       ${estreia()}`
       : '';
-    // com a digital à mão, o título vira botão: abre o menuzinho de guardar e entrar com a digital
+    // os títulos da tela ficam no meio da linha de corte (o .corte), sem os ***: a linha já separa as seções.
+    // Com a digital à mão, o título vira botão: abre o menuzinho de guardar e entrar com a digital
     const titulo = temDigital()
-      ? `<h2><button type="button" id="evMenu" class="evMenu" aria-haspopup="true" aria-expanded="false" aria-controls="evMenuBox">*** <span class="nome">Meus eventos</span> ***</button></h2>${menuDigital(evs.length > 0)}`
-      : '<h2>*** Meus eventos ***</h2>';
+      ? `<h2 class="corte"><button type="button" id="evMenu" class="evMenu" aria-haspopup="true" aria-expanded="false" aria-controls="evMenuBox"><span class="nome">Meus eventos</span></button></h2>${menuDigital(evs.length > 0)}`
+      : '<h2 class="corte">Meus eventos</h2>';
     // sem evento, a tela é só o convite e o campo: nem Meus eventos nem Criar evento
     const lista = evs.length
-      ? `${extratoEventos(evs)}<div class="hr"></div>${titulo}${listaEventos(evs, true)}<div class="hr"></div><h2>*** Outro evento ***</h2>`
+      ? `${extratoEventos(evs)}${titulo}${listaEventos(evs, true)}<h2 class="corte">Outro evento</h2>`
       : '';
     // aparelho vazio com a digital: o entrar com ela vira um link solto, embaixo do campo
     const entraSolto =

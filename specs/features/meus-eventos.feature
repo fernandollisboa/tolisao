@@ -44,7 +44,7 @@ Funcionalidade: Meus eventos
       TÔ LISA
       me devem
       R$ 70,00
-      *** MEUS EVENTOS ***
+      MEUS EVENTOS
       PRAIA
       R$ 100,00
       ✕
@@ -55,7 +55,7 @@ Funcionalidade: Meus eventos
       ✕
       sou Lia · 3 pessoas
       agora
-      *** OUTRO EVENTO ***
+      OUTRO EVENTO
       BORA
       VOLTAR
       """
@@ -71,13 +71,13 @@ Funcionalidade: Meus eventos
     Então o cartão mostra:
       """
       TÔ LISA
-      *** MEUS EVENTOS ***
+      MEUS EVENTOS
       CHURRAS
       R$ 30,00
       ✕
       sou Lia · 3 pessoas
       agora
-      *** OUTRO EVENTO ***
+      OUTRO EVENTO
       BORA
       """
     E o código do evento não pega o foco sozinho

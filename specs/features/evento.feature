@@ -232,13 +232,13 @@ Funcionalidade: Entrar no evento
     Então o cartão mostra:
       """
       TÔ LISA
-      *** MEUS EVENTOS ***
+      MEUS EVENTOS
       BAILEDAMADA
       quite
       ✕
       sou Lia · 3 pessoas
       agora
-      *** OUTRO EVENTO ***
+      OUTRO EVENTO
       BORA
       VOLTAR
       """

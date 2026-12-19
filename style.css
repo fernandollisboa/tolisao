@@ -123,6 +123,9 @@ h2.longo{font-size:20px;letter-spacing:1px;white-space:nowrap}
 .fotoGrande{max-height:70vh;overflow:auto;margin:8px 0}
 .fotoGrande img{width:100%;display:block}
 .hr{border-top:2px dashed var(--rule);margin:12px 0}
+/* o título no meio da linha de corte (a tela inicial): a linha dos dois lados faz o papel do .hr e dos *** */
+h2.corte,#overlayBox h2.corte{display:flex;align-items:center;gap:12px;margin:16px 0 8px}
+h2.corte:before,h2.corte:after{content:"";flex:1;border-top:2px dashed var(--rule)}
 .row{display:flex;align-items:baseline;line-height:1.7;position:relative;font-size:21px}
 .row .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
 .row .d{flex:1;border-bottom:2px dotted var(--rule);margin:0 6px 5px;min-width:14px}
@@ -931,7 +934,7 @@ html[data-tema=neon] .paper{box-shadow:0 14px 40px rgba(0,0,0,.8),0 0 60px rgba(
 html[data-tema=neon] h1,html[data-tema=neon] h2{text-shadow:0 0 2px rgba(255,255,255,.6),0 0 10px rgba(214,0,106,.55),0 0 22px rgba(214,0,106,.3)}
 html[data-tema=neon] .pos,html[data-tema=neon] .pos *{text-shadow:0 0 8px rgba(46,242,160,.55)}
 html[data-tema=neon] .neg,html[data-tema=neon] .neg *{text-shadow:0 0 8px rgba(255,77,109,.55)}
-html[data-tema=neon] .hr{border-top-color:#8a3f8f;box-shadow:0 0 6px rgba(214,0,106,.35)}
+html[data-tema=neon] .hr,html[data-tema=neon] h2.corte:before,html[data-tema=neon] h2.corte:after{border-top-color:#8a3f8f;box-shadow:0 0 6px rgba(214,0,106,.35)}
 /* grafite: boteco de madrugada, papel grafite quente e tinta creme; o neon fica só no quite */
 html[data-tema=grafite]{--acento:#ff8a2a;--card:#29221f;--afundado:#1c1715;--sombra:#463b33;--amber:#d9782a;--wood:#160f0b;--paper:#1f1a1c;--ink:#eee3cf;--ink2:#c4b49a;--rule:#6f6259;--muted:#9a8b7c;--red:#ff6b6b;--green:#46d98a;
   --cobra:#5cc4b3;--recebi:#7db8e0;--perdoa:#e8936c;
@@ -945,7 +948,7 @@ html[data-tema=natal]{--wood:#123a2a;--natal:#b3121f;--pinho:#1d5c3a}
 /* o fundo é o do html: o body fica transparente pra neve que cai (no fim) passar por baixo da nota */
 html[data-tema=natal] body{background:transparent}
 html[data-tema=natal] h1{color:var(--natal)}
-html[data-tema=natal] .hr{border-top:0;height:2px;background:repeating-linear-gradient(90deg,var(--natal) 0 9px,transparent 9px 14px,var(--pinho) 14px 23px,transparent 23px 28px)}
+html[data-tema=natal] .hr,html[data-tema=natal] h2.corte:before,html[data-tema=natal] h2.corte:after{border-top:0;height:2px;background:repeating-linear-gradient(90deg,var(--natal) 0 9px,transparent 9px 14px,var(--pinho) 14px 23px,transparent 23px 28px)}
 html[data-tema=natal] :is(#mine,#itemsSec)>.hr{background:none}
 html[data-tema=natal] #overlay,html[data-tema=natal] #sheet{background:rgba(6,28,18,.74)}
 /* o compartilhar vazado deixava o ícone escuro em cima do pinheiro: no natal o vidro é de papel */

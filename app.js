@@ -5158,6 +5158,19 @@
         y += ENTRELINHA;
       };
       const traco = () => escreve('-'.repeat(COLUNAS), TINTA_CLARA);
+      /** o título no meio da linha de corte, como os da tela: "------ FALTA PAGAR ------" */
+      const corte = (t) => {
+        const lado = Math.max(3, Math.floor((COLUNAS - t.length - 2) / 2)),
+          tr = '-'.repeat(lado),
+          x = ESQ + ((COLUNAS - 2 * lado - t.length - 2) / 2) * larguraLetra;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = TINTA_CLARA;
+        ctx.fillText(tr, x, y);
+        ctx.fillText(tr, x + (lado + t.length + 2) * larguraLetra, y);
+        ctx.fillStyle = TINTA;
+        ctx.fillText(t, x + (lado + 1) * larguraLetra, y);
+        y += ENTRELINHA;
+      };
       const pula = () => {
         y += ENTRELINHA * 0.6;
       };
@@ -5203,14 +5216,12 @@
       // cabeçalho
       const data = agora.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
       const hora = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + 'H';
-      centraliza(`*** TÔ LISA ***`);
+      centraliza('TÔ LISA');
       centraliza(cabe(`${maiusc(evento())} · ${data} ${hora}`, COLUNAS));
       pula();
-      traco();
 
       // saldo: quem ainda paga quem, e depois quem já está quite
-      pula();
-      centraliza('*** FALTA PAGAR ***');
+      corte('FALTA PAGAR');
       pula();
       if (!acerto.length) centraliza('TUDO QUITADO');
       for (const t of acerto) {
@@ -5227,11 +5238,10 @@
         marcaTexto(0, n.length, markForte(p.id));
         escreve(comPontinhos(n, 'QUITE'), VERDE);
       }
-      traco();
 
       // itens: descrição ...... valor, com quem pagou e como dividiu embaixo
       pula();
-      centraliza('*** ITENS ***');
+      corte('ITENS');
       pula();
       if (!items.length) escreve('NADA ANOTADO');
       for (const e of items.slice(0, TETO_ITENS)) {

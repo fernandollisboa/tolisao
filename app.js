@@ -1817,7 +1817,7 @@
     const el = $('#chegada'),
       quer = !hasMe && state.people.length > 0;
     const html = quer
-      ? `<h2>*** Quem é você? ***</h2>
+      ? `<h2 class="corte">Quem é você?</h2>
       ${linkpras(state.people, 'chegou')}
       <div class="c"><a class="link" id="chegouFora" role="button" tabindex="0">não tô aqui</a></div><div class="hr"></div>`
       : '';
@@ -1862,8 +1862,8 @@
     for (const s of ['#tagline', '#fecho', '#bars', '#status']) $(s).classList.toggle('hidden', semConta);
   }
   let tituloAcerto = { nome: 'Falta pagar', sala: '', t: 0 };
-  /** o Falta pagar vira Pagamentos (e volta) à máquina de escrever: apaga a palavra e escreve a outra, com os ***
-   *  parados. Na chegada, escondido ou com movimento reduzido troca seco; com cartão aberto espera ele fechar, que
+  /** o Falta pagar vira Pagamentos (e volta) à máquina de escrever: apaga a palavra e escreve a outra, com as linhas
+   *  dos lados paradas. Na chegada, escondido ou com movimento reduzido troca seco; com cartão aberto espera ele fechar, que
    *  renderiza de novo
    *  @param {string} nome */
   function trocaTituloAcerto(nome) {
@@ -1885,7 +1885,7 @@
     }
     if (!semCartao() || seguraRisco) return;
     tituloAcerto.nome = nome;
-    // a palavra mais larga segura o lugar, pra os *** não andarem a cada letra
+    // a palavra mais larga segura o lugar, pra as linhas dos lados não andarem a cada letra
     let txt = el.textContent || '';
     el.textContent = nome;
     const largura = el.offsetWidth;
@@ -3066,7 +3066,7 @@
       ? `<div class="c" style="text-transform:none;font-size:18px;line-height:1.4;margin:6px 0 8px">${natal() ? 'ho ho ho, racha a ceia.' : 'racha a conta do rolê.'}<br>sem app, sem cadastro.</div>
       ${estreia()}`
       : '';
-    // os títulos da tela ficam no meio da linha de corte (o .corte), sem os ***: a linha já separa as seções.
+    // os títulos da tela ficam no meio da linha de corte (o .corte, como na nota), sem os ***: a linha já separa as seções.
     // Com a digital à mão, o título vira botão: abre o menuzinho de guardar e entrar com a digital
     const titulo = temDigital()
       ? `<h2 class="corte"><button type="button" id="evMenu" class="evMenu" aria-haspopup="true" aria-expanded="false" aria-controls="evMenuBox"><span class="nome">Meus eventos</span></button></h2>${menuDigital(evs.length > 0)}`

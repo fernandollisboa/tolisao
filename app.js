@@ -5297,28 +5297,30 @@
       }
       pula();
       escreve(comPontinhos('TOTAL', 'R$ ' + reais(totalCents)), TINTA_CLARA);
-      traco();
       pula();
 
-      // o endereço do site e, embaixo, o QR do link do grupo, como o da nota fiscal: a imagem encaminhada
-      // sem o texto ainda leva pro evento
-      ctx.fillStyle = TINTA_CLARA;
-      ctx.textAlign = 'center';
-      ctx.fillText('tolisa.com.br', LARGURA / 2, y);
-      y += 16;
+      // no fim, o QR do link do grupo na esquerda, como o da nota fiscal (a imagem encaminhada sem o texto
+      // ainda leva pro evento), e do lado o nome do evento, o convite pra apontar a câmera e o site
       const qr = qrMatriz(linkDoQr());
+      const MODULO = 4,
+        lado = qr ? qr.length * MODULO : 0,
+        topo = Math.round(y); // pixel inteiro: módulo em meio pixel deixa fresta clara entre um e outro
       if (qr) {
-        const MODULO = 4,
-          lado = qr.length * MODULO,
-          qx = LARGURA / 2 - lado / 2,
-          qy = Math.round(y); // pixel inteiro: módulo em meio pixel deixa fresta clara entre um e outro
         ctx.fillStyle = TINTA;
         qr.forEach((l, i) =>
-          l.forEach((preto, j) => preto && ctx.fillRect(qx + j * MODULO, qy + i * MODULO, MODULO, MODULO)),
+          l.forEach((preto, j) => preto && ctx.fillRect(ESQ + j * MODULO, topo + i * MODULO, MODULO, MODULO)),
         );
-        y += lado;
       }
-      y += ENTRELINHA; // a folga até o picote
+      const tx = qr ? ESQ + lado + 28 : ESQ,
+        altura = Math.max(lado, 3 * ENTRELINHA),
+        meio = topo + altura / 2;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = TINTA;
+      ctx.fillText(cabe(evento(), Math.floor((LARGURA - ESQ - tx) / larguraLetra)), tx, meio - 22);
+      ctx.fillStyle = TINTA_CLARA;
+      if (qr) ctx.fillText('aponta a câmera pra entrar', tx, meio + 10);
+      ctx.fillText('tolisa.com.br', tx, qr ? meio + 42 : meio + 10);
+      y = topo + altura + ENTRELINHA; // a folga até o picote
       return y;
     };
 

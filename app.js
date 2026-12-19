@@ -3072,7 +3072,7 @@
       : '<h2>*** Meus eventos ***</h2>';
     // sem evento, a tela é só o convite e o campo: nem Meus eventos nem Criar evento
     const lista = evs.length
-      ? `<div class="hr"></div>${titulo}${listaEventos(evs, true)}<div class="hr"></div><h2>*** Outro evento ***</h2>`
+      ? `${extratoEventos(evs)}<div class="hr"></div>${titulo}${listaEventos(evs, true)}<div class="hr"></div><h2>*** Outro evento ***</h2>`
       : '';
     // aparelho vazio com a digital: o entrar com ela vira um link solto, embaixo do campo
     const entraSolto =
@@ -3855,6 +3855,8 @@
       const novos = meusEventos(),
         aberto = !!caixa.querySelector('details.antigos[open]');
       caixa.outerHTML = listaEventos(novos, comX);
+      const extrato = $('#overlayBox .evtotal');
+      if (extrato) extrato.outerHTML = extratoEventos(novos);
       if (aberto) $('#overlayBox details.antigos')?.setAttribute('open', '');
       ligaEventos(novos, esquece);
     });
@@ -3862,18 +3864,17 @@
   // a ampulheta do evento parado, em pixel como o resto (o emoji destoava): 5×7, areia no tom fraco
   const AMPULHETA =
     '<svg class="ampulheta" viewBox="0 0 5 7" width="10" height="14" shape-rendering="crispEdges" role="img" aria-label="parado"><path fill="currentColor" d="M0 0h5v1H0zM0 1h1v1H0zM4 1h1v1H4zM1 2h1v1H1zM3 2h1v1H3zM2 3h1v1H2zM1 4h1v1H1zM3 4h1v1H3zM0 5h1v1H0zM4 5h1v1H4zM0 6h5v1H0z"/><path fill="var(--ink2)" d="M2 5h1v1H2z"/></svg>';
-  /** cada evento com o meu saldo nele, contado da cópia do aparelho: abre sem internet.
-   * Em cima, o extrato: a soma dos saldos (com dois eventos ou mais, e se não der zero), quanto já me
-   * pagaram e quanto eu já paguei, somando os pagamentos de todos os eventos (os quitados antigos também;
-   * o perdão não é dinheiro e fica de fora). No evento parado em que me devem, "parado há N dias" no lugar
-   * da data; com a lista cheia, os quites antigos, recolhidos no fim */
-  function listaEventos(evs, comX) {
-    /** @param {MeuEvento} e @returns {number|null} */
-    const saldo = (e) => {
-      const eu = e.snap && e.me ? e.snap.people.find((p) => p.id === e.me) : null;
-      return eu ? balances(e.snap)[eu.id] || 0 : null;
-    };
-    const saldos = evs.map(saldo).filter((b) => b !== null),
+  /** o meu saldo num evento, contado da cópia do aparelho; null se não sei quem eu sou nele @param {MeuEvento} e @returns {number|null} */
+  function saldoNo(e) {
+    const eu = e.snap && e.me ? e.snap.people.find((p) => p.id === e.me) : null;
+    return eu ? balances(e.snap)[eu.id] || 0 : null;
+  }
+  /** o extrato da tela inicial, logo abaixo do título e acima de Meus eventos: a soma dos saldos (com dois eventos ou
+   * mais, e se não der zero), quanto já me pagaram e quanto eu já paguei, somando os pagamentos de todos os eventos
+   * (os quitados antigos também; o perdão não é dinheiro e fica de fora). Sem nada pra mostrar, a caixa vem vazia e
+   * some (o redesenho da lista acha ela pra trocar) @param {MeuEvento[]} evs */
+  function extratoEventos(evs) {
+    const saldos = evs.map(saldoNo).filter((b) => b !== null),
       total = saldos.reduce((a, b) => a + b, 0);
     let recebi = 0,
       paguei = 0;
@@ -3886,17 +3887,20 @@
     // o que importa é o me devem: só ele ganha cor (no valor; o .pos e o .neg pintam o que tocam), o resto fica na tinta fraca
     const conta = (l, c, cor = '') =>
       `<div class="row"><span class="l">${l}</span><span class="d"></span><span class="v${cor ? ' ' + cor : ''}">${comSifrao(c)}</span></div>`;
-    const extrato = [
+    return `<div class="evtotal">${[
       saldos.length > 1 && total ? conta(total > 0 ? 'me devem' : 'eu devo', total, total > 0 ? 'pos' : 'neg') : '',
       recebi ? conta('já me pagaram', recebi) : '',
       paguei ? conta('eu paguei', paguei) : '',
-    ].join('');
-    const topo = extrato ? `<div class="evtotal">${extrato}</div>` : '';
+    ].join('')}</div>`;
+  }
+  /** cada evento com o meu saldo nele, contado da cópia do aparelho: abre sem internet. No evento parado
+   * em que me devem, "parado há N dias" no lugar da data; com a lista cheia, os quites antigos, recolhidos no fim */
+  function listaEventos(evs, comX) {
     /** @param {MeuEvento} e */
     const cartao = (e) => {
       const s = e.snap,
         eu = s && e.me ? s.people.find((p) => p.id === e.me) : null,
-        b = saldo(e),
+        b = saldoNo(e),
         dias = e.at ? diasDesde(e.at) : 0;
       let cls = 'ok',
         v = '—';
@@ -3920,11 +3924,11 @@
     const antigo = (e) =>
       evs.length >= QUITADO_LISTA &&
       e.id !== groupId &&
-      saldo(e) === 0 &&
+      saldoNo(e) === 0 &&
       e.at &&
       Date.now() - e.at >= QUITADO_HORAS * 3600000;
     const antigos = evs.filter(antigo);
-    return `<div class="evs">${topo}${evs
+    return `<div class="evs">${evs
       .filter((e) => !antigo(e))
       .map(cartao)
       .join('')}${

@@ -232,6 +232,7 @@ Funcionalidade: Entrar no evento
     Então o cartão mostra:
       """
       TÔ LISA
+      mas não devo a ninguém
       MEUS EVENTOS
       BAILEDAMADA
       quite

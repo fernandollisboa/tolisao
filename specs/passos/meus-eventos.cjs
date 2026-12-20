@@ -73,6 +73,7 @@ Then('o extrato embaixo da lista é:', async ({ mundo }, tabela) => {
     return [r.querySelector('.l').textContent.trim(), v.textContent.replace(/\u00a0/g, ' ').trim(), getComputedStyle(v).color];
   })).then(rs => rs.map(([l, v, c]) => [l, v, nomeDa[c] || c]))).toEqual(tabela.raw());
 });
+Then('o subtítulo da lista diz {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#taglineGate')).toHaveText(txt); });
 // pagamento e perdão já feitos num evento pelo nome, antes de abrir
 const pagamentoNo = (mundo, nome, quem, pra, valor, extra = {}) => {
   const sala = Object.values(mundo.banco.arvore.rooms).find(r => r.name === nome), id = n => sala.people.find(p => p.name === n).id;

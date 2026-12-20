@@ -47,6 +47,7 @@ Funcionalidade: O que fica guardado no aparelho
     Então o cartão mostra:
       """
       TÔ LISA
+      pra quem eu devo?
       MEUS EVENTOS
       BAILEDAMADA
       R$ 100,00

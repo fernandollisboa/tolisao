@@ -42,6 +42,7 @@ Funcionalidade: Meus eventos
     Então o cartão mostra:
       """
       TÔ LISA
+      quem me deve?
       MEUS EVENTOS
       PRAIA
       R$ 100,00
@@ -54,7 +55,9 @@ Funcionalidade: Meus eventos
       sou Lia · 3 pessoas
       agora
       me devem
-      R$ 70,00
+      R$ 100,00
+      eu devo
+      R$ 30,00
       OUTRO EVENTO
       BORA
       VOLTAR
@@ -71,6 +74,7 @@ Funcionalidade: Meus eventos
     Então o cartão mostra:
       """
       TÔ LISA
+      pra quem eu devo?
       MEUS EVENTOS
       CHURRAS
       R$ 30,00
@@ -125,7 +129,8 @@ Funcionalidade: Meus eventos
     Então a lista do cartão tem só "praia"
 
   Cenário: o que mudou em outro aparelho entra no saldo da lista e no extrato
-    Com dois eventos ou mais, a soma dos saldos fica no extrato, embaixo da lista, como o total da nota.
+    Com dois eventos ou mais, o extrato fecha a lista, como o total da nota: o que me devem e o que eu devo,
+    cada um na sua linha (um não desconta o outro). O subtítulo de cima segue a soma.
     Quando eu abro o evento "praia" como Lia
     E eu entro no evento "churras" como Lia
     E a Mengla paga R$ 100,00 pra Lia no "praia", em outro aparelho
@@ -134,10 +139,11 @@ Funcionalidade: Meus eventos
     E o extrato embaixo da lista é:
       | eu devo       | R$ 30,00  | vermelho |
       | já me pagaram | R$ 100,00 | cinza    |
+    E o subtítulo da lista diz "pra quem eu devo?"
 
   Cenário: o extrato soma o que já me pagaram, em todos os eventos
     Ver quanto dinheiro já voltou dá gosto. Conta até o evento quitado; perdoar não é receber,
-    e o que eu paguei não entra. Só o me devem tem cor: é o que ainda falta, o resto é história.
+    e o que eu paguei não entra. Só o me devem e o eu devo têm cor: é o que ainda falta, o resto é história.
     Dado que a Mengla já pagou R$ 60,00 pra Lia no "praia"
     E que a Lia já perdoou os R$ 40,00 da Mengla no "praia"
     E que a Lia já pagou R$ 30,00 pra Júlia no "churras"

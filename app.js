@@ -3081,7 +3081,11 @@
         ? '<div class="c"><a class="link" id="digEntra" role="button" tabindex="0">entrar com a digital</a></div>'
         : '';
     overlay(
-      `<div class="cordao" aria-hidden="true"></div><h1><span id="tituloGate">tô lisa</span></h1>${intro}${lista}${
+      `<div class="cordao" aria-hidden="true"></div><h1><span id="tituloGate">tô lisa</span></h1>${
+        evs.length
+          ? `<div class="c muted" id="taglineGate" style="margin:-2px 0 6px;text-transform:none">${subtituloEventos(evs)}</div>`
+          : ''
+      }${intro}${lista}${
         msg || !evs.length
           ? `<p class="muted recado"${msg ? '' : ' style="color:var(--ink2);text-wrap:balance"'}>${msg || (natal() ? 'qualquer nome serve, até de rena!' : 'qualquer nome serve!')}</p>`
           : ''
@@ -3858,6 +3862,8 @@
       caixa.outerHTML = listaEventos(novos, comX);
       const extrato = $('#overlayBox .evtotal');
       if (extrato) extrato.outerHTML = extratoEventos(novos);
+      const sub = $('#taglineGate');
+      if (sub) sub.textContent = subtituloEventos(novos);
       if (aberto) $('#overlayBox details.antigos')?.setAttribute('open', '');
       ligaEventos(novos, esquece);
     });
@@ -3874,18 +3880,30 @@
    * mais, e se não der zero) e quanto já me pagaram, somando os pagamentos de todos os eventos (os quitados antigos
    * também; o perdão não é dinheiro e fica de fora). Sem nada pra mostrar, a caixa vem vazia e
    * some (o redesenho da lista acha ela pra trocar) @param {MeuEvento[]} evs */
+  /** o subtítulo da tela de eventos, como o da nota: segue a soma do meu saldo em todos eles */
+  function subtituloEventos(evs) {
+    const saldos = evs.map(saldoNo).filter((b) => b !== null);
+    return subtitulo(
+      saldos.length > 0,
+      saldos.reduce((a, b) => a + b, 0),
+    );
+  }
   function extratoEventos(evs) {
     const saldos = evs.map(saldoNo).filter((b) => b !== null),
-      total = saldos.reduce((a, b) => a + b, 0);
+      // um não desconta o outro: quem deve num evento e recebe noutro vê as duas contas
+      devem = saldos.filter((b) => b > 0).reduce((a, b) => a + b, 0),
+      devo = -saldos.filter((b) => b < 0).reduce((a, b) => a + b, 0);
     let recebi = 0;
     for (const e of evs)
       for (const x of e.snap && e.me ? e.snap.expenses : [])
         if (x.kind === 'payment' && !x.forgiven && x.among[0] === e.me && x.payer !== e.me) recebi += centavos(x);
-    // o que importa é o me devem: só ele ganha cor (no valor; o .pos e o .neg pintam o que tocam) e é maior, o resto fica miúdo na tinta fraca
+    // o que importa é o que falta: me devem e eu devo ganham cor (no valor; o .pos e o .neg pintam o que tocam) e são maiores,
+    // o já me pagaram fica miúdo na tinta fraca. Com um evento só, a conta dele já está na lista
     const conta = (l, c, cor = '') =>
       `<div class="row${cor ? ' forte' : ''}"><span class="l">${l}</span><span class="d"></span><span class="v${cor ? ' ' + cor : ''}">${comSifrao(c)}</span></div>`;
     const linhas = [
-      saldos.length > 1 && total ? conta(total > 0 ? 'me devem' : 'eu devo', total, total > 0 ? 'pos' : 'neg') : '',
+      saldos.length > 1 && devem ? conta('me devem', devem, 'pos') : '',
+      saldos.length > 1 && devo ? conta('eu devo', devo, 'neg') : '',
       recebi ? conta('já me pagaram', recebi) : '',
     ].join('');
     // a régua de cima vem junto com as linhas: sem nada a somar, a caixa fica vazia e some

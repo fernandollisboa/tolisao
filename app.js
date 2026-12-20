@@ -462,9 +462,17 @@
     return TEMAS.some(([id]) => id === t) ? t : ''; // o 'papel' gravado cai aqui também
   };
   /** o tema de agora: '' é o papel; o celular vira o neon ou o papel */
+  let escuroVisto = celularEscuro.matches;
   const tema = () => {
     const t = temaEscolhido();
-    return t === 'auto' ? (celularEscuro.matches ? 'neon' : '') : t;
+    if (t !== 'auto') return t;
+    const escuro = celularEscuro.matches;
+    // o Chrome engole o aviso de troca quando alguém lê o matches antes de ele avisar: quem leu primeiro repinta (issue #412)
+    if (escuro !== escuroVisto) {
+      escuroVisto = escuro;
+      queueMicrotask(celularMudou);
+    }
+    return escuro ? 'neon' : '';
   };
   const ESCUROS = ['neon', 'grafite'];
   const temEscuro = () => ESCUROS.includes(tema());
@@ -509,9 +517,13 @@
   };
   aplicaTema();
   // o celular trocou de claro pra escuro (ou o contrário): no auto, a nota se repinta, as cores de gente junto
-  celularEscuro.addEventListener('change', () => {
+  function celularMudou() {
     aplicaTema();
     render();
+  }
+  celularEscuro.addEventListener('change', () => {
+    escuroVisto = celularEscuro.matches;
+    celularMudou();
   });
 
   // #endregion

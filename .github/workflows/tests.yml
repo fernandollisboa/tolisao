@@ -1,4 +1,6 @@
-# o nome "Testes" é o gatilho do pages.yml e do regras.yml (workflow_run): renomeou aqui, mude lá
+# o nome "Testes" é o gatilho do pages.yml e do regras.yml (workflow_run): renomeou aqui, mude lá.
+# eles só sobem quando o run inteiro termina verde, então os jobs daqui podem crescer ou se dividir à vontade:
+# qualquer um vermelho deixa o run vermelho e segura o deploy
 name: Testes
 on:
   pull_request:
@@ -11,8 +13,47 @@ on:
     branches: [main]
 permissions:
   contents: read
+# push novo num PR cancela o run velho dele; na main não cancela nada, que cada commit da main precisa do seu run
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  test:
+  # tudo que lê arquivo e não abre navegador: sintaxe, prettier, ESLint, html-validate, stylelint, tipos, regras e
+  # os testes de unidade
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # só olha ferramenta (o site não tem dependência): avisa, mas não trava o deploy
+      - run: npm audit --audit-level=high || echo "::warning::npm audit achou falha grave numa ferramenta de teste"
+      - run: npm run confere
+
+  # a API (servidor/) tem o package.json dela: o npm ci de lá traz o cucumber (que testa) e o wrangler (que sobe)
+  servidor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: servidor
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: servidor/package-lock.json
+      # --ignore-scripts igual ao servidor.yml: nenhum script de instalação de dependência roda
+      - run: npm ci --ignore-scripts
+      - run: npm test
+
+  # os cenários do site: o job mais lento, sozinho
+  e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -21,23 +62,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            servidor/package-lock.json
       - run: npm ci
-      # só olha ferramenta (o site não tem dependência): avisa, mas não trava o deploy
-      - run: npm audit --audit-level=high || echo "::warning::npm audit achou falha grave numa ferramenta de teste"
-      - run: npx prettier --check app.js qr.js mesa/mesa.js
-      - run: npm run types
-      - run: npm run regras
-      # a conta, o clean(), o merge() e o pix sem navegador, e as três cópias da conta (app, sw e servidor) batendo: menos de 2 s
-      - run: npm run unidade
-      # a API (servidor/) tem o package.json dela: o npm ci de lá traz o cucumber (que testa) e o wrangler (que sobe)
-      # --ignore-scripts igual ao servidor.yml: nenhum script de instalação de dependência roda
-      - run: npm ci --ignore-scripts
-        working-directory: servidor
-      - run: npm test
-        working-directory: servidor
       - run: echo "PW_VERSION=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_ENV"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: pw-cache
@@ -52,3 +77,30 @@ jobs:
             npx playwright install-deps chromium
           fi
       - run: npm test
+
+  # acessibilidade, boas práticas e peso da página, no Chrome que já vem no runner. A nota de performance não
+  # entra (varia uns 16 pontos sem mudar nada): só o que é estável, ver o lighthouserc.json
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      # o dev.cjs que o lhci sobe não precisa de dependência; o lhci não fica no package.json porque dobraria o
+      # npm ci de todo job. A versão fica fixa aqui (e no npm run lighthouse)
+      # vermelho, o log diz qual auditoria passou do limite e o valor achado
+      - run: npx --yes @lhci/cli@0.18.0 autorun
+
+  # o check que a main exige se chama `test`: só passa se os quatro passaram. O always() é obrigatório: sem ele,
+  # um job de cima falhando deixa este "skipped", e skipped conta como verde na proteção da branch
+  test:
+    if: always()
+    needs: [lint, servidor, e2e, lighthouse]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: echo "$NEEDS" | jq -e 'all(.[]; .result == "success")'

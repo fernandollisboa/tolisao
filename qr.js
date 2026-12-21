@@ -1,4 +1,5 @@
 // @ts-check
+/* exported qrMatriz, qrSvg */
 // o QR do tô lisa, num arquivo só porque duas páginas desenham: o app (index.html) e a plaquinha de mesa (mesa/).
 // script comum, sem módulo: qrMatriz e qrSvg ficam globais pra quem carregar depois.
 // ---------- QR (modo byte, correção M, versões 1 a 6) ----------

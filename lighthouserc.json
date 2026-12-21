@@ -1,0 +1,31 @@
+{
+  "ci": {
+    "collect": {
+      "startServerCommand": "node specs/dev.cjs --festa",
+      "startServerReadyPattern": "tô lisa na máquina",
+      "url": ["http://localhost:8000/", "http://localhost:8000/?evento=bailedamada"],
+      "numberOfRuns": 2,
+      "settings": { "chromeFlags": "--no-sandbox --headless=new" }
+    },
+    "assert": {
+      "assertions": {
+        "categories:accessibility": ["error", { "minScore": 0.95 }],
+        "categories:best-practices": ["error", { "minScore": 0.95 }],
+        "color-contrast": "error",
+        "document-title": "error",
+        "html-has-lang": "error",
+        "meta-description": "error",
+        "viewport-insight": "error",
+        "errors-in-console": "error",
+        "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1 }],
+        "total-blocking-time": ["error", { "maxNumericValue": 600 }],
+        "total-byte-weight": ["error", { "maxNumericValue": 1150000 }],
+        "resource-summary:script:size": ["error", { "maxNumericValue": 420000 }],
+        "resource-summary:image:size": ["error", { "maxNumericValue": 550000 }],
+        "resource-summary:font:size": ["error", { "maxNumericValue": 80000 }],
+        "resource-summary:third-party:count": ["error", { "maxNumericValue": 0 }]
+      }
+    },
+    "upload": { "target": "filesystem", "outputDir": ".lighthouseci/relatorio" }
+  }
+}

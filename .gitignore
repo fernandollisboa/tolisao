@@ -5,3 +5,4 @@ specs/.resultados/
 playwright-report/
 specs/relatorio.html
 specs/.cobertura/
+.lighthouseci/

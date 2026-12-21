@@ -104,7 +104,7 @@ When('a/o {word} paga R$ {num} pra/pro {word} no {string}, em outro aparelho', a
   sala.updatedAt = AGORA + 60000;
 });
 Then('a mensagem do zap começa com {string}', async ({ mundo }, txt) => {
-  await expect.poll(() => mundo.p.evaluate(() => window.__aberto ? decodeURIComponent(window.__aberto.split('text=')[1]).replace(/ /g, ' ').split('\n')[0] : null)).toBe(txt);
+  await expect.poll(() => mundo.p.evaluate(() => window.__aberto ? decodeURIComponent(window.__aberto.split('text=')[1]).replace(/\u00a0/g, ' ').split('\n')[0] : null)).toBe(txt);
 });
 
 // a bolinha no ícone do app instalado

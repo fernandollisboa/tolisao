@@ -10,8 +10,11 @@
     "types": "tsc -p jsconfig.json",
     "regras": "node specs/_regras.cjs",
     "unidade": "node --test --test-reporter=spec 'specs/unidade/*.test.mjs'",
+    "lint": "eslint . && html-validate \"*.html\" \"{admin,c,fiado,mesa,pago,quitado,semverba,sextou}/**/*.html\" && stylelint style.css",
     "formata": "prettier --write app.js qr.js mesa/mesa.js",
-    "qualidade": "node --check app.js && node --check qr.js && prettier --check app.js qr.js mesa/mesa.js && npm run types && npm run regras && npm run unidade && npm test --prefix servidor && npm test",
+    "confere": "node --check app.js && node --check qr.js && prettier --check app.js qr.js mesa/mesa.js && npm run lint && npm run types && npm run regras && npm run unidade",
+    "qualidade": "npm run confere && npm test --prefix servidor && npm test",
+    "lighthouse": "npx --yes @lhci/cli@0.18.0 autorun",
     "preview": "node specs/preview.cjs",
     "contraste": "node specs/contraste.cjs",
     "video": "node specs/video.cjs",
@@ -19,10 +22,17 @@
   },
   "devDependencies": {
     "@cucumber/pretty-formatter": "^4.0.2",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.63.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-no-unsanitized": "^4.1.5",
+    "globals": "^17.15.0",
+    "html-validate": "^11.30.0",
     "jsqr": "^1.4.0",
     "playwright-bdd": "^9.2.1",
     "prettier": "^3.9.9",
+    "stylelint": "^18.2.0",
+    "stylelint-config-recommended": "^19.1.0",
     "typescript": "^7.0.2"
   }
 }

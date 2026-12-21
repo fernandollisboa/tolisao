@@ -53,20 +53,20 @@ button.mais{display:block;margin:10px auto 0;background:transparent;color:var(--
   <div class="c muted">admin</div>
   <div class="hr"></div>
   <section id="entra">
-    <form id="entraForm"><input type="password" id="chave" placeholder="a chave" autocomplete="current-password" required autofocus><button id="entraBtn">entrar</button></form>
+    <form id="entraForm"><input type="password" id="chave" placeholder="a chave" autocomplete="current-password" required autofocus><button type="submit" id="entraBtn">entrar</button></form>
     <p class="err" id="entraErr" role="alert"></p>
   </section>
   <section id="painel" class="hidden">
     <div id="visitas"></div>
     <div class="hr"></div>
     <h2>*** procurar evento ***</h2>
-    <form id="busca"><input id="buscaQ" placeholder="nome do evento ou de alguém" autocomplete="off" required><button>achar</button></form>
+    <form id="busca"><input type="text" id="buscaQ" placeholder="nome do evento ou de alguém" autocomplete="off" required><button type="submit">achar</button></form>
     <p class="c muted" id="buscaSt" role="status"></p>
     <div id="buscaRes"></div>
     <div class="hr"></div>
     <h2>*** aviso no celular ***</h2>
     <div class="c muted nota">manda um push de verdade pra este aparelho e diz o que o cron das 19h faria hoje</div>
-    <button id="testaBtn" class="cheio">enviar notificação</button>
+    <button type="button" id="testaBtn" class="cheio">enviar notificação</button>
     <p class="c muted" id="testaSt" role="status"></p>
     <div id="testaRes"></div>
   </section>

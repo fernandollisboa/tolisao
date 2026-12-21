@@ -12,6 +12,7 @@
   const nome = (new URLSearchParams(location.search).get('nome') || '').trim().slice(0, 40) || velho;
   if (nome) document.title = `tô lisa · ${nome}`;
   document.querySelectorAll('.placa').forEach((placa) => {
+    // eslint-disable-next-line no-unsanitized/property -- o svg do qrSvg (qr.js), só retângulos; o nome entra por textContent
     placa.querySelector('.qr').outerHTML = svg.replace('<svg ', '<svg class="qr" ');
     if (nome) placa.querySelector('.sub').textContent = nome;
   });

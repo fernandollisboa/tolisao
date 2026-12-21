@@ -63,7 +63,7 @@ class Banco {
       if (m === 'GET') return json(200, this.arvore.fotos[partes[1]] ?? null);
       const v = JSON.parse(texto || 'null');
       if (m !== 'PUT' || !/^[0-9a-f]{64}$/.test(partes[1]) || typeof v !== 'string' || v.length > 400000
-        || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v)) return nega();
+        || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v)) return nega();
       this.arvore.fotos[partes[1]] = v; return json(200, v);
     }
     if (partes[0] !== 'rooms' || partes.length < 2) { if (m === 'GET') this.listagens++; return nega(); }

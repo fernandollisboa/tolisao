@@ -1,6 +1,6 @@
 const { Given, When, Then } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
-const { SALA, PUSH, DIA, pessoaId, tokDe } = require('./_mundo.cjs');
+const { SALA, PUSH, DIA, pessoaId } = require('./_mundo.cjs');
 
 // ---------- o evento que o Firebase de mentira devolve ----------
 /** "Ana, Bia e Caio" → ["Ana", "Bia", "Caio"] @param {string} t */

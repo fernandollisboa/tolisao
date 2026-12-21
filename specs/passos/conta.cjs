@@ -1,4 +1,4 @@
-const { Given, When, Then, expect } = require('./_mundo.cjs');
+const { When, Then, expect } = require('./_mundo.cjs');
 
 Then('o anotar não oferece a foto da conta', async ({ mundo }) => { await expect(mundo.p.locator('#fotoConta')).toBeHidden(); });
 Then('o anotar oferece a foto da conta', async ({ mundo }) => { await expect(mundo.p.getByRole('button', { name: 'tirar a foto da conta' })).toBeVisible(); });

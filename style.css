@@ -380,6 +380,7 @@ input.chip.nova{width:6.5em;flex:none;cursor:text;border-style:dashed;padding:2p
 .status{font-size:15px;color:var(--muted);text-transform:uppercase;text-align:center;margin-top:6px}
 /* o tema, no pé da nota: cada toque troca pro próximo */
 .tema{margin-top:8px;font-size:15px;text-transform:uppercase} #temaBtn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;cursor:pointer}
+.tema{display:flex;justify-content:center;align-items:center} .tema .sep{margin:0 8px;color:var(--ink2)} #privLink{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 .status:empty{display:none}
 .status.err{color:var(--red)}
 .hidden{display:none !important}

@@ -54,7 +54,7 @@
   // e no style.css; se for escuro, no ESCUROS também. O natal é claro: o papel de sempre com pisca-pisca e a diva de gorro,
   // e é o padrão de 1º de novembro até o dia de Reis (NATAL, a virada do dia no relógio do aparelho). Quem toca no papel
   // fica nele
-  // o tema.js, no <head>, faz a mesma conta antes da primeira pintura: mudou o NATAL, o ESCUROS ou o BARRA, mude lá
+  // o <script> do <head> do index.html faz a mesma conta antes da primeira pintura: mudou o NATAL, o ESCUROS ou o BARRA, mude lá
   const NATAL = [new Date(2026, 10, 1), new Date(2027, 0, 7)];
   const TEMA = Date.now() >= NATAL[0].getTime() && Date.now() < NATAL[1].getTime() ? 'natal' : '';
   const TEMAS = [
@@ -3681,7 +3681,8 @@
         throw new Error(ENGASGOU);
       });
     }
-    await openGroup(code, id);
+    // a sala que acabou de vir vai junto: baixar de novo no openGroup era mais uma ida e volta antes da nota
+    await openGroup(code, id, criou ? null : existing);
     // evento recém-criado já abre na lista de gente; fechou, cai na nota pedindo o "quem é você?"
     if (criou && !state.people.length) {
       const de = turma && meusEventos().find((e) => e.id === turma && e.snap && e.snap.people.length);
@@ -3696,7 +3697,9 @@
     app.style.setProperty('--alto', `${app.offsetHeight}px`);
     app.classList.remove('loading');
   }
-  async function openGroup(code, id) {
+  /** `baixada` é a sala que o enterRoom acabou de trazer do banco: quem abre pelo link do zap no 3G esperava três
+   *  GETs da sala inteira, dois em série, antes da nota (#437) */
+  async function openGroup(code, id, baixada = null) {
     // o código fica no endereço: copiar a URL da barra já manda o evento
     // (sem o &quem=: a barra copiada não pode mandar o próximo entrar como outra pessoa)
     if (code && location.search !== '?evento=' + encodeURIComponent(code))
@@ -3736,14 +3739,17 @@
     }
     closeOverlay();
     setStatus('Carregando…');
+    // o aparelho tem o que o banco não tem (gasto anotado sem rede, o nome que faltava) ou o banco não veio:
+    // aí o sync roda já; senão a sala acabou de chegar e o primeiro sync é o do poll
+    let sobe = true;
     try {
-      const remote = await apiGet(groupId);
+      const remote = baixada || (await apiGet(groupId));
       state = merge(state, remote);
       if (!state.name && code) {
         state.name = code;
         state.updatedAt = Date.now();
-        apiPut(groupId, state).catch(() => {});
       }
+      sobe = canon(state) !== canon(remote);
       cacheSave();
       render();
       setStatus('Sincronizado');
@@ -3775,7 +3781,8 @@
     const divida = cobrar && temMe() && settlements(balances()).find((t) => t.from === cobrar && t.to === me);
     if (divida) cartaoDeCobrar(divida.from, divida.cents);
     startPolling();
-    sync();
+    if (sobe) sync();
+    else avisaPagos(); // o que o sync faria com a sala nova
     loadPixKeys();
   }
   function showQuitado(to, cents, parcial = false) {

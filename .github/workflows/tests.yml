@@ -86,9 +86,10 @@ jobs:
           fi
       - run: npm test -- --shard=${{ matrix.parte }}/3
 
-  # só desempenho (peso, CLS, TBT), no Chrome que já vem no runner. A nota não entra (varia uns 16 pontos sem mudar
-  # nada): só o que é estável, ver o lighthouserc.json. Uma máquina por página (as duas em fila levavam 40 a 59 s):
-  # página nova no lighthouserc.json, que o npm run lighthouse usa inteiro, entra aqui também
+  # desempenho (peso, CLS, TBT) e acessibilidade, no Chrome que já vem no runner. A nota de desempenho não entra
+  # (varia uns 16 pontos sem mudar nada): só o que é estável, ver o lighthouserc.json. Uma máquina por página (as
+  # duas em fila levavam 40 a 59 s): página nova no lighthouserc.json, que o npm run lighthouse usa inteiro, entra
+  # aqui também
   lighthouse:
     strategy:
       fail-fast: false

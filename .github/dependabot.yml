@@ -1,5 +1,8 @@
 # as actions estão pinadas por SHA: sem isso, ninguém atualiza.
-# o site não tem dependência npm, e as ferramentas o `npm audit` do CI vigia
+# as ferramentas npm (testes na raiz; wrangler e cucumber em servidor/) também sobem por aqui:
+# o tests.yml roda nas PRs sem segredo, então o check `test` valida cada atualização.
+# minor e patch vêm num PR por diretório; major vem sozinho, pra dar pra olhar com calma.
+# o site não tem dependência npm, e o que roda por `npx` com versão fixa no YAML fica de fora.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -11,3 +14,25 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: "Atualiza as actions"
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    versioning-strategy: increase
+    groups:
+      ferramentas:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "Atualiza as ferramentas"
+  - package-ecosystem: npm
+    directory: /servidor
+    schedule:
+      interval: monthly
+    versioning-strategy: increase
+    groups:
+      servidor:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "Atualiza as ferramentas do servidor"

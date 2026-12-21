@@ -85,6 +85,31 @@ test('até 2 centavos ninguém cobra, e o que sobra vai pro maior saldo do mesmo
   assert.equal(app.MIGALHA, 2);
 });
 
+test('quem pagou 2 centavos a menos sai do falta pagar, nas três cópias da conta', () => {
+  // R$ 100,00 entre três que a Ana pagou: o Beto deve 33,33 e pagou 33,31
+  const s = noBanco({
+    v: 2,
+    name: 'racha',
+    updatedAt: 5000,
+    people: ['ana', 'beto', 'caio'].map((id, i) => ({ id, name: id, at: i + 1 })),
+    expenses: [
+      { id: 'g1', desc: 'Mercado', amount: 100, payer: 'ana', among: ['ana', 'beto', 'caio'], at: 10 },
+      { id: 'p1', desc: 'Pagamento', kind: 'payment', amount: 33.31, payer: 'beto', among: ['ana'], at: 11 },
+    ],
+    deleted: [],
+  });
+  const esperado = [['caio', 'ana', 3333]];
+  assert.deepEqual(acertoDoApp(s), esperado);
+  assert.deepEqual(
+    sw.acerto(s).map(({ from, to, c }) => [from, to, c]),
+    esperado,
+  );
+  assert.deepEqual(
+    servidor.acerto(s).map(({ de, pra, c }) => [de, pra, c]),
+    esperado,
+  );
+});
+
 test('id só de números não muda a ordem: no empate, quem vem antes na turma paga antes (#452)', () => {
   // dois devem 10 a quem pagou; o "87" entrou por último e, num objeto, iria pra frente
   const s = noBanco({

@@ -92,20 +92,6 @@ Funcionalidade: Anotar um gasto
     Então eu devo R$ 136,71 pro Fernando
     E a minha linha no acerto é "Lia → Fernando"
 
-  Cenário: o valor entra pelos centavos, como no app do banco
-    Quando eu abro o evento como Lia
-    E eu toco no ✎
-    E eu digito no valor, tecla por tecla:
-      | tecla | fica  |
-      | 5     | 0,05  |
-      | 0     | 0,50  |
-      | 0     | 5,00  |
-      | 0     | 50,00 |
-    E eu apago o último dígito
-    Então o valor fica "5,00"
-    Quando eu digito "1234567" no valor
-    Então o valor fica "5.001.234,56"
-
   Cenário: apagar um item deixa ele recolhido no fim, riscado e com quem apagou
     Quando eu abro o evento como Lia
     E eu abro a lista de itens

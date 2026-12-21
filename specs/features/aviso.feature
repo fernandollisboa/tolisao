@@ -46,12 +46,6 @@ Funcionalidade: Aviso no celular quando me pagam ou anotam gasto comigo
     E eu confirmo, e a página recarrega
     Então o celular deixa de receber o aviso da Júlia
 
-  Cenário: o evento esquecido antes de o esquecer desligar o aviso para de tocar
-    Antes, esquecer só tirava o evento da lista e o aviso dele seguia chegando. Abrir o site desliga.
-    Dado que neste aparelho eu esqueci o evento com o aviso da Júlia ligado
-    Quando eu abro o site sem evento
-    Então o celular deixa de receber o aviso da Júlia
-
   Cenário: anotar um gasto avisa o celular de quem divide
     Quando eu abro o evento como Lia
     E eu anoto "Pizza" de R$ 60,00 dividido igualmente

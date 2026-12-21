@@ -28,6 +28,14 @@ test('o código leva a chave, o valor e o nome sem acento, e fecha com o CRC', (
 test('a chave pix: celular vira +55, CPF só se o dígito fecha, e-mail e aleatória em minúscula', () => {
   const casos = [
     ['(71) 98765-4321', '+5571987654321'],
+    ['(83) 99999-8888', '+5583999998888'],
+    ['+55 83 99999-8888', '+5583999998888'],
+    ['Fernando@Exemplo.com', 'fernando@exemplo.com'],
+    ['7D9F2A1C-3B4E-4F5A-8C6D-0E1F2A3B4C5D', '7d9f2a1c-3b4e-4f5a-8c6d-0e1f2a3b4c5d'],
+    ['123.456.789-09', '12345678909'],
+    ['123.456.789-00', null], // CPF que não fecha
+    ['(83) 3222-1234', null], // fixo
+    ['fernando@exemplo', null], // e-mail sem o ponto
     ['+55 71 98765-4321', '+5571987654321'],
     ['Eu@Exemplo.com', 'eu@exemplo.com'],
     ['123E4567-E89B-12D3-A456-426614174000', '123e4567-e89b-12d3-a456-426614174000'],

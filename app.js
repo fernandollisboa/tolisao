@@ -827,6 +827,21 @@
     for (const x of ids) o[x] = s[x];
     return o;
   }
+  /** a divisão igual de um gasto que não fecha no centavo. Editou só a descrição (o mesmo valor, as mesmas pessoas e
+   *  o mesmo pagante): o centavo fica com quem já estava; senão gira, pela posição `pos` do gasto (`sharesGirando()`)
+   *  @param {Expense | undefined} velho o gasto antes da edição @param {Expense} exp @param {number} pos
+   *  @returns {Record<string, number> | undefined} */
+  function sharesDoIgual(velho, exp, pos) {
+    const total = centavos(exp),
+      igual =
+        velho &&
+        ehIgual(velho) &&
+        centavos(velho) === total &&
+        velho.among.join() === exp.among.join() &&
+        velho.payer === exp.payer;
+    if (igual) return velho.shares ? { ...velho.shares } : undefined;
+    return sharesGirando(total, exp.among, pos, exp.payer);
+  }
   /** dividido igual: sem `shares`, ou com o que o `sharesGirando()` grava quando sobra centavo
    *  @param {Expense} e */
   const ehIgual = (e) => {
@@ -4708,22 +4723,8 @@
     }
     const velho = editando && state.expenses.find((x) => x.id === editando);
     if (splitMode !== 'custom' && total % among.length) {
-      // editou só a descrição: o centavo fica com quem já estava
-      const igual =
-        velho &&
-        ehIgual(velho) &&
-        centavos(velho) === total &&
-        velho.among.join() === among.join() &&
-        velho.payer === exp.payer;
-      if (igual) {
-        if (velho.shares) exp.shares = { ...velho.shares };
-      } else
-        exp.shares = sharesGirando(
-          total,
-          among,
-          velho ? state.expenses.indexOf(velho) : state.expenses.length,
-          exp.payer,
-        );
+      const sh = sharesDoIgual(velho || undefined, exp, velho ? state.expenses.indexOf(velho) : state.expenses.length);
+      if (sh) exp.shares = sh;
     }
     // edição não pergunta. Antes de perguntar, o banco: o outro aparelho pode ter acabado de anotar
     if (!editando) {

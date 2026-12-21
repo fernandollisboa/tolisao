@@ -85,6 +85,26 @@ test('o nome corta no limite do banco sem deixar meio emoji', () => {
   assert.ok(!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/.test(c.people[0].name));
 });
 
+test('emoji começando na última letra que cabe não vira meia letra (evento 40, pessoa 30, item 60, quem anotou 30)', () => {
+  // o 🎉 começa exatamente na última unidade que cabe: o slice() parava no meio do par
+  const corta = (n) => 'x'.repeat(n - 1) + '🎉 e mais';
+  const c = app.clean({
+    name: corta(40),
+    people: [{ id: 'ana', name: corta(30), at: 1 }],
+    expenses: [{ id: 'a', desc: corta(60), amount: 90, payer: 'ana', among: ['ana'], at: 3, by: corta(30) }],
+  });
+  const meiaLetra = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/;
+  for (const [campo, txt, n] of [
+    ['evento', c.name, 40],
+    ['pessoa', c.people[0].name, 30],
+    ['item', c.expenses[0].desc, 60],
+    ['quem anotou', c.expenses[0].by, 30],
+  ]) {
+    assert.ok(!meiaLetra.test(txt), campo);
+    assert.equal(txt, 'x'.repeat(n - 1), campo);
+  }
+});
+
 test('partes que não fecham o valor viram divisão igual, e gasto com mais de 100 pessoas sai', () => {
   const e = { id: 'g', amount: 10, payer: 'a', among: ['a', 'b'] };
   const c = app.clean({

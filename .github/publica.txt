@@ -1,0 +1,27 @@
+# o que o pages.yml publica, um arquivo ou pasta por linha. o resto do repo (specs/, docs/, servidor/,
+# CLAUDE.md, package.json…) não vai pro site: é ferramenta, e no domínio do app leria o localStorage dele.
+# arquivo novo que o site pede entra aqui; o `npm run regras` confere que nada que as páginas pedem ficou de fora
+CNAME
+index.html
+app.js
+style.css
+qr.js
+tema.js
+vai.js
+sw.js
+manifest.json
+diva.png
+diva-natal.png
+ficha-192.png
+ficha-512.png
+ficha-maskable.png
+fonts
+og
+admin
+mesa
+semverba
+sextou
+fiado
+c
+pago
+quitado

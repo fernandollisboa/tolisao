@@ -193,4 +193,27 @@ const regra = (nome, erro) => { if (erro) falhas.push(`✗ ${nome}\n    ${erro}`
   regra('o site publica tudo que as páginas pedem', [...new Set(erros)].join('; '));
 }
 
+// ---------- cenário fala do que a pessoa vê: palavra de implementação não entra no .feature (specs/CLAUDE.md) ----------
+// olha título e passo; descrição, """ (o texto da tela) e tabela ficam de fora. precisou da palavra? o teste é de unidade.
+// o servidor já passou pela limpeza; o specs/features entra na lista quando terminar a dele (#432)
+{
+  const palavras = /\b(banco|firebase|localstorage|sessionstorage|gavetas?|cache|service worker|tok|token|json|secrets?|cron|fetch|seletor)\b|\d+px\b|\bdata-[a-z]+|#[a-z][a-zA-Z]+\b|\b(responde|recusa com) \d{3}\b/i;
+  const siglas = /\b(KV|GET|POST|PUT|PATCH|DELETE|CORS|VAPID|ES256|DER|CBOR|JWT|rpId)\b/; // maiúscula: "se der" não é DER
+  const pode = /app do banco/gi; // o app do banco da pessoa, não o nosso
+  const achados = [];
+  for (const dir of ['servidor/specs/features'])
+    for (const f of fs.readdirSync(path.join(raiz, dir)).filter(f => f.endsWith('.feature'))) {
+      let doc = false;
+      le(path.join(dir, f)).split('\n').forEach((l, i) => {
+        const t = l.trim();
+        if (t.startsWith('"""')) return (doc = !doc);
+        if (doc || !/^(Dado|Quando|Então|E|Mas|Cenário|Exemplo|Esquema do Cenário|Regra)\b/.test(t)) return;
+        const s = t.replace(pode, ''), m = s.match(palavras) || s.match(siglas);
+        if (m) achados.push(`${dir}/${f}:${i + 1} "${m[0]}"`);
+      });
+    }
+  regra('cenário não fala de banco, armazenamento, protocolo nem tela por dentro',
+    achados.length && `${achados.join('; ')}: reescreva pelo que a pessoa vê, ou mova pra unidade (specs/CLAUDE.md)`);
+}
+
 if (falhas.length) { console.error('\n' + falhas.join('\n')); process.exit(1); }

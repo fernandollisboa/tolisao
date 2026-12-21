@@ -112,4 +112,10 @@ const leQr = async (p, src) => {
   return jsQR(new Uint8ClampedArray(Buffer.from(b64, 'base64')), w, h)?.data ?? null;
 };
 
-module.exports = { test, expect, idDe, AGORA, leQr, ...createBdd(test) };
+// um sync inteiro: ele reescreve o #status no fim mesmo quando o texto é igual, e é assim que se sabe que passou
+const sincroniza = p => p.evaluate(() => new Promise(ok => {
+  const o = new MutationObserver(() => { o.disconnect(); ok(); });
+  o.observe(document.querySelector('#status'), { childList: true });
+  document.dispatchEvent(new Event('visibilitychange')); }));
+
+module.exports = { test, expect, idDe, AGORA, leQr, sincroniza, ...createBdd(test) };

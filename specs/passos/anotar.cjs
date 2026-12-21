@@ -1,4 +1,4 @@
-const { Given, When, Then, expect, idDe, AGORA } = require('./_mundo.cjs');
+const { Given, When, Then, expect, idDe, AGORA, sincroniza } = require('./_mundo.cjs');
 
 const dinheiro = v => v.toFixed(2).replace('.', ',');
 // a linha dos itens apertada: a sombra da moldura vai pra dentro (o hover só encolhe a de fora)
@@ -104,13 +104,7 @@ Then('a aba igual fica marcada', async ({ mundo }) => {
   const aba = mundo.p.locator('#splitSeg [data-modo="equal"]'); await expect(aba).toHaveClass(/\bon\b/); await expect(aba).toHaveAttribute('aria-selected', 'true');
 });
 When('eu começo a digitar a parte do {word}', async ({ mundo }, n) => { await mundo.p.focus(`#sharesBox input[data-share="${mundo.pessoa(n).id}"]`); });
-When('a nota sincroniza', async ({ mundo }) => {
-  // o sync reescreve o #status mesmo quando o texto é igual: é assim que se sabe que ele passou
-  await mundo.p.evaluate(() => new Promise(ok => {
-    const o = new MutationObserver(() => { o.disconnect(); ok(); });
-    o.observe(document.querySelector('#status'), { childList: true });
-    document.dispatchEvent(new Event('visibilitychange')); }));
-});
+When('a nota sincroniza', async ({ mundo }) => { await sincroniza(mundo.p); });
 Then('o cursor continua na parte do {word}', async ({ mundo }, n) => {
   await expect(mundo.p.locator(`#sharesBox input[data-share="${mundo.pessoa(n).id}"]`)).toBeFocused();
 });

@@ -552,6 +552,13 @@
     el.textContent = msg;
     el.classList.toggle('err', !!err);
   };
+  /** a sala da tela é a do banco de agora: o rodapé diz o dia e a hora */
+  const sincronizou = () => {
+    const d = new Date();
+    setStatus(
+      `Sincronizado ${d.toLocaleDateString('pt-BR')} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`,
+    );
+  };
   const roomUrl = (id) => `${DB}/rooms/${id}.json`;
   /** fetch no banco, com prazo: no 3G engasgado a conexão para sem dar erro, e quem espera (o sync, o quita, o anotar)
    *  ficava preso. Estourou, vira erro comum. O prazo vale até o fim da leitura da resposta, por isso o timer não
@@ -634,12 +641,7 @@
       }
       cutucaApi(); // o banco já tem o pagamento: agora a API acha ele lá
       deuCerto = true;
-      setStatus(
-        'Sincronizado ' +
-          new Date().toLocaleDateString('pt-BR') +
-          ' ' +
-          new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      );
+      sincronizou();
     } catch (e) {
       if (e.notFound) return showLost();
       setStatus('Offline · ' + SEM_REDE, true);
@@ -3791,7 +3793,7 @@
       sobe = canon(state) !== canon(remote);
       cacheSave();
       render();
-      setStatus('Sincronizado');
+      sincronizou(); // com a hora já aqui: o primeiro sync é o do poll, e o rodapé ficava 6 s sem ela
     } catch (e) {
       if (e.notFound) return showLost();
       if (!state) {

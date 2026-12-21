@@ -18,7 +18,7 @@ export function doApp(nomes) {
     if (ini < 0) throw new Error(`não achei ${nome} no app.js`);
     // a declaração vai até a próxima linha que abre outra coisa no nível do IIFE (fecha-chave e fecha-parêntese são dela)
     let fim = ini + 1;
-    while (fim < linhas.length && !/^  [^\s}\])]/.test(linhas[fim])) fim++;
+    while (fim < linhas.length && !/^ {2}[^\s}\])]/.test(linhas[fim])) fim++;
     for (let i = ini; i < fim; i++) fica[i] = true;
   }
   const codigo = linhas.map((l, i) => (fica[i] ? l : ''));

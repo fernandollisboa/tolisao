@@ -32,11 +32,6 @@ jobs:
       # --ignore-scripts igual ao servidor.yml: nenhum script de instalação de dependência roda
       - run: npm ci --ignore-scripts
         working-directory: servidor
-      # TEMPORÁRIO (#429): confere que o wrangler empacota o Worker sem os scripts de instalação
-      - run: sed 's/__KV_ID__/0123456789abcdef0123456789abcdef/' wrangler.toml > wrangler.teste.toml && npx wrangler deploy --dry-run --config wrangler.teste.toml --outdir "$RUNNER_TEMP/w"
-        working-directory: servidor
-        env:
-          WRANGLER_SEND_METRICS: 'false'
       - run: npm test
         working-directory: servidor
       - run: echo "PW_VERSION=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_ENV"

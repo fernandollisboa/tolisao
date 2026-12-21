@@ -2097,16 +2097,19 @@
   // quite) e, aceso, falha de tempos em tempos, sorteando o jeito e a hora. A luz é um relógio só, fora da caixa: o
   // sync refaz a caixa e ela segue de onde estava. Cada ponto é [quando, de 0 a 1; luz do tubo; luz do letreiro, que
   // sem ela é a do tubo]. Acima de 1 é o estalo, que clareia e espalha o brilho
-  // o trecho queimado vai e volta pelo tubo (o vaivem do style.css, 16 s cada ida): o atraso negativo vem do relógio,
-  // pra caixa refeita a cada sync seguir de onde estava
-  const VAIVEM_MS = 32000;
-  const queima = () =>
-    `<svg class="queima" aria-hidden="true">${['sombra', 'vidro', 'ponta']
+  // o trecho queimado vai e volta pelo tubo duas vezes e para (o vaivem do style.css, 16 s cada ida): pintar o tubo a
+  // cada quadro a noite toda ocupava metade da thread principal com a nota parada (#434). O atraso negativo conta desde
+  // que a caixa apareceu, pra caixa refeita a cada sync seguir de onde estava, e parada continuar parada
+  const queima = () => {
+    neon.desde ||= Date.now();
+    const atraso = Date.now() - neon.desde;
+    return `<svg class="queima" aria-hidden="true">${['sombra', 'vidro', 'ponta']
       .map(
         (c) =>
-          `<rect class="q-${c}" width="100%" height="100%" rx="3" pathLength="100" style="animation-delay:-${Date.now() % VAIVEM_MS}ms"/>`,
+          `<rect class="q-${c}" width="100%" height="100%" rx="3" pathLength="100" style="animation-delay:-${atraso}ms"/>`,
       )
       .join('')}</svg>`;
+  };
   const ACENDE_MS = 1900,
     CAI_MS = 400, // a caixa caindo na passagem pro quite (o vira do style.css): acende depois que pousa
     FALHA_MIN = 4000,
@@ -2165,7 +2168,7 @@
       x = o1 > o0 ? (f - o0) / (o1 - o0) : 1;
     return [a0 + (a1 - a0) * x, b0 + (b1 - b0) * x];
   };
-  const neon = { quadro: 0, espera: 0 };
+  const neon = { quadro: 0, espera: 0, desde: 0 }; // desde: quando a caixa do quite apareceu (o trecho queimado)
   /** a luz agora e quando olhar de novo (Infinity: só no próximo render) @param {number} t */
   function luzNeon(t) {
     if (semMovimento()) return { l: [1, 1], prox: Infinity };
@@ -2193,7 +2196,10 @@
     cancelAnimationFrame(neon.quadro);
     clearTimeout(neon.espera);
     const el = /** @type {HTMLElement | null} */ (document.querySelector('#mineRows .vazio.quite'));
-    if (!el) return;
+    if (!el) {
+      neon.desde = 0; // saiu do quite: o próximo quite começa o vaivém de novo
+      return;
+    }
     const t = Date.now(),
       { l, prox } = luzNeon(t);
     el.style.setProperty('--luz', String(l[0]));

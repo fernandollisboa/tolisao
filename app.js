@@ -2334,7 +2334,7 @@
         // quem marcou por outra pessoa fica só na dica do carimbo: uma linha embaixo tirava a nota do passo
         const dono = e.forgiven ? e.among[0] : e.payer;
         const por = autorNome(e) && !anotouQuem(e, dono) ? ` · por ${esc(autorNome(e))}` : '';
-        const carimbo = `<span class="stampbox"><span class="stamp"${desfaz} style="color:${cor};${st.css}" title="${quando} em ${new Date(e.at).toLocaleDateString('pt-BR')}${por}">${selo}</span></span>`;
+        const carimbo = `<span class="stampbox"><span class="stamp"${desfaz} style="color:${cor};${st.css}" title="${quando} em ${DATA_DO_CARIMBO(e.at)}${por}">${selo}</span></span>`;
         return linha(
           quem + carimbo,
           valorHtml(centavos(e)),
@@ -2346,15 +2346,29 @@
       .join('');
     $('#settle').innerHTML = (deve || nada) + pagos;
   }
-  // o formatador é feito uma vez: o toLocaleDateString com opções monta um a cada chamada, e com muitos itens isso
-  // travava o toque que abre e fecha a lista
-  const DIA_DA_LISTA = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+  // os formatadores são feitos uma vez: o toLocaleDateString com opções monta um a cada chamada, e com muitos itens
+  // isso travava o toque que abre e fecha a lista (e a nota a cada sync)
+  // o banco aceita qualquer número na hora, e o format lança RangeError fora das datas válidas: aí sai vazio
+  /** @param {Intl.DateTimeFormatOptions} [opcoes] @returns {(t: number) => string} */
+  const formatador = (opcoes) => {
+    const f = new Intl.DateTimeFormat('pt-BR', opcoes);
+    return (t) => {
+      try {
+        return f.format(t);
+      } catch {
+        return '';
+      }
+    };
+  };
+  const DIA_DA_LISTA = formatador({ weekday: 'long', day: '2-digit', month: '2-digit' });
+  const DATA_DO_CARIMBO = formatador();
+  const DIA_DO_APAGADO = formatador({ day: '2-digit', month: '2-digit' });
   /** a lista dos itens, do mais novo pro mais velho, separada por dia quando tem mais de um */
   function renderItens() {
     const items = state.expenses.filter((e) => e.kind !== 'payment');
     const all = [...items].reverse(),
       list = showAll ? all : all.slice(0, 10);
-    const dayOf = (e) => DIA_DA_LISTA.format(e.at);
+    const dayOf = (e) => DIA_DA_LISTA(e.at);
     const days = new Set(all.map(dayOf));
     let lastDay = null;
     // editar troca o item por outro: o que saiu fica no `gone` com `to`, e vale a última edição
@@ -2415,7 +2429,7 @@
     const gone = state.gone.filter((g) => !g.to).reverse();
     const sobrescritas = gone.filter((g) => g.lostTo).length,
       apagados = gone.length - sobrescritas;
-    const dia = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    const dia = DIA_DO_APAGADO;
     const quem = (g) => (autorNome(g) ? autorHtml(g) : 'alguém');
     /** @param {Gone} g */
     const porQue = (g) => {

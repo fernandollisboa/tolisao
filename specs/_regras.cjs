@@ -59,13 +59,7 @@ const regra = (nome, erro) => { if (erro) falhas.push(`✗ ${nome}\n    ${erro}`
 // Roda as expressões do database.rules.json como o Firebase: .write no nó, .validate em cada nó escrito
 {
   const no = banco.rules.pix?.$room?.$person || {}, erros = [];
-  const snap = v => ({ val: () => v ?? null, exists: () => v != null, isString: () => typeof v === 'string',
-    isNumber: () => typeof v === 'number', child: k => snap(v?.[k]), hasChildren: ks => ks.every(k => v?.[k] != null) });
-  const avalia = (expr, vars) => {
-    String.prototype.matches = function (re) { return re.test(String(this)); };
-    try { return new Function(...Object.keys(vars), `return (${expr});`)(...Object.values(vars)) === true; }
-    finally { delete String.prototype.matches; }
-  };
+  const { snap, avalia } = require('./_avalia.cjs');
   // o PUT do putPix(): passa o .write do nó e o .validate dele e de cada filho (filho sem regra cai no $outro; sem $outro, passa)
   const grava = (sala, pessoa, antes, novo) => {
     const vars = { $room: sala, $person: pessoa, data: snap(antes), newData: snap(novo) };

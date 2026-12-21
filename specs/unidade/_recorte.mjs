@@ -1,0 +1,44 @@
+// as funções puras do app.js e do sw.js, recortadas do arquivo e rodadas aqui, sem navegador e sem mexer neles.
+// O app.js é um IIFE só (sem módulo, por causa do ?v= e da CSP): daqui se pega cada declaração pelo nome, no nível
+// do IIFE (`function nome(` ou `const nome =`, com 2 espaços, que o prettier garante), até a próxima declaração.
+// O resto do arquivo vira linha em branco: o número da linha no erro é o do app.js de verdade.
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+
+const raiz = path.join(import.meta.dirname, '..', '..');
+const le = (f) => fs.readFileSync(path.join(raiz, f), 'utf8');
+
+/** recorta do app.js as declarações pedidas e devolve um objeto com elas */
+export function doApp(nomes) {
+  const linhas = le('app.js').split('\n'),
+    fica = new Array(linhas.length).fill(false);
+  for (const nome of nomes) {
+    const ini = linhas.findIndex((l) => new RegExp(`^  (?:async )?(?:function ${nome}\\(|const ${nome} =)`).test(l));
+    if (ini < 0) throw new Error(`não achei ${nome} no app.js`);
+    // a declaração vai até a próxima linha que abre outra coisa no nível do IIFE (fecha-chave e fecha-parêntese são dela)
+    let fim = ini + 1;
+    while (fim < linhas.length && !/^  [^\s}\])]/.test(linhas[fim])) fim++;
+    for (let i = ini; i < fim; i++) fica[i] = true;
+  }
+  const codigo = linhas.map((l, i) => (fica[i] ? l : ''));
+  codigo[0] = '(() => {';
+  codigo.push(`return { ${nomes.join(', ')} };`, '})()');
+  // no contexto daqui, não num vm novo: objeto de outro contexto tem outro Object.prototype e o deepStrictEqual recusa
+  return vm.runInThisContext(codigo.join('\n'), { filename: path.join(raiz, 'app.js') });
+}
+
+/** o sw.js inteiro, com um `self` de mentira (no topo ele só registra os eventos), e as funções da conta */
+export function doSw() {
+  const self = { addEventListener() {} };
+  const f = vm.runInThisContext(
+    `(function (self) {${le('sw.js')}\nreturn { acerto, partesDe, semMigalha, ultimoNiver };\n})`,
+    {
+      filename: path.join(raiz, 'sw.js'),
+    },
+  );
+  return f(self);
+}
+
+/** as regras do banco, pra conferir o clean() contra o .validate */
+export const regras = () => JSON.parse(le('database.rules.json'));

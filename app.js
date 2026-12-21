@@ -3158,7 +3158,7 @@
           : ''
       }${intro}${lista}${
         msg || !evs.length
-          ? `<p class="muted recado"${msg ? '' : ' style="color:var(--ink2);text-wrap:balance"'}>${msg || (natal() ? 'qualquer nome serve, até de rena!' : 'qualquer nome serve!')}</p>`
+          ? `<p class="muted recado"${msg ? '' : ' style="color:var(--ink2);text-wrap:balance"'}>${esc(msg || (natal() ? 'qualquer nome serve, até de rena!' : 'qualquer nome serve!'))}</p>`
           : ''
       }
       <form id="gateForm" class="lado" autocomplete="off" style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center"><span class="campoEx"><input id="gateCode" placeholder="ex: ${natal() ? 'amigo secreto, ceia' : 'praia, churras'}" required autocapitalize="none"><span class="exemplo" aria-hidden="true"></span></span><button class="small">${botao}</button></form>

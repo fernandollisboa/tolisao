@@ -86,9 +86,14 @@ jobs:
           fi
       - run: npm test -- --shard=${{ matrix.parte }}/3
 
-  # acessibilidade, boas práticas e peso da página, no Chrome que já vem no runner. A nota de performance não
-  # entra (varia uns 16 pontos sem mudar nada): só o que é estável, ver o lighthouserc.json
+  # só desempenho (peso, CLS, TBT), no Chrome que já vem no runner. A nota não entra (varia uns 16 pontos sem mudar
+  # nada): só o que é estável, ver o lighthouserc.json. Uma máquina por página (as duas em fila levavam 40 a 59 s):
+  # página nova no lighthouserc.json, que o npm run lighthouse usa inteiro, entra aqui também
   lighthouse:
+    strategy:
+      fail-fast: false
+      matrix:
+        pagina: ['/', '/?evento=bailedamada']
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -99,7 +104,7 @@ jobs:
       # o dev.cjs que o lhci sobe não precisa de dependência; o lhci não fica no package.json porque dobraria o
       # npm ci de todo job. A versão fica fixa aqui (e no npm run lighthouse)
       # vermelho, o log diz qual auditoria passou do limite e o valor achado
-      - run: npx --yes @lhci/cli@0.18.0 autorun
+      - run: npx --yes @lhci/cli@0.18.0 autorun --collect.url='http://localhost:8000${{ matrix.pagina }}'
 
   # o check que a main exige se chama `test`: só passa se os quatro passaram. O always() é obrigatório: sem ele,
   # um job de cima falhando deixa este "skipped", e skipped conta como verde na proteção da branch

@@ -29,7 +29,7 @@ os testes são cucumber em português: a especificação fica em `specs/features
 
 `npm run lint` é o ESLint (só regra de bug; estilo é do prettier), o html-validate nas páginas e o stylelint no `style.css`, tudo bloqueando. todo `innerHTML` novo no site quebra o lint até ganhar um `// eslint-disable-next-line no-unsanitized/property -- motivo` dizendo por que é seguro (o que vem do banco passou por `esc()`). o stylelint também barra seletor repetido: junte as declarações numa regra só, no lugar onde a de baixo vencia, e confira que nada do meio muda de ordem com ela.
 
-`npm run lighthouse` roda o Lighthouse nas páginas do `npm run dev -- --festa` (precisa de um chrome na máquina; `CHROME_PATH` escolhe): acessibilidade, boas práticas, peso da página, CLS e TBT têm limite no `lighthouserc.json`. a nota de performance não entra, porque varia sozinha. o CI roda os dois.
+`npm run lighthouse` roda o Lighthouse nas páginas do `npm run dev -- --festa` (precisa de um chrome na máquina; `CHROME_PATH` escolhe): só desempenho. peso da página, CLS e TBT têm limite no `lighthouserc.json`; a nota não entra, porque varia sozinha. o CI roda os dois.
 
 `npm run cobertura` roda os mesmos testes e diz quanto do `app.js` eles executam, com os trechos que nenhum cenário alcança. serve pra achar fluxo sem cenário, não é meta: animação e gesto se conferem no vídeo.
 

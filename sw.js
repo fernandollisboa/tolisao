@@ -216,8 +216,9 @@ self.addEventListener('push', e => e.waitUntil((async () => {
       await (total ? self.navigator.setAppBadge(total) : self.navigator.clearAppBadge());
     }
   } catch {}
-  // o navegador exige uma notificação por push: sem achar o pagamento nem a cobrança, vai a genérica
-  let { texto = 'alguém marcou que te pagou no tô lisa', code = '', tag = 'pago:' + code, cobra = '' } = aviso || {};
+  // o navegador exige uma notificação por push: sem achar o pagamento nem a cobrança, vai a genérica, que não afirma
+  // nada (push de inscrição velha, de evento que o aparelho já esqueceu, também cai aqui)
+  let { texto = 'tem novidade no tô lisa', code = '', tag = 'pago:' + code, cobra = '' } = aviso || {};
   // o botão de testar do admin guardou a hora do toque ({ sala: 'teste', em }): o aviso diz quanto demorou e conta pra página
   const teste = await avisos('readonly', s => s.get('teste')).catch(() => null);
   if (teste && typeof teste.em === 'number' && Date.now() - teste.em < 10 * 60 * 1000) {

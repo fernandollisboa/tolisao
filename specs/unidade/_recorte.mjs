@@ -9,8 +9,18 @@ import vm from 'node:vm';
 const raiz = path.join(import.meta.dirname, '..', '..');
 const le = (f) => fs.readFileSync(path.join(raiz, f), 'utf8');
 
-/** recorta do app.js as declarações pedidas e devolve um objeto com elas */
-export function doApp(nomes) {
+/** recorta do app.js as declarações pedidas e devolve um objeto com elas. O que elas usam da página (o estado, a tela)
+ *  vem no `antes`, um pedaço de JS que roda junto; `devolve` são os nomes dele que também saem no objeto */
+export function doApp(nomes, antes = '', devolve = []) {
+  const chave = JSON.stringify([nomes, antes, devolve]);
+  if (!feitos.has(chave)) feitos.set(chave, recorta(nomes, antes, devolve));
+  // no contexto daqui, não num vm novo: objeto de outro contexto tem outro Object.prototype e o deepStrictEqual recusa.
+  // Cada chamada roda de novo: são outras funções, com outro estado
+  return feitos.get(chave).runInThisContext();
+}
+/** o recorte pronto pra rodar: o teste que abre muitos aparelhos não recorta o arquivo inteiro em cada um */
+const feitos = new Map();
+function recorta(nomes, antes, devolve) {
   const linhas = le('app.js').split('\n'),
     fica = new Array(linhas.length).fill(false);
   for (const nome of nomes) {
@@ -22,10 +32,9 @@ export function doApp(nomes) {
     for (let i = ini; i < fim; i++) fica[i] = true;
   }
   const codigo = linhas.map((l, i) => (fica[i] ? l : ''));
-  codigo[0] = '(() => {';
-  codigo.push(`return { ${nomes.join(', ')} };`, '})()');
-  // no contexto daqui, não num vm novo: objeto de outro contexto tem outro Object.prototype e o deepStrictEqual recusa
-  return vm.runInThisContext(codigo.join('\n'), { filename: path.join(raiz, 'app.js') });
+  codigo[0] = `(() => {${antes.replace(/\n/g, ' ')}`; // numa linha só, pro número da linha continuar certo
+  codigo.push(`return { ${[...nomes, ...devolve].join(', ')} };`, '})()');
+  return new vm.Script(codigo.join('\n'), { filename: path.join(raiz, 'app.js') });
 }
 
 /** o sw.js inteiro, com um `self` de mentira (no topo ele só registra os eventos), e as funções da conta */

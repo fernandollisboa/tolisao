@@ -4,6 +4,7 @@
 /** @typedef {{ id: string, desc: string, amount: number, at: number, by: string, byId?: string, goneAt: number, to?: string, lostTo?: string }} Gone */
 /** @typedef {{ v: 2, name: string, updatedAt: number, people: Person[], expenses: Expense[], deleted: string[], gone: Gone[] }} Room */
 /** @typedef {{ from: string, to: string, cents: number }} Transfer */
+/** @typedef {Record<string, { owed: number, seen: string[] }>} Unsent */
 (() => {
   // o app inteiro mora neste arquivo. As seções, na ordem (cada uma abre com um
   // "// ---------- nome ----------" e mora num "// #region nome", que o editor dobra):
@@ -118,7 +119,7 @@
   //                  galeraOn: a galera de sempre no Quem vai?, pelo ?galera; mesaOn: o modo mesa (a foto da conta), pelo ?mesa;
   //                  testesOn: tudo que está em teste de uma vez, pelo ?testes;
   //                  tema: o tema escolhido no pé da nota ('papel' é o papel; sem ele, vale o TEMA))
-  //   tolisa:<sala>  { code, openedAt, changedAt, hidden, me, lastSeen, pixTokens: {pessoa: tok}, lightsSeen: [pessoa], paysSeen: [id], snapshot,
+  //   tolisa:<sala>  { code, openedAt, changedAt, hidden, me, lastSeen, pixTokens: {pessoa: tok}, lightsSeen: [pessoa], paysSeen: [id], unsentPays: {pagamento: {owed, seen}}, snapshot,
   //                  pushTok, pushOn, pushTry, charged, naoSou }  (naoSou: a pessoa que eu disse que não sou, pra não perguntar de novo; pushTok: o segredo dos avisos desse evento, como o tok do pix; pushOn: quem ligou o aviso;
   //                  pushTry: pra quem o aviso já tentou ligar sozinho, pra não insistir a cada render;
   //                  charged: {pessoa: quantas vezes cobrei no zap}, pra cada cobrança lembrar de um jeito)
@@ -258,6 +259,9 @@
   let pollTimer = null,
     saving = false, // um sync de cada vez
     deNovo = false; // pediram sync no meio de outro: roda de novo no fim, senão o gasto anotado ali espera o próximo poll
+  /** os pagamentos marcados aqui que o banco ainda não tem, cópia do unsentPays da gaveta: quanto a dupla devia na hora
+   *  do toque, em centavos, e os pagamentos dela que a nota já tinha (semDobro) @type {Unsent} */
+  let porSubir = {};
   /** termina com o sync em curso: quem precisa do banco de agora espera ele (syncFresco) */
   let emCurso = Promise.resolve();
   /** a sala (o canon) que o último sync desenhou e gravou no cache: o poll sem novidade não refaz a nota (#435).
@@ -605,6 +609,66 @@
     }
     return st;
   }
+  /** pagamento de `from` pra `to` @param {Expense} e @param {string} from @param {string} to */
+  const mesmaDupla = (e, from, to) => e.kind === 'payment' && e.payer === from && e.among[0] === to;
+  // conferir antes de gravar deixa uma brecha: os dois lados marcam juntos, cada um lê o banco sem o do outro, e o
+  // merge() une os dois pagamentos por id. Por isso o pagamento que ainda não subiu se confere de novo a cada volta do
+  // sync, contra a mesma leitura do if-match: se o outro gravar depois dela, dá 412 e a conferência se repete (#477)
+  /** desconta dos pagamentos que ainda não subiram o que o outro lado marcou da mesma dívida; o que não sobra nada
+   *  sai da nota. Conta pelo que se devia na hora do toque, e não pela dívida de agora: gasto novo no meio não muda
+   *  o que já foi pago @param {Room} s @param {any} remote a sala que veio do banco @param {Unsent} porSubir
+   *  @returns {{ e: Expense, resta: number }[]} os que mudaram, com o que ficou em centavos (0: saiu) */
+  function semDobro(s, remote, porSubir) {
+    const mudou = [],
+      meus = Object.entries(porSubir);
+    if (!meus.length) return mudou; // quase todo sync: nada esperando pra subir
+    const doBanco = clean(remote)?.expenses || [];
+    for (const [id, { owed, seen }] of meus) {
+      const e = s.expenses.find((x) => x.id === id);
+      // já subiu (mesmo que a resposta tenha se perdido), ou foi desfeito antes de subir
+      if (!e || doBanco.some((x) => x.id === id)) {
+        delete porSubir[id];
+        continue;
+      }
+      const doOutro = doBanco
+        .filter((x) => mesmaDupla(x, e.payer, e.among[0]) && !seen.includes(x.id) && !s.deleted.includes(x.id))
+        .reduce((soma, x) => soma + centavos(x), 0);
+      const resta = Math.min(centavos(e), owed - doOutro);
+      if (resta === centavos(e)) continue;
+      if (resta > MIGALHA) {
+        e.amount = resta / 100;
+        mudou.push({ e, resta });
+        continue;
+      }
+      // vai pro deleted também: outra aba daqui pode ter ele na nota e subir de novo
+      s.expenses = s.expenses.filter((x) => x.id !== id);
+      s.deleted.push(id);
+      delete porSubir[id];
+      mudou.push({ e, resta: 0 });
+    }
+    return mudou;
+  }
+  /** da gaveta, só o que está inteiro @param {any} v @returns {Unsent} */
+  const lePorSubir = (v) =>
+    Object.fromEntries(
+      Object.entries(v || {}).filter(([id, p]) => okId(id) && Number.isFinite(p?.owed) && Array.isArray(p.seen)),
+    );
+  const guardaPorSubir = () => setRoom('unsentPays', Object.keys(porSubir).length ? porSubir : undefined);
+  /** a nota com o que veio do banco. Devolve o aviso do pagamento que o outro lado já tinha marcado, pra quem chama
+   *  dar depois de desenhar @param {any} remote @returns {() => void} */
+  function junta(remote) {
+    state = renomeia(merge(state, remote), remote);
+    const antes = Object.keys(porSubir).length;
+    const mudou = semDobro(state, remote, porSubir);
+    if (Object.keys(porSubir).length !== antes) guardaPorSubir();
+    return () => {
+      if (!mudou.length) return;
+      const { e, resta } = mudou[mudou.length - 1];
+      // o perdão não valeu: o cartão dele oferecia contar pro outro no zap
+      if (e.forgiven && !resta && !semCartao() && $('#waAviso')) fechaPorFora();
+      toast(resta ? `Parte já tava marcada: ficou ${comSifrao(resta)}` : 'Esse pagamento já tava marcado');
+    };
+  }
   async function sync() {
     // baixa, mescla e sobe se houver novidade
     if (!groupId) return;
@@ -620,10 +684,9 @@
       // outro aparelho gravou no meio: baixa de novo e mescla por cima do que ele gravou
       for (let vez = 1; ; vez++) {
         const { data: remote, etag } = await baixa(groupId);
-        const merged = renomeia(merge(state, remote), remote);
-        const agora = canon(merged),
+        const avisa = junta(remote);
+        const agora = canon(state),
           changed = agora !== canon(remote);
-        state = merged;
         // nada mudou desde o último: refazer a nota (e ler e gravar o cache) travava o celular barato a cada 6 s (#435)
         if (agora !== desenhado) {
           cacheSave();
@@ -631,6 +694,7 @@
           avisaPagos();
           desenhado = agora;
         }
+        avisa();
         if (!changed) break;
         try {
           await apiPut(groupId, state, etag);
@@ -3757,6 +3821,7 @@
       const r = room();
       me = typeof r.me === 'string' ? r.me : null;
       lastSeen = +r.lastSeen || 0;
+      porSubir = lePorSubir(r.unsentPays);
     }
     donoMemo = null;
     meusIds = new Set(
@@ -3785,7 +3850,7 @@
     let sobe = true;
     try {
       const remote = baixada || (await apiGet(groupId));
-      state = merge(state, remote);
+      const avisa = junta(remote);
       if (!state.name && code) {
         state.name = code;
         state.updatedAt = Date.now();
@@ -3793,6 +3858,7 @@
       sobe = canon(state) !== canon(remote);
       cacheSave();
       render();
+      avisa();
       sincronizou(); // com a hora já aqui: o primeiro sync é o do poll, e o rodapé ficava 6 s sem ela
     } catch (e) {
       if (e.notFound) return showLost();
@@ -3969,6 +4035,7 @@
           if (remoto)
             mexe(roomKey(e.id), (o) => {
               o.snapshot = merge(o.snapshot, remoto);
+              if (o.unsentPays) semDobro(o.snapshot, remoto, (o.unsentPays = lePorSubir(o.unsentPays)));
             });
         } catch {}
       }),
@@ -4785,6 +4852,41 @@
       };
     return (await p) ? (perdoou ? 'perdoa' : 'recebi') : null;
   }
+  /** põe o pagamento na nota, sem subir (quem chama dá o commit): até `cents`, e só o que ainda falta desta dupla
+   *  @param {string} from @param {string} to @param {number} cents @param {boolean} perdoa
+   *  @returns {Promise<{ cents: number, parcial: boolean } | null>} null quando já não falta nada */
+  async function marcaPago(from, to, cents, perdoa) {
+    // a nota pode estar velha: o outro lado pode já ter marcado do aparelho dele. Baixa o banco
+    // e grava só o que ainda falta, senão o pagamento entra duas vezes e a dívida vira ao contrário
+    await syncFresco();
+    // o que falta é o desta dupla, não o saldo de cada um: quem deve pra duas pessoas segue
+    // devendo pra outra depois de pagar esta
+    const t = settlements(balances()).find((x) => x.from === from && x.to === to);
+    if (!t || !cents) return null;
+    cents = Math.min(cents, t.cents);
+    const id = uid();
+    aAvisar.add(id);
+    // o outro lado pode marcar enquanto este sobe: o sync confere de novo com isto (semDobro)
+    porSubir[id] = {
+      owed: t.cents,
+      seen: state.expenses.filter((e) => mesmaDupla(e, from, to)).map((e) => e.id),
+    };
+    guardaPorSubir();
+    state.expenses.push({
+      id,
+      kind: 'payment',
+      desc: 'Pagamento',
+      amount: cents / 100,
+      payer: from,
+      among: [to],
+      at: Date.now(),
+      by: me ? nameOf(me) : undefined,
+      byId: me || undefined,
+      forgiven: perdoa || undefined,
+    });
+    // pagou só uma parte: o resto segue na nota, então ainda não é quitado
+    return { cents, parcial: cents < t.cents };
+  }
   /** o ✔ paguei de quem deve, e o 💰 recebi de quem recebe (que também perdoa): todos viram um
    *  gasto do tipo 'payment' de quem deve pra quem recebe; o perdão leva `forgiven` */
   async function quita(el) {
@@ -4838,29 +4940,9 @@
     /** @type {'paguei'|'recebi'|'perdoa'|null} */
     const modo = el.dataset.recebi ? await perguntaRecebi(from, valor, cents) : (await pergunta()) ? 'paguei' : null;
     if (!modo) return;
-    // a nota pode estar velha: o outro lado pode já ter marcado do aparelho dele. Baixa o banco
-    // e grava só o que ainda falta, senão o pagamento entra duas vezes e a dívida vira ao contrário
-    await syncFresco();
-    // o que falta é o desta dupla, não o saldo de cada um: quem deve pra duas pessoas segue
-    // devendo pra outra depois de pagar esta
-    const t = settlements(balances()).find((x) => x.from === from && x.to === to);
-    const falta = Math.min(cents, t ? t.cents : 0);
-    if (!falta) return toast('Já tá quitado');
-    cents = falta;
-    const id = uid();
-    aAvisar.add(id);
-    state.expenses.push({
-      id,
-      kind: 'payment',
-      desc: 'Pagamento',
-      amount: cents / 100,
-      payer: from,
-      among: [to],
-      at: Date.now(),
-      by: me ? nameOf(me) : undefined,
-      byId: me || undefined,
-      forgiven: modo === 'perdoa' || undefined,
-    });
+    const pago = await marcaPago(from, to, cents, modo === 'perdoa');
+    if (!pago) return toast('Já tá quitado');
+    cents = pago.cents;
     if (modo === 'recebi') {
       // quem recebe não tem quem avisar no zap: quem devia fica sabendo pelo aviso
       commit();
@@ -4878,10 +4960,8 @@
     seguraRisco = true;
     commit();
     festa(r.left + r.width / 2, r.top + r.height / 2);
-    // pagou só uma parte: o resto segue na nota, então ainda não é quitado
-    const parcial = !!t && cents < t.cents;
-    toast(parcial ? 'Pago! 🎉' : 'Quitado! 🎉');
-    showQuitado(to, cents, parcial);
+    toast(pago.parcial ? 'Pago! 🎉' : 'Quitado! 🎉');
+    showQuitado(to, cents, pago.parcial);
   }
   async function excluiGasto(el) {
     const e = achaGasto(el.dataset.delExpense);

@@ -209,16 +209,16 @@ const regra = (nome, erro) => { if (erro) falhas.push(`✗ ${nome}\n    ${erro}`
 
   // link interno das páginas chega onde diz: o arquivo existe e o #pedaço é o id de alguma coisa nele. #id errado não dá
   // erro nenhum no navegador, o clique só não faz nada
-  const semNota = f => le(f).replace(/<!--[\s\S]*?-->/g, '');
-  const temId = (f, id) => [...semNota(f).matchAll(/\sid=["']([^"']+)["']/g)].some(m => m[1] === id);
+  // o comentário entra na busca só pra ser pulado inteiro
+  const attrs = (f, nomes) => [...le(f).matchAll(new RegExp(`<!--[\\s\\S]*?-->|\\s(?:${nomes})=["']([^"']*)["']`, 'g'))].map(m => m[1]).filter(v => v !== undefined);
   const mortos = [...publicados].filter(f => f.endsWith('.html')).flatMap(f =>
-    [...semNota(f).matchAll(/\s(?:src|href)=["']([^"']*)["']/g)].map(([, ref]) => {
+    attrs(f, 'src|href').map(ref => {
       const url = new URL(ref, `https://tolisa.com.br/${f}`);
       if (url.origin !== 'https://tolisa.com.br') return null; // outro site, mailto:, data:
       const alvo = decodeURIComponent(url.pathname).slice(1).replace(/(^|\/)$/, '$1index.html');
       if (!fs.existsSync(path.join(raiz, alvo))) return `${f} aponta pra ${ref}, e ${alvo} não existe`;
       const id = decodeURIComponent(url.hash.slice(1));
-      return id && alvo.endsWith('.html') && !temId(alvo, id) ? `${f} aponta pra ${ref}, e ${alvo} não tem id="${id}"` : null;
+      return id && alvo.endsWith('.html') && !attrs(alvo, 'id').includes(id) ? `${f} aponta pra ${ref}, e ${alvo} não tem id="${id}"` : null;
     }).filter(Boolean));
   regra('todo link interno das páginas chega em algum lugar', [...new Set(mortos)].join('; '));
 }

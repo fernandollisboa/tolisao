@@ -447,6 +447,17 @@ Funcionalidade: Entrar no evento
     Quando a rede volta
     Então o rodapé diz que sincronizou
 
+  Cenário: a nota parada na tela só lê o evento, não grava de novo
+    Com a nota aberta, o aparelho confere o banco a cada poucos segundos. Sem novidade, regravar o evento igual
+    gasta a internet de todo mundo à toa.
+    Dado o evento "churras" com Fernando, Júlia e Lia
+    E os gastos:
+      | o quê  | valor | pagou | divide entre         |
+      | Carvão | 90,00 | Júlia | Fernando, Júlia, Lia |
+    Quando eu abro o evento como Lia
+    E a nota fica um tempo parada na tela
+    Então o evento não é regravado no banco
+
   Cenário: o evento sumiu do banco e eu desisto dele
     Ele sai da lista de eventos, mas a gaveta fica: é nela que mora a cópia.
     Dado o evento "churras" com Fernando, Júlia e Lia

@@ -1,13 +1,12 @@
+const fs = require('fs'), path = require('path');
 const { createHash } = require('crypto');
+const { pega, comoFirebase, podeLer, podeGravar } = require('./_avalia.cjs');
 const sha256 = t => createHash('sha256').update(t).digest('hex');
-// o Firebase não grava null, lista vazia nem objeto vazio: o que o app grava assim volta sem a chave no GET.
-// Guardar como veio escondia a sala regravada a cada poll (#427)
-const comoFirebase = v => {
-  if (v === null || typeof v !== 'object') return v ?? undefined;
-  if (Array.isArray(v)) { const l = v.map(comoFirebase); return l.some(x => x !== undefined) ? l.map(x => x ?? null) : undefined; }
-  const o = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, comoFirebase(x)]).filter(([, x]) => x !== undefined));
-  return Object.keys(o).length ? o : undefined;
-};
+// as regras de verdade: toda leitura e escrita passa pelo .read/.write/.validate do database.rules.json, rodado
+// pelo _avalia.cjs. Regra nova que recusa o que o app grava quebra o cenário aqui, e não o app no ar
+const REGRAS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'database.rules.json'), 'utf8'));
+// o Firebase não grava null, lista vazia nem objeto vazio: o que o app grava assim volta sem a chave no GET
+// (o comoFirebase). Guardar como veio escondia a sala regravada a cada poll (#427)
 
 class Banco {
   constructor(op = {}) { this.arvore = { rooms: {}, pix: {}, fotos: {}, visitas: {} }; this.listagens = 0; this.atrasoPix = op.atrasoPix || 0; this.congelado = !!op.congelado; }
@@ -21,7 +20,14 @@ class Banco {
   // a rede lenta segura o pix (GET ou PUT) até o passo soltar: espera por estado, e não um atraso fixo
   prendePix(m) { let solta; const p = new Promise(ok => { solta = ok; }); this.pixPreso = { m, p, solta }; }
   soltaPix() { const s = this.pixPreso?.solta; this.pixPreso = null; s?.(); }
-  pega(partes) { let n = this.arvore; for (const p of partes) { if (n == null || typeof n !== 'object') return null; n = n[p]; } return n ?? null; }
+  pega(partes) { return pega(this.arvore, partes); }
+  // o PUT que as regras deixaram: grava (ou apaga, se null) no caminho
+  poe(partes, v) {
+    const pai = partes.slice(0, -1).reduce((n, p) => (n[p] ||= {}), this.arvore), k = partes.at(-1);
+    if (v == null) delete pai[k]; else pai[k] = v;
+  }
+  // o que o Firebase faria com o PUT: 401 se as regras recusam
+  recusa(partes, v) { return !podeGravar(REGRAS, this.arvore, partes, v); }
 
   // o banco inteiro numa função: (método, caminho, cabeçalhos, corpo) → { status, corpo, cabecalhos }.
   // Quem fala HTTP é quem chama: a rota do playwright (liga) e o npm run dev (_serve.cjs)
@@ -33,40 +39,34 @@ class Banco {
     if (partes[0] === 'pix') {
       if (this.atrasoPix) await new Promise(ok => setTimeout(ok, this.atrasoPix));
       if (this.pixPreso?.m === m) await this.pixPreso.p;
-      const [, sala, pessoa, filho] = partes; if (!sala || !pessoa) return nega();
       // a rede engasgou: o banco não responde a chave (como um 5xx do Firebase no bar)
       if (this.pixFora && m === 'GET') { this.pixFalhas = (this.pixFalhas || 0) + 1; return json(503, { error: 'fora do ar' }); }
-      const cur = this.pega(['pix', sala, pessoa]);
-      if (m === 'GET') return filho === 'key' ? json(200, cur ? cur.key : null) : nega();
-      if (m !== 'PUT' || filho) return nega();
-      const novo = JSON.parse(texto || 'null');
-      if (cur && cur.key !== '' && cur.tok !== novo?.tok) return nega();
-      // o .validate do pix/$room/$person: sala é hash, pessoa é id, só {key, tok}, key até 80 e tok texto
-      const pixOk = /^[0-9a-f]{64}$/.test(sala) && /^[a-z0-9]{1,32}$/.test(pessoa) && novo && typeof novo === 'object'
-        && Object.keys(novo).every(k => k === 'key' || k === 'tok') && typeof novo.key === 'string' && novo.key.length <= 80
-        && typeof novo.tok === 'string';
-      if (!pixOk) return nega();
-      if (!this.congelado) (this.arvore.pix[sala] ||= {})[pessoa] = novo;
+      if (m === 'GET') return podeLer(REGRAS, this.arvore, partes) ? json(200, this.pega(partes)) : nega();
+      // o app só grava a pessoa inteira ({key, tok}): o .write fica no nó da pessoa
+      const novo = comoFirebase(JSON.parse(texto || 'null')) ?? null;
+      if (m !== 'PUT' || partes.length !== 3 || this.recusa(partes, novo)) return nega();
+      if (!this.congelado) this.poe(partes, novo);
       return json(200, novo);
     }
-    // visitas/<dia> só se soma: PUT de +1, ninguém lê nem apaga
+    // visitas/<dia> só se soma: o PUT de {".sv": {"increment": 1}} vira o valor de antes + 1, e as regras conferem
     if (partes[0] === 'visitas') {
-      const [, dia] = partes, sv = JSON.parse(texto || 'null')?.['.sv']?.increment;
-      if (m !== 'PUT' || partes.length !== 2 || !/^20[0-9]{2}-[01][0-9]-[0-3][0-9]$/.test(dia) || sv !== 1) return nega();
-      this.arvore.visitas[dia] = (this.arvore.visitas[dia] || 0) + 1;
+      const sv = JSON.parse(texto || 'null')?.['.sv']?.increment, novo = (this.pega(partes) || 0) + sv;
+      if (m !== 'PUT' || typeof sv !== 'number' || this.recusa(partes, novo)) return nega();
+      this.poe(partes, novo);
       return { status: 204 };
     }
     // a rede engasgou no bar: o pedido do evento fica pendurado, sem resposta e sem erro
     if (this.mudo && partes[0] === 'rooms') { this.segurados = (this.segurados || 0) + 1; return new Promise(() => {}); }
-    // fotos/<sala>: a foto da conta, um JPEG em texto (o .validate do fotos/$room: sala é hash, jpeg base64 até 400 mil)
-    if (partes[0] === 'fotos' && partes.length === 2) {
-      if (m === 'GET') return json(200, this.arvore.fotos[partes[1]] ?? null);
+    // fotos/<sala>: a foto da conta, um JPEG em texto
+    if (partes[0] === 'fotos') {
+      if (m === 'GET') return podeLer(REGRAS, this.arvore, partes) ? json(200, this.pega(partes)) : nega();
       const v = JSON.parse(texto || 'null');
-      if (m !== 'PUT' || !/^[0-9a-f]{64}$/.test(partes[1]) || typeof v !== 'string' || v.length > 400000
-        || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v)) return nega();
-      this.arvore.fotos[partes[1]] = v; return json(200, v);
+      if (m !== 'PUT' || this.recusa(partes, v)) return nega();
+      this.poe(partes, v); return json(200, v);
     }
-    if (partes[0] !== 'rooms' || partes.length < 2) { if (m === 'GET') this.listagens++; return nega(); }
+    // GET /rooms.json (a lista de todas as salas): as regras recusam, e o cenário conta a tentativa
+    if (partes[0] === 'rooms' && partes.length === 1 && m === 'GET') this.listagens++;
+    if (partes[0] !== 'rooms' || partes.length < 2 || (m === 'GET' && !podeLer(REGRAS, this.arvore, partes))) return nega();
     // o ETag como o Firebase: só vem se pedir, e o PUT com if-match velho leva 412 com a sala atual
     const tag = () => { const v = this.pega(partes); return v == null ? 'null_etag' : sha256(JSON.stringify(v)); };
     const comTag = (status, v) => ({ status, corpo: v,
@@ -76,10 +76,12 @@ class Banco {
     if (m === 'PUT' && this.presa) { this.presas++; await this.presa; }
     if (m === 'PUT' && partes.length === 2) { const v = comoFirebase(JSON.parse(texto || 'null')) ?? null;
       if (this.noMeio?.(partes[1], v)) this.noMeio = null;
+      // as regras antes do if-match: o Firebase recusa a sala fora do .validate de rooms/$room com 401
+      if (this.recusa(partes, v)) return nega();
       const se = cab['if-match'];
       if (se && se !== tag()) return comTag(412, this.pega(partes));
       this.gravacoesDaSala++;
-      if (!this.congelado) { if (v === null) delete this.arvore.rooms[partes[1]]; else this.arvore.rooms[partes[1]] = v; }
+      if (!this.congelado) this.poe(partes, v);
       // ?print=silent: 204 sem corpo, como o Firebase
       return silencio ? { status: 204 } : json(200, v); }
     return json(400, { error: 'o app só grava a sala inteira' });

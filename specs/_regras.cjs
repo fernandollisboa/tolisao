@@ -58,17 +58,10 @@ const regra = (nome, erro) => { if (erro) falhas.push(`✗ ${nome}\n    ${erro}`
 // e o histórico não diz como eles eram. Barrar um travaria a chave de quem tem só ele
 // Roda as expressões do database.rules.json como o Firebase: .write no nó, .validate em cada nó escrito
 {
-  const no = banco.rules.pix?.$room?.$person || {}, erros = [];
-  const { snap, avalia } = require('./_avalia.cjs');
-  // o PUT do putPix(): passa o .write do nó e o .validate dele e de cada filho (filho sem regra cai no $outro; sem $outro, passa)
-  const grava = (sala, pessoa, antes, novo) => {
-    const vars = { $room: sala, $person: pessoa, data: snap(antes), newData: snap(novo) };
-    if (!avalia(no['.write'] || 'false', vars) || !avalia(no['.validate'] || 'true', vars)) return false;
-    return Object.entries(novo).every(([k, v]) => {
-      const r = no[k] ?? no.$outro;
-      return !r || (r['.validate'] !== false && avalia(r['.validate'] ?? 'true', { ...vars, newData: snap(v) }));
-    });
-  };
+  const erros = [];
+  const { podeGravar } = require('./_avalia.cjs');
+  // o PUT do putPix() no nó da pessoa, com o que já estava lá (`antes`)
+  const grava = (sala, pessoa, antes, novo) => podeGravar(banco, { pix: { [sala]: { [pessoa]: antes } } }, ['pix', sala, pessoa], novo);
   const sala = 'ab'.repeat(32), tok = 'a1'.repeat(16), velho = 'k3j9x0q2'.repeat(4), curto = 'q2';
   const casos = [
     ['cadastra a chave', true, sala, 'k3j9x0q2', null, { key: '+5571987654321', tok }],

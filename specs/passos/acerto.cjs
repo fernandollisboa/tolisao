@@ -165,6 +165,20 @@ Then('o banco tem {int} pagamento(s) da/do {word} pro/pra {word}', async ({ mund
   await expect.poll(() => (mundo.banco.arvore.rooms[mundo.sala].expenses || [])
     .filter(e => e.kind === 'payment' && e.payer === de && e.among[0] === para).length).toBe(n);
 });
+// o poll sai pro banco e a resposta fica presa na rede: ela traz a sala de antes do que vier depois
+When('a rede fica lenta no meio de uma sincronização', async ({ mundo }) => {
+  mundo.banco.prendeLeitura();
+  await mundo.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect.poll(() => mundo.banco.lidasPresas).toBeGreaterThan(0);
+});
+When('a rede volta', async ({ mundo }) => { mundo.banco.soltaLeitura(); });
+// o outro aparelho grava direto no banco, sem avisar esta aba (que está com a leitura presa)
+When('o/a {word} marca em outro aparelho que recebeu R$ {num} da/do {word}', async ({ mundo }, quem, valor, de) => {
+  const sala = mundo.banco.arvore.rooms[mundo.sala];
+  sala.expenses = [...(sala.expenses || []), { id: 'rcfora', kind: 'payment', desc: 'Pagamento', amount: valor,
+    payer: mundo.pessoa(de).id, among: [mundo.pessoa(quem).id], at: Date.now(), by: quem, byId: mundo.pessoa(quem).id }];
+});
+When('eu toco em quitei na primeira linha de Minha conta', async ({ mundo }) => { await mundo.p.click('#mineRows [data-settle]'); await mundo.p.click('#okBtn'); });
 When('o/a {word} paga R$ {num} pro/pra {word} em outro aparelho', async ({ mundo }, quem, valor, pra) => { await pagaNoBanco(mundo, [[quem, pra, valor]]); });
 When('a Mengla e o Klinsmann pagam o que devem pro Fernando em outro aparelho', async ({ mundo }) => {
   await pagaNoBanco(mundo, [['Mengla', 'Fernando', 174.43], ['Klinsmann', 'Fernando', 73.61]]);

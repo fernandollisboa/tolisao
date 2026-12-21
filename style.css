@@ -644,7 +644,7 @@ html[data-escuro] .row.nv:before{background:color-mix(in srgb,var(--ri,var(--ink
 #app:not(.loading)>:is(#bars,#status,.tema){animation-delay:580ms}
 @media (prefers-reduced-motion:reduce){#app:not(.loading),#app:not(.loading)>:is(#eventLine,.hr,#chegada,#mine,#itemsSec,#settleHead,#settle,#fecho,#bars,#status,.tema){animation:none}}
 /* a passagem pro quite (o viraQuite): de cima pra baixo, a caixa, os itens, o título e as linhas. O que é refeito a cada
-   sync conta do --vq, o tempo que já passou */
+   render conta do --vq (no #mineRows e no #settle), o tempo que já passou */
 #app.vaiVirar #mineRows .quite,#app.vaiVirar #itemsSec,#app.vaiVirar #settleHead,#app.vaiVirar #settle{opacity:0}
 @keyframes vira{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
 #app.virou #mineRows .quite{animation:vira .4s ease-out var(--vq,0ms) both}

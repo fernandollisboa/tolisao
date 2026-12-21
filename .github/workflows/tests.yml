@@ -52,8 +52,15 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
 
-  # os cenários do site: o job mais lento, sozinho
+  # os cenários do site, o mais lento: um navegador por cenário, limitado pelo processador da máquina. Por isso
+  # divididos em 3 máquinas (o --shard do playwright reparte os cenários por igual). Todas têm que passar: o
+  # needs.e2e do `test` só dá success com as três verdes. Mudou o número de partes, mude no --shard também
   e2e:
+    strategy:
+      # uma parte vermelha não cancela as outras: o log mostra todas as falhas de uma vez
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -68,15 +75,16 @@ jobs:
         id: pw-cache
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ env.PW_VERSION }}
+          key: playwright-shell-${{ runner.os }}-${{ env.PW_VERSION }}
+      # só o headless shell, que é o que o teste usa: com o chromium inteiro o cache tinha 271 MB e levava uns 5 s
       - if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-      - if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: |
+        run: npx playwright install --only-shell chromium
+      # as bibliotecas do sistema já vêm na imagem do runner; o apt só roda se um dia faltar alguma
+      - run: |
           if ldd ~/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell | grep 'not found'; then
             npx playwright install-deps chromium
           fi
-      - run: npm test
+      - run: npm test -- --shard=${{ matrix.parte }}/3
 
   # acessibilidade, boas práticas e peso da página, no Chrome que já vem no runner. A nota de performance não
   # entra (varia uns 16 pontos sem mudar nada): só o que é estável, ver o lighthouserc.json

@@ -204,7 +204,8 @@ const regra = (nome, erro) => { if (erro) falhas.push(`✗ ${nome}\n    ${erro}`
 {
   const erros = [['index.html', html], ['app.js', app]].flatMap(([f, txt]) => [...txt.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].flatMap(([b, atrs, dentro]) => {
     // o ${ÍCONE} em maiúscula é desenho; o resto interpolado (${esc(p.name)}, ${okLabel}) é texto
-    const texto = dentro.replace(/<[^>]*>/g, '').replace(/\$\{[A-Z_]+\}/g, '').replace(/&[a-z]+;/g, '').trim();
+    // o texto é o que fica fora das tags (lido, não limpo: aqui nada vai pra tela)
+    const texto = (dentro.match(/(?:^|>)[^<]*/g) || []).join('').replace(/\$\{[A-Z_]+\}|&[a-z]+;|>/g, '').trim();
     if (/\p{L}|\$\{/u.test(texto)) return [];
     const rotulo = atrs.match(/aria-label="([^"]*)"/)?.[1];
     if (!rotulo) return [`${f}: ${b.slice(0, 80)} sem aria-label`];

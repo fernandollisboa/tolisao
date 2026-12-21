@@ -39,6 +39,10 @@ Ordem sugerida:
 4. #436, o ferramental.
 5. #431 e só depois a #432.
 
+## issues abertas depois (o dono escolheu)
+
+#437 (M1, link do zap), #438 (M2, diva), #439 (B8, `_banco` com as regras), #440 (B12, CSS duplicado), #441 (B6, dependabot npm, **alta**), #442 (B9, docs), #443 (B5, og órfãos e Pages).
+
 ## pra decidir (média e baixa)
 
 **Médias**

@@ -7,7 +7,7 @@ import { sorteio, sala } from './_salas.mjs';
 import { createRequire } from 'node:module';
 
 const { valida } = createRequire(import.meta.url)('../_avalia.cjs');
-const app = doApp(['okId', 'apara', 'str', 'RACHA_MAX', 'clean', 'canon', 'merge']);
+const app = doApp(['okId', 'apara', 'str', 'RACHA_MAX', 'clean', 'poda', 'canon', 'merge']);
 const REGRA = regras().rules.rooms.$room;
 const HASH = 'ab'.repeat(32);
 const SALAS = 1000;

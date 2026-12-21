@@ -1,8 +1,18 @@
 const { createHash } = require('crypto');
 const sha256 = t => createHash('sha256').update(t).digest('hex');
+// o Firebase não grava null, lista vazia nem objeto vazio: o que o app grava assim volta sem a chave no GET.
+// Guardar como veio escondia a sala regravada a cada poll (#427)
+const comoFirebase = v => {
+  if (v === null || typeof v !== 'object') return v ?? undefined;
+  if (Array.isArray(v)) { const l = v.map(comoFirebase); return l.some(x => x !== undefined) ? l.map(x => x ?? null) : undefined; }
+  const o = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, comoFirebase(x)]).filter(([, x]) => x !== undefined));
+  return Object.keys(o).length ? o : undefined;
+};
 
 class Banco {
   constructor(op = {}) { this.arvore = { rooms: {}, pix: {}, fotos: {}, visitas: {} }; this.listagens = 0; this.atrasoPix = op.atrasoPix || 0; this.congelado = !!op.congelado; }
+  // quantas vezes o app leu e gravou uma sala: a nota parada na tela só lê
+  leiturasDaSala = 0; gravacoesDaSala = 0;
   sala(dados) { const id = sha256(dados.name); this.arvore.rooms[id] = dados; return id; }
   pix(sala, pessoa, key) { (this.arvore.pix[sala] ||= {})[pessoa] = { key, tok: 'tokdeoutroaparelho' }; }
   // a gravação da sala só volta quando o passo soltar: espera por estado, e não um atraso fixo que
@@ -16,7 +26,8 @@ class Banco {
   // o banco inteiro numa função: (método, caminho, cabeçalhos, corpo) → { status, corpo, cabecalhos }.
   // Quem fala HTTP é quem chama: a rota do playwright (liga) e o npm run dev (_serve.cjs)
   async responde(m, caminho, cab, texto) {
-    const partes = caminho.replace(/\.json$/, '').split('/').filter(Boolean);
+    const [rota, busca = ''] = caminho.split('?'), silencio = new URLSearchParams(busca).get('print') === 'silent';
+    const partes = rota.replace(/\.json$/, '').split('/').filter(Boolean);
     const json = (status, v) => ({ status, corpo: v });
     const nega = () => json(401, { error: 'Permission denied' });
     if (partes[0] === 'pix') {
@@ -60,20 +71,23 @@ class Banco {
     const tag = () => { const v = this.pega(partes); return v == null ? 'null_etag' : sha256(JSON.stringify(v)); };
     const comTag = (status, v) => ({ status, corpo: v,
       cabecalhos: { etag: tag(), 'access-control-allow-origin': '*', 'access-control-expose-headers': 'ETag' } });
-    if (m === 'GET') return cab['x-firebase-etag'] === 'true' ? comTag(200, this.pega(partes)) : json(200, this.pega(partes));
+    if (m === 'GET') { this.leiturasDaSala++; return cab['x-firebase-etag'] === 'true' ? comTag(200, this.pega(partes)) : json(200, this.pega(partes)); }
     // banco lerdo pra gravar (rede ruim no bar): a gravação fica presa até alguém soltar (segura/solta)
     if (m === 'PUT' && this.presa) { this.presas++; await this.presa; }
-    if (m === 'PUT' && partes.length === 2) { const v = JSON.parse(texto || 'null');
+    if (m === 'PUT' && partes.length === 2) { const v = comoFirebase(JSON.parse(texto || 'null')) ?? null;
       if (this.noMeio?.(partes[1], v)) this.noMeio = null;
       const se = cab['if-match'];
       if (se && se !== tag()) return comTag(412, this.pega(partes));
-      if (!this.congelado) this.arvore.rooms[partes[1]] = v; return json(200, v); }
+      this.gravacoesDaSala++;
+      if (!this.congelado) { if (v === null) delete this.arvore.rooms[partes[1]]; else this.arvore.rooms[partes[1]] = v; }
+      // ?print=silent: 204 sem corpo, como o Firebase
+      return silencio ? { status: 204 } : json(200, v); }
     return json(400, { error: 'o app só grava a sala inteira' });
   }
 
   async liga(ctx) {
     await ctx.route('https://fake-db.firebaseio.com/**', async r => {
-      const rq = r.request(), res = await this.responde(rq.method(), new URL(rq.url()).pathname, rq.headers(), rq.postData());
+      const rq = r.request(), res = await this.responde(rq.method(), (u => u.pathname + u.search)(new URL(rq.url())), rq.headers(), rq.postData());
       if (res.corpo === undefined) return r.fulfill({ status: res.status, headers: res.cabecalhos });
       return r.fulfill({ status: res.status, contentType: 'application/json', body: JSON.stringify(res.corpo), headers: res.cabecalhos });
     });

@@ -6,7 +6,7 @@ import { doApp } from './_recorte.mjs';
 import { sala, sorteio } from './_salas.mjs';
 
 const app = doApp(
-  ['MIGALHA', 'centavos', 'okId', 'apara', 'str', 'RACHA_MAX', 'clean', 'canon', 'merge'].concat([
+  ['MIGALHA', 'centavos', 'okId', 'apara', 'str', 'RACHA_MAX', 'clean', 'poda', 'canon', 'merge'].concat([
     'shares',
     'shareOf',
     'balances',
@@ -155,4 +155,13 @@ test('duas edições do mesmo item: vale a mais nova, e a outra fica no gone diz
     app.merge(d, c).expenses.map((e) => e.id),
     ['gd'],
   );
+});
+
+// o Firebase não guarda null, lista vazia nem objeto vazio: a sala que volta do banco sem o deleted: [] e o gone: []
+// do merge() é a mesma sala, senão o sync regrava ela a cada poll (#427)
+test('o sync vê a sala que volta do banco sem as listas vazias como a mesma', () => {
+  const s = app.merge(sala(1), sala(1));
+  const doBanco = JSON.parse(JSON.stringify({ ...s, deleted: undefined, gone: undefined }));
+  assert.equal(app.canon(app.merge(s, doBanco)), app.canon(doBanco));
+  assert.notEqual(app.canon({ ...doBanco, deleted: ['gx'] }), app.canon(doBanco));
 });

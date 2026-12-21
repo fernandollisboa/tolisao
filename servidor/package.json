@@ -11,6 +11,6 @@
   },
   "devDependencies": {
     "@cucumber/cucumber": "^13.3.0",
-    "wrangler": "^4.158.0"
+    "wrangler": "^4.176.0"
   }
 }

@@ -365,17 +365,26 @@
       gone,
     };
   }
-  // Firebase devolve chaves em ordem alfabética; compara sem depender da ordem
-  const canon = (o) =>
-    JSON.stringify(o, (k, v) =>
-      v && typeof v === 'object' && !Array.isArray(v)
-        ? Object.fromEntries(
-            Object.keys(v)
-              .sort()
-              .map((x) => [x, v[x]]),
-          )
-        : v,
+  // a sala como o Firebase guarda: ele devolve as chaves em ordem alfabética e não grava null, lista vazia nem
+  // objeto vazio. O merge() devolve deleted: [] e gone: [], e o GET volta sem eles: sem podar, a sala parecia
+  // sempre mudada e todo aparelho regravava ela inteira a cada poll (#427)
+  /** @param {any} v @returns {any} */
+  const poda = (v) => {
+    if (v === null || typeof v !== 'object') return v ?? undefined;
+    if (Array.isArray(v)) {
+      const lista = v.map(poda);
+      return lista.some((x) => x !== undefined) ? lista : undefined;
+    }
+    const o = Object.fromEntries(
+      Object.keys(v)
+        .sort()
+        .map((k) => [k, poda(v[k])])
+        .filter(([, x]) => x !== undefined),
     );
+    return Object.keys(o).length ? o : undefined;
+  };
+  // compara duas salas sem depender da ordem das chaves nem do que o Firebase joga fora
+  const canon = (o) => JSON.stringify(poda(o));
   /** @param {Room|null} a @param {Room|null} b @returns {Room|null} */
   function merge(a, b) {
     a = clean(a);
@@ -560,7 +569,8 @@
   async function apiPut(id, data, etag) {
     // passa pelo clean() na ida também: as regras do banco só aceitam a sala nesse formato
     // (nome até 40, pessoa até 30, item até 60…), e um campo a mais recusaria a gravação inteira
-    const r = await noBanco(roomUrl(id), {
+    // ?print=silent: o banco responde 204 sem corpo, em vez de devolver a sala inteira que acabou de receber
+    const r = await noBanco(`${roomUrl(id)}?print=silent`, {
       method: 'PUT',
       headers: etag ? { 'if-match': etag } : {},
       body: JSON.stringify(clean(data)),

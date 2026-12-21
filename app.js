@@ -260,6 +260,9 @@
     deNovo = false; // pediram sync no meio de outro: roda de novo no fim, senão o gasto anotado ali espera o próximo poll
   /** termina com o sync em curso: quem precisa do banco de agora espera ele (syncFresco) */
   let emCurso = Promise.resolve();
+  /** a sala (o canon) que o último sync desenhou e gravou no cache: o poll sem novidade não refaz a nota (#435).
+   *  Vazio pede o próximo sync desenhar de novo (o cartão fechou, e o que esperava ele entra) */
+  let desenhado = '';
   // a ficha do rodapé; as duas funções são preenchidas em jogaDiva(), lá no fim
   const ficha = {
     /** a ficha vai cair: o Sou Fulano e o ✎ esperam ela pegar a vez na fila */
@@ -611,11 +614,16 @@
       for (let vez = 1; ; vez++) {
         const { data: remote, etag } = await baixa(groupId);
         const merged = renomeia(merge(state, remote), remote);
-        const changed = canon(merged) !== canon(remote);
+        const agora = canon(merged),
+          changed = agora !== canon(remote);
         state = merged;
-        cacheSave();
-        render();
-        avisaPagos();
+        // nada mudou desde o último: refazer a nota (e ler e gravar o cache) travava o celular barato a cada 6 s (#435)
+        if (agora !== desenhado) {
+          cacheSave();
+          render();
+          avisaPagos();
+          desenhado = agora;
+        }
         if (!changed) break;
         try {
           await apiPut(groupId, state, etag);
@@ -1728,7 +1736,7 @@
   const linha = (l, v, cls = '', extra = '', style = '', vat = '') =>
     `<div class="row ${cls}"${style ? ` style="${style}"` : ''}><span class="l">${l}</span><span class="d"></span><span class="v"${vat}>${v}</span>${extra}</div>`;
 
-  /** redesenha a nota inteira a partir do `state`. Roda a cada mudança e a cada sync.
+  /** redesenha a nota inteira a partir do `state`. Roda a cada mudança e no sync que trouxe novidade.
    *  Os agenda…() no meio põem as animações na fila, na ordem em que a página se lê.
    *  A ORDEM DAS CHAMADAS IMPORTA: cada agenda…() pega a vez atrás do anterior, e o
    *  agendaSouEFab() mede na tela as seções que as chamadas de cima acabaram de mostrar.
@@ -1774,8 +1782,13 @@
   }
   // a minha conta zerou com a página aberta: a nota se arruma de cima pra baixo, a caixa do quite, a linha dos itens,
   // o título (que se reescreve à máquina) e as linhas do Falta pagar. Quem quitou espera o cartão do Quitado! fechar.
-  // A caixa e as linhas são refeitas a cada sync: o --vq (quanto já passou) retoma a animação de onde estava
+  // A caixa e as linhas são refeitas a cada render: o --vq (quanto já passou) retoma a animação de onde estava
   let virou = { nota: '', bal: 0, pendente: false, em: 0 };
+  const VIRA_MS = 1500; // a passagem inteira, até a última linha do Falta pagar (o vira do style.css: .99s + .35s)
+  /** o atraso do vira de quem é refeito, `agora - em` depois de virar. Passada a passagem é sempre o mesmo valor (as
+   *  animações já acabaram, e o `both` segura o fim): o render sem mudança não toca no estilo da nota (#435)
+   *  @param {number} em @param {number} agora */
+  const vqDe = (em, agora) => (agora - em < VIRA_MS ? `${em - agora}ms` : `-${VIRA_MS}ms`);
   function viraQuite(hasMe, bal) {
     const nota = `${groupId}|${me}`,
       app = $('#app');
@@ -1795,7 +1808,10 @@
       void app.offsetWidth; // tirar e pôr no mesmo quadro recomeça as animações de quem não é refeito
       app.classList.add('virou');
     }
-    app.style.setProperty('--vq', `${virou.em - Date.now()}ms`);
+    // só em quem usa, e só quando muda: no #app, invalidava o estilo da nota inteira a cada render
+    const vq = vqDe(virou.em, Date.now());
+    for (const el of [$('#mineRows'), $('#settle')])
+      if (el.style.getPropertyValue('--vq') !== vq) el.style.setProperty('--vq', vq);
   }
   /** o nome do evento, o "Sou Fulano", o subtítulo e a frase do rodapé */
   /** no natal, tocar no título faz o gorro do Ô dar uma pirueta, com um ho ho ho @param {HTMLElement} t */
@@ -1811,7 +1827,8 @@
     setTimeout(() => $('.nevasca')?.remove(), NEVASCA_MS);
   }
   function renderCabecalho(hasMe, bal, allEven) {
-    $('#roomLabel').textContent = evento() || '—';
+    const nome = evento() || '—';
+    if ($('#roomLabel').textContent !== nome) $('#roomLabel').textContent = nome;
     document.title = evento() ? `${evento()} · tô lisa` : 'tô lisa · quem me deve?';
     $('#roomLabel').onclick = () => showGate();
     // só reescreve quando muda: refazer o nó a cada sync reiniciava o balancinho do botão
@@ -1829,7 +1846,14 @@
     }
     // evento sem ninguém começa pela lista de gente; com gente, é só dizer qual você é
     if ($('#whoBtn')) $('#whoBtn').onclick = () => (state.people.length ? showWho() : showSetup());
-    separaCabecalho();
+    // medir força o layout: só quando o texto muda. A largura da tela (a fonte que chega, o celular que gira) é do
+    // ResizeObserver do #eventLine
+    const el = $('#eventLine'),
+      k = `${nome}|${html}`;
+    if (el.dataset.k !== k) {
+      el.dataset.k = k;
+      separaCabecalho();
+    }
     if ($('#tagline')) $('#tagline').textContent = subtitulo(hasMe, bal);
     const frase = $('#signoff');
     // todo mundo quite: a frase do rodapé é o convite pro próximo rolê
@@ -2805,6 +2829,7 @@
     $('#overlay').classList.remove('hidden');
   };
   const closeOverlay = () => {
+    desenhado = ''; // o que esperava o cartão fechar (o palpite, a ficha, o Sou Fulano) entra no próximo sync
     apagaTela();
     $('#overlay').classList.add('hidden');
     $('#overlay').classList.remove('ensina', 'canto', 'meio', 'cima');

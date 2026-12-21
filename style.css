@@ -1,6 +1,6 @@
 @font-face{font-family:'VT323';src:url(fonts/vt323.woff2) format('woff2');font-display:swap}
 @font-face{font-family:'Permanent Marker';src:url(fonts/permanent-marker.woff2) format('woff2');font-display:swap}
-:root{--card:#fff8e6;--afundado:#f6ecd2;--amber:#9a5b00;--sombra:#222;--wood:#6b4a2b;--paper:#f6efdc;--ink:#222;--ink2:#5a4a30;--rule:#7a6a4a;--red:#9b1c1c;--green:#15703a;--muted:#7a6a4a;
+:root{--sobre-ambar:#fff;--card:#fff8e6;--afundado:#f6ecd2;--amber:#9a5b00;--sombra:#222;--wood:#6b4a2b;--paper:#f6efdc;--ink:#222;--ink2:#5a4a30;--rule:#7a6a4a;--red:#9b1c1c;--green:#15703a;--muted:#7a6a4a;
   /* os botões de quem recebe (cobrar, recebi, perdoar) e a plaquinha do quite: o tubo apagado, o vidro e as pontas do
      trecho queimado, e a sombra dele na cor da placa. Os temas escuros (no fim) redefinem tudo, com os tons claros */
   --cobra:#2a7a6e;--recebi:#1f5470;--perdoa:#a65a3a;
@@ -263,9 +263,9 @@ button.big{font-size:22px;padding:10px 16px;box-shadow:4px 4px 0 var(--sombra);w
 #waBtn.wafab.so{top:30px}
 @media (prefers-reduced-motion:reduce){#waBtn.wafab{transition:none}}
 /* o ✎ fica preenchido de âmbar: é a ação principal da nota */
-#fab.chamando{background:var(--amber);color:#fff;border-color:var(--ink)}
+#fab.chamando{background:var(--amber);color:var(--sobre-ambar);border-color:var(--ink)}
 /* botão âmbar à direita do campo (era do "me adicionar"; hoje, o entrar do cartão do evento) */
-form.lado button{background:var(--amber);color:#fff;border-color:var(--ink);box-shadow:2px 2px 0 var(--sombra)}
+form.lado button{background:var(--amber);color:var(--sobre-ambar);border-color:var(--ink);box-shadow:2px 2px 0 var(--sombra)}
 button.small{padding:0 8px;font-size:16px;display:inline-flex;align-items:center;gap:6px;line-height:1.6}
 button.small svg{display:block}
 button.danger{border-color:transparent;background:transparent;color:var(--red);padding:2px 6px}
@@ -289,7 +289,7 @@ button.sec{display:block;width:100%;font-size:20px;padding:8px 16px;box-shadow:3
 .passo .tela span{background:#fff;border-radius:6px;padding:3px 6px;color:#999;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .passo .tela .barra{display:flex;gap:4px;justify-content:center}
 .passo .tela .barra span:first-child:not(.toca){flex:1;color:#111}
-.passo .tela .toca{background:var(--amber);color:#fff;box-shadow:0 0 0 2px var(--ink);flex:none}
+.passo .tela .toca{background:var(--amber);color:var(--sobre-ambar);box-shadow:0 0 0 2px var(--ink);flex:none}
 #overlay.ensina{align-items:flex-start}
 #overlay.ensina .paper{margin:20px auto 0}
 #overlay.ensina.cima{align-items:flex-end}
@@ -326,14 +326,14 @@ button:disabled{opacity:.45;cursor:default;box-shadow:none}
   /* o ✔ e o cadastrar chave param com a piscada montada (`both`); só o !important
      passa na frente dela, e cancelar a animação faria a piscada rodar de novo na saída */
   button.ico.ok:hover:not(:disabled){background:var(--green) !important;color:var(--paper) !important}
-  button.ico.amb:hover:not(:disabled),form.lado button:hover:not(:disabled){background:var(--amber) !important;color:#fff !important}
+  button.ico.amb:hover:not(:disabled),form.lado button:hover:not(:disabled){background:var(--amber) !important;color:var(--sobre-ambar) !important}
   button.danger:hover:not(:disabled){background:var(--red);color:var(--paper)}
   button.big.perigo:hover:not(:disabled){background:#7a1414;color:#fff}
   button.ghost:hover:not(:disabled){background:transparent;color:var(--ink)}
   /* o 🔔 tem tinta própria (--ink2) e vencia o hover genérico: ficava tinta clara no fundo de tinta */
   #mineRows .aviso button.ico:hover:not(:disabled){color:var(--paper)}
   .seg button:not(.on):hover{background:var(--card);color:var(--ink)}
-  .shares .resto:hover{background:var(--amber) !important;color:#fff !important}
+  .shares .resto:hover{background:var(--amber) !important;color:var(--sobre-ambar) !important}
   /* o ✎ é âmbar o tempo todo: no hover ele escurece e afunda um tico, como quem aperta */
   #fab:hover{background:#7a4700;color:#fff}
   /* o #waBtn.wafab fixa a cor da tinta e vencia o hover genérico: ficava tinta no fundo
@@ -761,6 +761,8 @@ h2.pergunta{text-transform:none;letter-spacing:0;font-size:30px;line-height:1.1;
 .pessoa.nova input{flex:1}
 #overlay .pessoa input::placeholder{text-transform:none}
 button.casinha{display:block;width:100%;border:2px dashed var(--rule);padding:8px;margin-top:6px}
+/* no escuro o --rule (dos tracejados) fica abaixo de 3:1: a casinha é botão, usa o --muted (#336) */
+html[data-escuro] button.casinha{border-color:var(--muted)}
 /* a chave pix: o carimbo em cima da caixa, na largura dela, diz o que não passa */
 .carimbo{border:3px double var(--red);color:var(--red);padding:6px;font-size:18px;line-height:1.1;text-align:center;text-transform:uppercase;letter-spacing:1px;background:var(--paper)}
 #askDesc.carimbo.erro{background:var(--red);color:var(--paper);-webkit-text-stroke:0}
@@ -897,7 +899,7 @@ button.qrbtn{display:inline-flex;align-items:center;gap:8px;margin-top:16px;box-
 /* o instalar mora no topo, embaixo do subtítulo: âmbar cheio, como o botão do form.lado */
 /* na tela de início ele é o mesmo botão, embaixo do criar evento, mas vazado: só o contorno âmbar e a sombra,
    pra não brigar com o Bora do lado (no hover enche, como os outros âmbar) */
-#instalar,#instalarGate{margin:2px 0 8px;height:26px;font-size:16px;padding:0 9px;gap:5px;background:var(--amber);color:#fff;border-color:var(--ink);box-shadow:2px 2px 0 var(--sombra)}
+#instalar,#instalarGate{margin:2px 0 8px;height:26px;font-size:16px;padding:0 9px;gap:5px;background:var(--amber);color:var(--sobre-ambar);border-color:var(--ink);box-shadow:2px 2px 0 var(--sombra)}
 #instalarGate{margin:14px 0 0;background:var(--card);color:var(--amber);border-color:var(--amber)}
 /* sem o quem é você no cabeçalho, o ponto do lado do evento sai junto */
 #eventLine .sep:has(+ #whoLine:empty){display:none}
@@ -931,7 +933,7 @@ html[data-escuro] #waBtn.wafab.vaza:not(:hover):not(:active){background:transpar
 html[data-escuro] .empty.vazio.quite::before{border-color:color-mix(in srgb,#fff calc(var(--luz)*35%),var(--tubo));
   box-shadow:0 0 2px var(--tubo),0 0 calc(9px*var(--luz)) var(--tubo),0 0 calc(20px*var(--luz)) color-mix(in srgb,var(--tubo) 50%,transparent),inset 0 0 calc(9px*var(--luz)) color-mix(in srgb,var(--tubo) 45%,transparent)}
 /* neon: papel roxo-preto, títulos e valores acesos, réguas com um fio de luz */
-html[data-tema=neon]{--acento:#b44dff;--card:#1f1a2b;--afundado:#18131f;--sombra:#3d3152;--amber:#ff7a1a;--wood:#0c0912;--paper:#16121e;--ink:#f1e9ff;--ink2:#c3b3dc;--rule:#5d4b7c;--muted:#9d8fb5;--red:#ff4d6d;--green:#2ef2a0;
+html[data-tema=neon]{--sobre-ambar:var(--paper);--acento:#b44dff;--card:#1f1a2b;--afundado:#18131f;--sombra:#3d3152;--amber:#ff7a1a;--wood:#0c0912;--paper:#16121e;--ink:#f1e9ff;--ink2:#c3b3dc;--rule:#5d4b7c;--muted:#9d8fb5;--red:#ff4d6d;--green:#2ef2a0;
   --cobra:#5cc4b3;--recebi:#7db8e0;--perdoa:#e8936c;
   --placa:#151015;--placaFundo:#060407;--placaSombra:#0b080c;--apagado:#4a3e44;--vidro:#3a3236;--ponta:#000}
 html[data-tema=neon] body{background:var(--wood) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="%230c0912"/><path d="M0 0h200v200H0z" fill="none" stroke="%23181226" stroke-width="2" stroke-dasharray="1 7"/></svg>')}
@@ -941,7 +943,7 @@ html[data-tema=neon] .pos,html[data-tema=neon] .pos *{text-shadow:0 0 8px rgba(4
 html[data-tema=neon] .neg,html[data-tema=neon] .neg *{text-shadow:0 0 8px rgba(255,77,109,.55)}
 html[data-tema=neon] .hr,html[data-tema=neon] h2.corte:before,html[data-tema=neon] h2.corte:after{border-top-color:#8a3f8f;box-shadow:0 0 6px rgba(214,0,106,.35)}
 /* grafite: boteco de madrugada, papel grafite quente e tinta creme; o neon fica só no quite */
-html[data-tema=grafite]{--acento:#ff8a2a;--card:#29221f;--afundado:#1c1715;--sombra:#463b33;--amber:#d9782a;--wood:#160f0b;--paper:#1f1a1c;--ink:#eee3cf;--ink2:#c4b49a;--rule:#6f6259;--muted:#9a8b7c;--red:#ff6b6b;--green:#46d98a;
+html[data-tema=grafite]{--sobre-ambar:var(--paper);--acento:#ff8a2a;--card:#29221f;--afundado:#1c1715;--sombra:#463b33;--amber:#d9782a;--wood:#160f0b;--paper:#1f1a1c;--ink:#eee3cf;--ink2:#c4b49a;--rule:#6f6259;--muted:#9a8b7c;--red:#ff6b6b;--green:#46d98a;
   --cobra:#5cc4b3;--recebi:#7db8e0;--perdoa:#e8936c;
   --placa:#151015;--placaFundo:#060407;--placaSombra:#0b080c;--apagado:#4a3e44;--vidro:#3a3236;--ponta:#000}
 html[data-tema=grafite] body{background:var(--wood) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="%23160f0b"/><path d="M0 0h200v200H0z" fill="none" stroke="%23241a12" stroke-width="2" stroke-dasharray="1 7"/></svg>')}

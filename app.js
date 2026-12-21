@@ -647,8 +647,11 @@
   // o banco de agora, pra conferir antes de gravar (o quitar, o já anotaram?). Com um sync em voo, o sync() volta
   // na hora, e a leitura dele pode ter saído do banco antes do outro aparelho marcar: espera ele e roda outro (#428)
   async function syncFresco() {
-    while (saving) await emCurso;
-    await sync();
+    // o fim de um pode emendar outro (o deNovo): espera até o banco ficar livre
+    for (;;) {
+      if (!saving) return sync();
+      await emCurso;
+    }
   }
   function commit() {
     state.updatedAt = Date.now();

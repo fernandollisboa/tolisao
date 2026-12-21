@@ -13,14 +13,10 @@ const relogio = (dia) => {
   return `const Date = class extends globalThis.Date { constructor(...a) { super(...(a.length ? a : [${agora}])); } static now() { return ${agora}; } };`;
 };
 const doHead = (agora) => {
-  // sem os comentários do html: um deles fala de <script>
-  const html = fs
-    .readFileSync(path.join(import.meta.dirname, '..', '..', 'index.html'), 'utf8')
-    .split(/<!--[\s\S]*?-->/)
-    .join('');
-  const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
-    .map((m) => m[1])
-    .find((s) => s.includes('data-tema'));
+  // o <script> em linha que põe o data-tema: do <script> antes dele até o </script> depois
+  const html = fs.readFileSync(path.join(import.meta.dirname, '..', '..', 'index.html'), 'utf8'),
+    meio = html.indexOf("setAttribute('data-tema'"),
+    script = html.slice(html.lastIndexOf('<script>', meio) + '<script>'.length, html.indexOf('</script>', meio));
   const tema = {};
   vm.runInNewContext(relogio(agora) + script, {
     localStorage: { getItem: () => null },

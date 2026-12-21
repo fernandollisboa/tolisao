@@ -91,10 +91,6 @@ const quemLeva = (mundo, desc) => {
   if (!e.shares) return e.among[0];
   const max = Math.max(...Object.values(e.shares)); return Object.keys(e.shares).find(id => e.shares[id] === max);
 };
-Then('no banco, o centavo a mais do {string} e o do {string} ficam com pessoas diferentes', async ({ mundo }, a, b) => {
-  await expect.poll(() => [quemLeva(mundo, a), quemLeva(mundo, b)].every(Boolean)).toBe(true);
-  expect(quemLeva(mundo, a)).not.toBe(quemLeva(mundo, b));
-});
 // guarda quem levava o centavo antes da edição, pro Então comparar
 When('eu troco a descrição do {string} pra {string} e salvo', async ({ mundo }, velha, nova) => {
   await expect.poll(() => quemLeva(mundo, velha)).toBeTruthy();
@@ -117,6 +113,16 @@ When('a nota sincroniza', async ({ mundo }) => {
 });
 Then('o cursor continua na parte do {word}', async ({ mundo }, n) => {
   await expect(mundo.p.locator(`#sharesBox input[data-share="${mundo.pessoa(n).id}"]`)).toBeFocused();
+});
+// o "+ pessoa" do fim dos chips de quem divide vira uma casinha de nome
+const comecaAPor = async (p, nome) => { await p.click('#splitChips [data-mais-pessoa]'); await p.locator('#novaPessoa').pressSequentially(nome); };
+When('eu começo a pôr a/o {word} no gasto', async ({ mundo }, nome) => { await comecaAPor(mundo.p, nome); });
+When('eu ponho a/o {word} no gasto', async ({ mundo }, nome) => {
+  await comecaAPor(mundo.p, nome); await mundo.p.press('#novaPessoa', 'Enter');
+  await expect(mundo.p.locator('#splitChips .chip.on', { hasText: nome })).toBeVisible();
+});
+Then('o cursor continua no nome da/do {word}', async ({ mundo }, nome) => {
+  await expect(mundo.p.locator('#novaPessoa')).toBeFocused(); await expect(mundo.p.locator('#novaPessoa')).toHaveValue(nome);
 });
 When('eu toco na aba igual', async ({ mundo }) => { await mundo.p.click('#splitSeg [data-modo="equal"]'); });
 Then('todo mundo divide, com as partes vazias', async ({ mundo }) => {
@@ -229,7 +235,7 @@ When('outro aparelho anota:', async ({ mundo }, tabela) => {
 // a edição do outro aparelho é de um minuto antes da minha (o relógio da página começa em AGORA)
 const trocaValor = async ({ mundo }, quem, desc, valor) => {
   const sala = salaNoBanco(mundo), velho = sala.expenses.find(e => e.desc === desc);
-  sala.expenses = [...sala.expenses.filter(e => e !== velho), { ...velho, id: 'dooutro', amount: valor, by: quem }];
+  sala.expenses = [...sala.expenses.filter(e => e !== velho), { ...velho, id: 'dooutro', amount: valor }];
   sala.deleted = [...(sala.deleted || []), velho.id];
   sala.gone = [...(sala.gone || []), { id: velho.id, desc, amount: velho.amount, at: velho.at, by: quem, goneAt: AGORA - 60000, to: 'dooutro' }];
 };
@@ -258,8 +264,9 @@ Then('eu posso editar e excluir o {string}', async ({ mundo }, nome) => {
   await expect(item(mundo.p, nome).locator('[data-edit-expense]')).toHaveCount(1);
   await expect(item(mundo.p, nome).locator('[data-del-expense]')).toHaveCount(1);
 });
-Then('eu não posso editar nem excluir o {string}', async ({ mundo }, nome) => {
-  await expect(item(mundo.p, nome).locator('[data-edit-expense], [data-del-expense]')).toHaveCount(0);
+Then('eu posso editar mas não excluir o {string}', async ({ mundo }, nome) => {
+  await expect(item(mundo.p, nome).locator('[data-edit-expense]')).toHaveCount(1);
+  await expect(item(mundo.p, nome).locator('[data-del-expense]')).toHaveCount(0);
 });
 
 // o outro aparelho grava direto no banco, uns minutos antes: a minha nota ainda não sabe dele

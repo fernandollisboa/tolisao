@@ -3,7 +3,7 @@ const { Given, When, Then, expect, AGORA } = require('./_mundo.cjs');
 // o banco pode ter vários eventos; o mundo passa a falar do que foi nomeado
 const usa = (mundo, nome) => { const rooms = mundo.banco.arvore.rooms;
   mundo.sala = Object.keys(rooms).find(id => rooms[id].name === nome); mundo.evento = rooms[mundo.sala]; };
-const recarrega = async (mundo, acao) => { await Promise.all([mundo.p.waitForEvent('load'), acao()]); await mundo.p.waitForSelector('#overlayBox h2, #app:not(.loading)'); };
+const recarrega = async (mundo, acao) => { await Promise.all([mundo.p.waitForEvent('load'), acao()]); await mundo.p.waitForSelector('#overlayBox h2, #overlayBox h1, #app:not(.loading)'); };
 const ev = (mundo, nome) => mundo.p.locator('#overlayBox .ev', { hasText: nome });
 
 When('eu abro o evento {string} como {word}', async ({ mundo }, nome, quem) => { usa(mundo, nome); await mundo.abre({ quem }); });
@@ -64,15 +64,33 @@ Given('alguém mexe no {string} ontem, em outro aparelho', async ({ mundo }, nom
 });
 
 // soma e selo da lista: chegam depois do cartão abrir quando o banco trouxe novidade
-const cores = { verde: 'rgb(21, 112, 58)', vermelho: 'rgb(155, 28, 28)' };
-Then('em cima da lista diz {string}, em {word}', async ({ mundo }, txt, cor) => {
-  const t = mundo.p.locator('#overlayBox .evtotal');
-  await expect(t).toHaveText(txt); await expect(t.locator('b')).toHaveCSS('color', cores[cor]);
+const cores = { verde: 'rgb(21, 112, 58)', vermelho: 'rgb(155, 28, 28)', cinza: 'rgb(90, 74, 48)' };
+// o extrato embaixo da lista: cada linha com o nome, o valor e a cor do valor
+Then('o extrato embaixo da lista é:', async ({ mundo }, tabela) => {
+  const nomeDa = Object.fromEntries(Object.entries(cores).map(([n, c]) => [c, n]));
+  await expect.poll(() => mundo.p.$$eval('#overlayBox .evtotal .row', rs => rs.map(r => {
+    const v = r.querySelector('.v');
+    return [r.querySelector('.l').textContent.trim(), v.textContent.replace(/\u00a0/g, ' ').trim(), getComputedStyle(v).color];
+  })).then(rs => rs.map(([l, v, c]) => [l, v, nomeDa[c] || c]))).toEqual(tabela.raw());
+});
+Then('o subtítulo da lista diz {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#taglineGate')).toHaveText(txt); });
+// pagamento e perdão já feitos num evento pelo nome, antes de abrir
+const pagamentoNo = (mundo, nome, quem, pra, valor, extra = {}) => {
+  const sala = Object.values(mundo.banco.arvore.rooms).find(r => r.name === nome), id = n => sala.people.find(p => p.name === n).id;
+  sala.expenses = [...(sala.expenses || []), { id: 'pg' + (sala.expenses || []).length, kind: 'payment', desc: 'Pagamento', amount: valor,
+    payer: id(quem), among: [id(pra)], at: AGORA - 86400000, by: quem, ...extra }];
+};
+Given('que a/o {word} já pagou R$ {num} pra/pro {word} no {string}', async ({ mundo }, quem, valor, pra, nome) => { pagamentoNo(mundo, nome, quem, pra, valor); });
+Given('que a/o {word} já perdoou os R$ {num} da/do {word} no {string}', async ({ mundo }, quem, valor, devedor, nome) => {
+  pagamentoNo(mundo, nome, devedor, quem, valor, { forgiven: true, by: quem });
 });
 Then('o saldo do {string} na lista é {string}', async ({ mundo }, nome, txt) => { await expect(ev(mundo, nome).locator('.v')).toHaveText(txt); });
 // os quites antigos ficam num recolhido no fim da lista, fechado
 Then('a lista à vista tem só {string}', async ({ mundo }, nome) => {
   await expect.poll(() => mundo.p.$$eval('#overlayBox .evs > .ev .l', l => l.map(n => n.textContent.trim()))).toEqual([nome]);
+});
+Then('a lista à vista tem {string} e {string}', async ({ mundo }, a, b) => {
+  await expect.poll(() => mundo.p.$$eval('#overlayBox .evs > .ev .l', l => l.map(n => n.textContent.trim()))).toEqual([a, b]);
 });
 Then('embaixo diz {string}, com o {string} dentro', async ({ mundo }, txt, nome) => {
   const a = mundo.p.locator('#overlayBox details.antigos');

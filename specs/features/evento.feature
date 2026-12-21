@@ -30,7 +30,7 @@ Funcionalidade: Entrar no evento
     Então o cartão pergunta 'Não achei "<código>"'
     Quando eu volto
     Então o cartão do código volta com "<código>" escrito
-    E aparece o recado "nada foi criado."
+    E aparece o recado "beleza, não criei nada."
 
     Exemplos:
       | código         |
@@ -83,7 +83,7 @@ Funcionalidade: Entrar no evento
     Dado o evento "churras" com Fernando, Júlia e Lia
     E que eu abro o site sem evento
     Quando eu digito o código "churras"
-    Então o cartão pergunta 'Já existe um "churras"'
+    Então o cartão pergunta 'Já tem um "churras"'
     Quando eu confirmo
     Então o endereço tem um código sorteado
     E o nome do evento no cabeçalho é "churras"
@@ -102,7 +102,7 @@ Funcionalidade: Entrar no evento
     Quando eu abro o evento como Lia
     E eu toco no nome do evento
     E eu digito no cartão do evento o nome "praia", que não é da minha lista
-    Então o cartão pergunta 'Já existe um "praia"'
+    Então o cartão pergunta 'Já tem um "praia"'
 
   Cenário: colar o link do zap no campo abre o evento
     O que a pessoa tem no zap é o link, não o código. Colado no campo, sozinho ou com a
@@ -232,13 +232,14 @@ Funcionalidade: Entrar no evento
     Então o cartão mostra:
       """
       TÔ LISA
-      *** MEUS EVENTOS ***
+      mas não devo a ninguém
+      MEUS EVENTOS
       BAILEDAMADA
       quite
       ✕
       sou Lia · 3 pessoas
       agora
-      *** OUTRO EVENTO ***
+      OUTRO EVENTO
       BORA
       VOLTAR
       """
@@ -258,7 +259,7 @@ Funcionalidade: Entrar no evento
     E eu mando pro grupo todo
     Então o zap abre com o convite:
       """
-      🍻 bora rachar o *bailedamada*? anota aí o que gastar que a conta se faz sozinha 👉 {link}
+      🍻 bora rachar o *bailedamada*? cada um anota o que pagou e a conta sai sozinha 👉 {link}
       """
 
   Cenário: no celular, o convite vai pela folha de compartilhar
@@ -301,7 +302,7 @@ Funcionalidade: Entrar no evento
     E eu mando pro grupo todo
     Então o zap abre com o convite:
       """
-      🍻 bora rachar o *praia*? anota aí o que gastar que a conta se faz sozinha 👉 {link}
+      🍻 bora rachar o *praia*? cada um anota o que pagou e a conta sai sozinha 👉 {link}
       """
 
   Cenário: sozinho no evento, a caixa ainda anota
@@ -325,7 +326,7 @@ Funcionalidade: Entrar no evento
     Quando eu ponho Fernando, Júlia e Lia na lista
     E eu tiro a Júlia da lista
     E eu tento pôr fernando na lista de novo
-    Então aparece o aviso "Já existe alguém com esse nome"
+    Então aparece o aviso "Já tem alguém com esse nome. Põe o sobrenome?"
     Quando eu continuo
     Então o cabeçalho diz "sou Fernando"
     E o evento no banco tem Fernando e Lia
@@ -352,7 +353,7 @@ Funcionalidade: Entrar no evento
     E eu ponho Fernando e Julai na lista
     E eu troco o nome da Julai pra Júlia na lista
     E eu troco o nome do Fernando pra Júlia na lista
-    Então aparece o aviso "Já existe alguém com esse nome"
+    Então aparece o aviso "Já tem alguém com esse nome. Põe o sobrenome?"
     E o evento no banco tem Fernando e Júlia
 
   Cenário: o nome que ficou na caixa entra no pronto

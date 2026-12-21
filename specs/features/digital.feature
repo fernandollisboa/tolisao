@@ -55,7 +55,7 @@ Funcionalidade: Entrar com a digital
       E eu cadastro a chave pix "julia@exemplo.com"
       E eu limpo o navegador e volto ao evento como Júlia
       E eu libero a minha chave com a digital
-      Então aparece o aviso "Chave liberada pela digital"
+      Então aparece o aviso "Liberado: a chave é tua de novo."
       E o cartão de quem é você deixa trocar e apagar a minha chave
 
     Exemplo: a digital só libera a chave que ela mesma cadastrou
@@ -64,7 +64,7 @@ Funcionalidade: Entrar com a digital
       E eu cadastro a chave pix "julia@exemplo.com"
       E eu troco pra Fernando
       E eu libero a minha chave com a digital
-      Então aparece o aviso "Essa digital não cadastrou essa chave"
+      Então aparece o aviso "Não foi essa digital que cadastrou a chave"
 
     Exemplo: com a digital antiga, a chave salva do jeito de sempre
       Dado que a digital do meu celular é antiga

@@ -65,6 +65,18 @@ Funcionalidade: Acertar as contas
     Então o cartão pergunta "Pagar?" com o botão "paguei"
     E o cartão diz "Lia pagou R$ 50,00 pra Fernando"
 
+  Cenário: todos os pagamentos ficam à vista
+    Um pagamento que some da lista parece que nunca foi feito.
+    Dado que a Mengla já pagou R$ 100,00 pro Fernando
+    E que a Lia já pagou R$ 50,00 pro Fernando
+    E que o Klinsmann já pagou R$ 70,00 pro Fernando
+    E que o Klinsmann já pagou R$ 30,00 pra Júlia
+    Quando eu abro o evento como Fernando
+    Então o pagamento "Mengla → Fernando" está carimbado "PAGO"
+    E o pagamento "Lia → Fernando" está carimbado "PAGO"
+    E o pagamento "Klinsmann → Fernando" está carimbado "PAGO"
+    E o pagamento "Klinsmann → Júlia" está carimbado "PAGO"
+
   Cenário: desfazer um pagamento
     Quando eu abro o evento como Lia
     E eu quito a primeira linha de Minha conta
@@ -203,13 +215,36 @@ Funcionalidade: Acertar as contas
       """
       🧾 acerto do *bailedamada*
 
-      💸 Mengla paga R$ 174,43 pra Fernando (pix: fernando@exemplo.com)
-      💸 Klinsmann paga R$ 73,61 pra Fernando (pix: fernando@exemplo.com)
-      💸 Klinsmann paga R$ 34,72 pra Júlia
+      👉 pra *Fernando* · pix fernando@exemplo.com
+      • Mengla: R$ 174,43
+      • Klinsmann: R$ 73,61
+
+      👉 pra *Júlia*
+      • Klinsmann: R$ 34,72
 
       tudo aqui 👉 {site}/fiado/?evento=bailedamada
       """
     E o QR da comanda abre o evento direto
+
+  Cenário: quem deve o mesmo pra mesma pessoa vira uma linha só
+    Com todo mundo devendo pra quem pagou, o zap não repete o nome dela nem o pix em cada linha.
+    O centavo que o rateio deixa a mais em alguém não separa ninguém: a linha vai com o valor de cima.
+    Dado o evento "churras" com Ana, Bia, Caio e Duda
+    E a Ana tem a chave pix "ana@exemplo.com"
+    E os gastos:
+      | o quê     | valor | pagou | divide entre    |
+      | Churrasco | 75,01 | Ana   | Bia, Caio, Duda |
+    Quando eu abro o evento "churras" como Bia
+    E eu toco em enviar
+    Então o zap abre com a mensagem:
+      """
+      🧾 acerto do *churras*
+
+      👉 pra *Ana* · pix ana@exemplo.com
+      • Bia, Caio e Duda: R$ 25,01 cada
+
+      tudo aqui 👉 {site}/sextou/?evento=churras
+      """
 
   Cenário: a comanda de uma viagem longa sai inteira
     Uma semana de viagem tem gasto demais pra uma imagem só: a comanda traz os mais novos,
@@ -266,11 +301,23 @@ Funcionalidade: Acertar as contas
     Então aparece o aviso "Já tá quitado"
     E o banco tem 2 pagamentos do Klinsmann pro Fernando
 
+  Cenário: quem recebe dá baixa no que recebeu por fora
+    Quem pagou em dinheiro ou esqueceu de marcar não precisa abrir o evento: quem recebeu marca por ele.
+    Quando eu abro o evento como Fernando
+    E eu marco que recebi da Mengla
+    Então falta pagar:
+      | quem      | paga pra | valor |
+      | Lia       | Fernando | 117,84 |
+      | Klinsmann | Fernando | 73,61 |
+      | Klinsmann | Júlia    | 34,72 |
+    E o pagamento "Mengla → Fernando" está carimbado "PAGO"
+
   # os R$ 3,61 que sobraram do Klinsmann: pouco demais pra cobrar; dívida grande não se perdoa, só se dá baixa
   Cenário: só dívida pequena se perdoa
+    Abaixo de R$ 50,00 e com pelo menos um dia sem pagar, o cartão do recebi oferece perdoar.
     Dado que o Klinsmann já pagou R$ 70,00 pro Fernando
     Quando eu abro o evento como Fernando
-    Então só o Klinsmann tem perdoar em Minha conta
+    Então só o Klinsmann pode ser perdoado em Minha conta
     Quando eu perdoo o Klinsmann
     Então falta pagar:
       | quem      | paga pra | valor  |
@@ -278,6 +325,13 @@ Funcionalidade: Acertar as contas
       | Lia       | Fernando | 117,84 |
       | Klinsmann | Júlia    | 34,72  |
     E o pagamento "Klinsmann → Fernando" está carimbado "PERDOADO"
+
+  Cenário: dívida de hoje ainda não se perdoa
+    No mesmo dia ainda é cedo: perdão é pra dívida que ficou pra trás.
+    Dado que o Klinsmann já pagou R$ 70,00 pro Fernando
+    E que o último gasto foi anotado hoje
+    Quando eu abro o evento como Fernando
+    Então ninguém pode ser perdoado em Minha conta
 
   Cenário: quem perdoa conta no zap
     Perdão bom é perdão contado: o cartão oferece o zap, com o valor e o link do evento.

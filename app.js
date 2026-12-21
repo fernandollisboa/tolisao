@@ -26,14 +26,17 @@
   const APERTO_VISITAS = 3; // o aperto dos itens só nas primeiras visitas, e nunca depois de abrir a lista
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // rodando na máquina: não conta visita
   const JA_ANOTADO_H = 12; // gasto com o mesmo valor e o mesmo pagante, anotado há menos que isso: o anotar pergunta se não é o mesmo
-  const PERDOA_ATE = 1000; // em centavos: dívida abaixo disso ganha o "perdoar" na linha de quem recebe
+  const MIGALHA = 2; // em centavos: saldo até aqui ninguém cobra, vira quite (o balances() e o sw.js e o servidor)
+  const PERDOA_ATE = 5000; // em centavos: dívida abaixo disso, com 1 dia ou mais, se perdoa no cartão do recebi
   // o dono do aparelho é o nome que mais fui nos eventos daqui. Com 1 evento o aparelho pergunta se sou ele; a partir
   // de DONO_CERTO já entra como ele, e a partir de PIX_DIRETO a chave pix dele entra sozinha (antes, num toque)
   const DONO_CERTO = 2;
   const PIX_DIRETO = 3;
-  const PAGOS_NA_LISTA = 3; // quitações que ficam à vista no Falta pagar; o resto, e o que já zerou, some pra não poluir
   const PARADO_DIAS = 7; // evento sem mudança há tantos dias, e me devem: ganha selo na lista e o zap cobra com outro tom
-  const QUITADO_DIAS = 7; // evento quite e sem mudança há tantos dias desce pros "quitados antigos", recolhidos no fim da lista
+  // com a lista cheia (QUITADO_LISTA eventos ou mais no aparelho), o evento quite e sem mudança há QUITADO_HORAS desce
+  // pros "quitados antigos", recolhidos no fim. Com poucos eventos, nada se recolhe: o quitado antigo fica à vista pra sempre
+  const QUITADO_LISTA = 3;
+  const QUITADO_HORAS = 24;
   const ESQUECIDO_DIAS = 30; // daí em diante a cobrança é da diva
   // guardar e entrar com a digital (passkey, #168), protótipo: desligado pra todo mundo. O dono liga só no
   // aparelho dele abrindo o site com ?digital (fica lembrado; ?digital=0 desliga)
@@ -41,8 +44,8 @@
   // a galera de sempre: no Quem vai?, quem já rachou comigo em outros eventos vem num toque, a mesma pessoa
   // (o mesmo id). Desligada pra todo mundo. Liga no aparelho com ?galera (fica lembrado; ?galera=0 desliga)
   const GALERA = false;
-  // o modo mesa, a conta do restaurante: por enquanto é a foto da conta no anotar, de referência pra digitar os
-  // itens. Desligado pra todo mundo. Liga no aparelho com ?mesa
+  // o modo mesa, a conta do restaurante: por enquanto é a foto da conta no canto do título do anotar, de referência pra
+  // digitar os itens. Desligado pra todo mundo. Liga no aparelho com ?mesa
   // (fica lembrado; ?mesa=0 desliga). O que vier pra mesa (dividir sem ninguém ter pago) entra atrás desta mesma flag
   const MESA = false;
   // os temas (#285): quem nunca escolheu fica no papel (TEMA vazio). O "tema: papel" do pé da nota troca a cada toque,
@@ -460,9 +463,17 @@
     return TEMAS.some(([id]) => id === t) ? t : ''; // o 'papel' gravado cai aqui também
   };
   /** o tema de agora: '' é o papel; o celular vira o neon ou o papel */
+  let escuroVisto = celularEscuro.matches;
   const tema = () => {
     const t = temaEscolhido();
-    return t === 'auto' ? (celularEscuro.matches ? 'neon' : '') : t;
+    if (t !== 'auto') return t;
+    const escuro = celularEscuro.matches;
+    // o Chrome engole o aviso de troca quando alguém lê o matches antes de ele avisar: quem leu primeiro repinta (issue #412)
+    if (escuro !== escuroVisto) {
+      escuroVisto = escuro;
+      queueMicrotask(celularMudou);
+    }
+    return escuro ? 'neon' : '';
   };
   const ESCUROS = ['neon', 'grafite'];
   const temEscuro = () => ESCUROS.includes(tema());
@@ -507,9 +518,13 @@
   };
   aplicaTema();
   // o celular trocou de claro pra escuro (ou o contrário): no auto, a nota se repinta, as cores de gente junto
-  celularEscuro.addEventListener('change', () => {
+  function celularMudou() {
     aplicaTema();
     render();
+  }
+  celularEscuro.addEventListener('change', () => {
+    escuroVisto = celularEscuro.matches;
+    celularMudou();
   });
 
   // #endregion
@@ -667,11 +682,26 @@
     ids.forEach((id, i) => (o[id] = base + (i < rem ? 1 : 0)));
     return o;
   }
-  /** a divisão igual de um gasto novo: o centavo que sobra começa numa pessoa que anda com a posição
-   *  do gasto na lista, e não sempre na primeira da turma. Fica gravado no `shares`: o `shares()` lido
-   *  na hora continua igual, senão os saldos dos eventos antigos mudavam
-   *  @param {number} cents @param {string[]} ids @param {number} pos */
-  function sharesGirando(cents, ids, pos) {
+  /** quem pagou e entrou na divisão fica com o centavo que sobra: quem deve paga arredondado pra cima, todo mundo o
+   *  mesmo valor (R$ 100,00 entre três: 33,34 pra cada um que deve, 33,32 pra quem pagou). Duas pessoas devendo
+   *  diferente o que se dividiu igual fica esquisito @param {number} cents @param {string[]} ids @param {string} payer
+   *  @returns {Record<string, number> | null} null quando não dá (quem pagou fora, ou valor miúdo demais) */
+  function sharesDoPagante(cents, ids, payer) {
+    const n = ids.length,
+      cima = Math.ceil(cents / n),
+      resto = cents - cima * (n - 1);
+    if (!ids.includes(payer) || n < 2 || resto < 0) return null;
+    /** @type {Record<string, number>} */ const o = {};
+    for (const id of ids) o[id] = id === payer ? resto : cima;
+    return o;
+  }
+  /** a divisão igual de um gasto novo: quem pagou fica com o centavo que sobra (`sharesDoPagante()`); quando ele
+   *  não entrou, o centavo começa numa pessoa que anda com a posição do gasto na lista, e não sempre na primeira
+   *  da turma. Fica gravado no `shares`: o `shares()` lido na hora continua igual, senão os saldos dos eventos
+   *  antigos mudavam @param {number} cents @param {string[]} ids @param {number} pos @param {string} payer */
+  function sharesGirando(cents, ids, pos, payer) {
+    const doPagante = sharesDoPagante(cents, ids, payer);
+    if (doPagante) return doPagante;
     const ini = pos % ids.length;
     const s = shares(
       cents,
@@ -689,6 +719,8 @@
       n = e.among.length,
       base = Math.floor(c / n);
     if (!n || c % n === 0 || Object.keys(e.shares).length !== n) return false;
+    const doPagante = sharesDoPagante(c, e.among, e.payer);
+    if (doPagante && e.among.every((id) => e.shares[id] === doPagante[id])) return true;
     const v = e.among.map((id) => e.shares[id]);
     return v.every((x) => x === base || x === base + 1) && v.reduce((a, b) => a + b, 0) === c;
   };
@@ -713,6 +745,18 @@
     /** @type {Record<string, number>} */ const b = {};
     s.people.forEach((p) => (b[p.id] = 0));
     for (const e of s.expenses) soma(b, e);
+    return semMigalha(b);
+  }
+  /** até 2 centavos ninguém cobra: o saldo miúdo vira zero. O que isso desequilibra (a soma tem que dar zero) vai
+   *  pro maior saldo do lado que sobrou, quem mais tem a receber ou a pagar
+   *  @param {Record<string, number>} b @returns {Record<string, number>} */
+  function semMigalha(b) {
+    for (const k in b) if (Math.abs(b[k]) <= MIGALHA) b[k] = 0;
+    const sobra = Object.values(b).reduce((a, v) => a + v, 0);
+    const maior = Object.keys(b)
+      .filter((k) => Math.sign(b[k]) === Math.sign(sobra))
+      .sort((x, y) => Math.abs(b[y]) - Math.abs(b[x]))[0];
+    if (sobra && maior) b[maior] -= sobra;
     return b;
   }
   /** põe um gasto (ou pagamento) nos saldos @param {Record<string, number>} b @param {Expense} e */
@@ -731,7 +775,7 @@
     let n = 0;
     s.expenses.forEach((e, i) => {
       soma(b, e);
-      if (Object.values(b).every((v) => v === 0)) n = i + 1;
+      if (Object.values(semMigalha({ ...b })).every((v) => v === 0)) n = i + 1;
     });
     return n;
   }
@@ -856,6 +900,7 @@
     fab: 0, // a vez de cada bloco
     naTela: { mine: false, itens: false, settle: false },
     riscos: new Map(), // pagamento -> quando o risco dele começa (pode ser no futuro)
+    marcas: new Map(), // pagamento novo -> quando o marca-texto passa nele, depois dos riscos
     pix: new Map(), // pessoa -> quando o copiar pix dela brota
     cutucas: [], // timers do Sou Fulano e do ✎
     viuItens: false, // a linha dos itens convida com um verbo ("ver os 3 itens") até a pessoa abrir
@@ -869,6 +914,11 @@
   let anim = novaNota();
   const RISCO_MS = 550,
     RISCO_GAP = 130;
+  // o que chegou desde a última visita: o marca-texto passa (400 ms) e o "novo" se escreve na margem (300 ms, a partir
+  // dos 300), uma linha atrás da outra
+  const MARCA_MS = 600,
+    MARCA_GAP = 300,
+    TREME_MS = 2500; // a volta do tremidinho do "novo" (o --nt, no style.css)
   // a caneta é rápida, mas não escreve dois traços ao mesmo tempo: cada volta começa
   // quando a anterior fecha, dentro da linha e de uma linha pra outra
   const DESENHA_MS = 180,
@@ -943,6 +993,12 @@
       css: `--rot:${rot}deg;--dy:${dy}px`,
       rd: dt < RISCO_MS ? `--rd:${-dt}ms` : '',
     };
+  };
+  /** o marca-texto do pagamento novo: a classe e o atraso, retomando de onde estava se o #settle for refeito */
+  const marcaStyle = (id) => {
+    const t = anim.marcas.get(id),
+      dt = t === undefined ? Infinity : Date.now() - t;
+    return dt < MARCA_MS ? { cls: ' marca', css: `;--nd:${-dt}ms` } : { cls: '', css: '' };
   };
   /** traço de marca-texto feito à mão: ângulo, altura e pontas tortas, fixos por linha */
   const markStyle = (seed, color) => {
@@ -1070,10 +1126,10 @@
     k = k.trim();
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(k)) return k.toLowerCase();
     if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(k) && /^[\x20-\x7e]+$/.test(k)) return k.toLowerCase();
-    return celularPix(k);
+    return celularPix(k) || cpfPix(k);
   }
-  /** celular com DDD vira a chave pix no formato do BCB (+55DDDNÚMERO). CPF não passa: escrito
-   *  como CPF, ou 11 dígitos sem o +55 que fecham o dígito de CPF (aí não dá pra saber o que é) */
+  /** celular com DDD vira a chave pix no formato do BCB (+55DDDNÚMERO). CPF não entra aqui: escrito
+   *  como CPF, ou 11 dígitos sem o +55 que fecham o dígito de CPF (aí vale o CPF; pra celular, põe o +55) */
   function celularPix(k) {
     if (!/^[\d\s()+.-]+$/.test(k) || /^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(k)) return null;
     const d = k.replace(/\D/g, ''),
@@ -1082,6 +1138,14 @@
     if (d.length === 11 && !k.startsWith('+') && cpfValido(n)) return null;
     return '+55' + n;
   }
+  /** CPF, com pontos ou sem, vira os 11 números (o formato da chave CPF no BCB). Todo mundo com o link vê a chave:
+   *  o savePix só grava depois do aviso, e o aparelho não lembra ela pra outros eventos */
+  function cpfPix(k) {
+    if (!/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test(k)) return null;
+    const d = k.replace(/\D/g, '');
+    return cpfValido(d) ? d : null;
+  }
+  const ehCpf = (key) => /^\d{11}$/.test(key);
   /** os dois dígitos verificadores do CPF batem */
   function cpfValido(c) {
     if (/^(\d)\1{10}$/.test(c)) return false;
@@ -1094,8 +1158,8 @@
   }
   async function savePix() {
     if (!me) return showWho();
-    // a chave fica à vista de todo mundo do evento: celular passa (o grupo já tem o número),
-    // CPF não. O erro fica no próprio cartão, que não fecha — um toast no pé da tela a pessoa nem via
+    // a chave fica à vista de todo mundo do evento: celular passa (o grupo já tem o número), CPF só depois
+    // do aviso. O erro fica no próprio cartão, que não fecha — um toast no pé da tela a pessoa nem via
     const k = await askText(
       'Chave Pix',
       '',
@@ -1103,18 +1167,22 @@
       pixKeys[me] || minhaChave(),
       'salvar',
       (v) => !!validPixKey(v),
-      '✋ CPF não ✋',
+      '✋ isso não é chave pix ✋',
     );
     if (k === null) return;
     const key = validPixKey(k);
     if (!key) return;
+    if (ehCpf(key) && !(await ask('Usar o CPF?', 'todo mundo com o link do evento vai ver o seu CPF.', 'pode mostrar')))
+      return;
     await putPix(me, key);
   }
   /** a chave que o dono cadastrou neste aparelho, se ainda serve e se quem eu sou aqui (ou `nome`) é ele: pros
    *  outros nomes o aparelho não sugere nada. A chave lembrada antes do pixName é do dono */
   const minhaChave = (nome = temMe() ? nameOf(me) : '') => {
-    const k = (typeof device().pixKey === 'string' && validPixKey(device().pixKey)) || '',
-      dela = typeof device().pixName === 'string' && device().pixName ? device().pixName : dono().nome;
+    // CPF não se oferece nem entra sozinho: cada evento pede o aviso de novo
+    let k = (typeof device().pixKey === 'string' && validPixKey(device().pixKey)) || '';
+    if (ehCpf(k)) k = '';
+    const dela = typeof device().pixName === 'string' && device().pixName ? device().pixName : dono().nome;
     return k && nome && buscaNome(nome) === buscaNome(dela) && souDono(nome) ? k : '';
   };
   /** o dono em PIX_DIRETO eventos ou mais nem toca: a chave dele entra sozinha, uma vez por evento */
@@ -1155,7 +1223,7 @@
       const gravou = mexe(roomKey(sala), (o) => {
         (o.pixTokens ||= {})[pid] = novo;
       });
-      if (!gravou) return toast('Sem espaço neste aparelho: a chave não salvou');
+      if (!gravou) return toast('O celular tá sem espaço: a chave não salvou');
       // o primeiro tok pede pro navegador não limpar o aparelho sozinho, que leva o tok junto
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     }
@@ -1166,10 +1234,11 @@
       if (!r.ok) return toast('A chave não salvou, tenta de novo');
       // a minha chave fica lembrada no aparelho, pra oferecer no próximo evento (só a chave: o tok é de cada evento)
       if (pid === eu) {
-        if (key) {
+        // o CPF não fica lembrado (minhaChave): a chave de antes continua pros outros eventos
+        if (key && !ehCpf(key)) {
           setDevice('pixKey', key);
           setDevice('pixName', nameOf(eu));
-        } else if (device().pixKey === pixKeys[pid]) {
+        } else if (!key && device().pixKey === pixKeys[pid]) {
           setDevice('pixKey', undefined);
           setDevice('pixName', undefined);
         }
@@ -1180,7 +1249,7 @@
       render();
       // o quem é você aberto enquanto a chave subia ainda oferecia cadastrar: passa a mostrar a chave (#334)
       if (quemAberto()) showWho();
-      toast(key ? 'Chave Pix salva' : 'Chave Pix apagada');
+      toast(key ? 'Pix salvo. Agora é só esperar cair.' : 'Chave apagada.');
     } catch (e) {
       toast('A chave não salvou, tenta de novo');
     }
@@ -1242,23 +1311,21 @@
       'Paga logo, meu bem.',
       'Fiado só amanhã, meu amor.',
       'Não aceito cheque, viu?',
-      'A conta não se paga sozinha, meu anjo.',
+      'Fechar o app não paga a conta.',
       'Bebeu, pagou, minha flor.',
       'Pendura não, meu bem.',
-      'Fiado só pra maior de 90 com os pais.',
       'Hoje não fio, amanhã sim.',
       'O pix tá aberto, minha flor.',
-      'Pagou, a cerveja gela mais rápido.',
+      'Paga que a próxima rodada sai mais rápido.',
       'Tá lisa? Paga assim mesmo, meu bem.',
       'Devendo e pedindo outra? Ousada.',
-      'Diva que é diva paga em dia.',
-      'Conta paga, amizade longa.',
+      'Paga logo, que o grupo já tá marcando o próximo.',
     ],
     owed: [
       'Cobra sem dó, meu bem.',
-      'Quem deve, deve, meu anjo.',
-      'Juros só na amizade, viu?',
-      'Fiado é confiança, meu amor.',
+      'Cobrar não é feio. Feio é esquecer.',
+      'Sem juros. Por enquanto.',
+      'Fiado é confiança. Confiança tem prazo.',
       'Amigos, amigos, pix à parte.',
       'Anota que eu cobro, meu bem.',
       'O caderninho não esquece, minha flor.',
@@ -1269,16 +1336,15 @@
       'Quem me deve que me pague, meu bem.',
     ],
     even: [
-      'Tudo certo, volte sempre, meu bem!',
+      'Tá limpa. Pode sentar.',
       'Casa limpa, meu amor.',
       'Valeu, meu bem!',
       'Deus te pague, minha flor.',
       'Nada no caderninho, meu bem.',
-      'Lisa, mas sem dívida. Chique!',
+      'Lisa, mas de nome limpo.',
       'Pode pedir mais uma, minha flor.',
       'Nome limpo no balcão, meu anjo.',
-      'Conta zerada, coração leve.',
-      'Nem deve, nem cobra. Diva!',
+      'Nem deve, nem cobra. Raridade.',
     ],
     all: [
       'Casa fechada, todo mundo quite. Benção!',
@@ -1286,13 +1352,12 @@
       'Zerou. Bora abrir outra, meu bem?',
       'Caderninho zerado. Benção!',
       'Todo mundo pagou. Quem diria, meu bem.',
-      'Balcão em paz, minha flor.',
+      'Ninguém pendurado. Pode fechar o caderno.',
       'Pode baixar a porta, tá tudo pago.',
     ],
     none: [
       'Valeu, meu bem!',
       'Volte sempre, minha flor!',
-      'Um beijo, benção.',
       'Aberto até o último pagar, viu?',
       'Senta que a casa é sua, meu bem.',
       'Diz quem tu é que eu mostro a conta.',
@@ -1304,21 +1369,19 @@
   /** @type {typeof SIGNOFF} */
   const SIGNOFF_NATAL = {
     owe: [
-      'Ho ho ho, paga logo, meu bem.',
+      'Paga antes da ceia, que depois ninguém lembra.',
       'Então é Natal. E o pix, você fez?',
       'O 13º caiu? Então o pix também.',
       'É pavê ou pacumê? É pix, meu bem.',
       'Papai Noel não aceita fiado, viu?',
       'Ho ho, quem deve fica sem presente.',
       'Dívida é uva-passa: ninguém quer.',
-      'Ho ho ho, a rena não puxa fiado.',
       'Na lista dos bonzinhos só quem paga.',
-      'Hohoho, devendo e pedindo panetone?',
+      'Devendo e pedindo panetone? Ousada.',
     ],
     owed: [
-      'Ho ho ho, quem me deve?',
       'Natal é tempo de dar. Pix, no caso.',
-      'Dívida não é amigo secreto. Cobra!',
+      'Dívida não é amigo secreto: todo mundo sabe quem é.',
       'Cobra antes que o 13º evapore.',
       'Conferi a lista duas vezes, viu?',
       'Ho ho ho, espero o pix na chaminé.',
@@ -1328,32 +1391,29 @@
       'Pedi pro Noel só o meu de volta.',
     ],
     even: [
-      'Ho ho ho, Feliz Natal, meu bem!',
+      'Feliz Natal. Tua parte tá paga.',
       'Na lista dos bonzinhos, minha flor.',
-      'Sem dívida e sem uva-passa. Diva!',
+      'Sem dívida e sem uva-passa.',
       'Ho ho, pode repetir a rabanada.',
       'Conta zerada, ceia em paz.',
       'Quite! Noel te deve um presente.',
-      'Hohoho, nem deve, nem cobra. Diva!',
-      'Meia vazia de dívida, coração cheio.',
     ],
     all: [
       'Todo mundo pagou. Milagre de Natal!',
       'Até o tio do pavê pagou. Benção!',
       'Tudo pago. Agora é pavê ou pacumê?',
-      'Ho ho ho, todo mundo quite. Benção!',
+      'Todo mundo quite. Pode abrir o panetone.',
       'Zerou! Bora abrir a do réveillon?',
       'Pode desligar o pisca-pisca, tá pago.',
       'Ninguém deve. Pode servir o pavê.',
     ],
     none: [
-      'Ho ho ho, quem é você, meu bem?',
+      'Diz teu nome que eu procuro na lista.',
       'Amigo secreto aqui não: diz teu nome.',
       'Entra, flor, a rabanada tá quentinha.',
       'Diz quem tu é, que o Noel anota.',
       'Sem nome não tem presente, meu amor.',
-      'Ho ho ho, senta que a ceia é sua.',
-      'Um beijo e um panetone, benção.',
+      'Senta, a ceia é tua. A conta também.',
     ],
   };
   // no 24 e no 25, só Feliz Natal
@@ -1361,7 +1421,7 @@
   const SIGNOFF_DIA_NATAL = {
     owe: [
       'Feliz Natal! Agora paga, meu bem.',
-      'Ho ho ho, Feliz Natal e paga o pix.',
+      'Feliz Natal. O pix também vale presente.',
       'Feliz Natal! Meu presente? Teu pix.',
     ],
     owed: [
@@ -1369,9 +1429,9 @@
       'Ho ho ho, Feliz Natal, cadê meu pix?',
       'Feliz Natal, e o Noel anotou tudo.',
     ],
-    even: ['Feliz Natal, meu bem! Nome limpo.', 'Ho ho ho, Feliz Natal, minha flor!'],
+    even: ['Feliz Natal de nome limpo.'],
     all: ['Feliz Natal! Ninguém deve nada.', 'Ho ho ho! Feliz Natal, tá tudo pago.'],
-    none: ['Feliz Natal! Diz quem tu é, meu bem.', 'Ho ho ho, Feliz Natal, minha flor!'],
+    none: ['Feliz Natal! Diz quem tu é, meu bem.'],
   };
   /** no 31 e no 1º, Feliz Ano Novo, com o ano que chega @param {number} a @returns {typeof SIGNOFF} */
   const signoffAnoNovo = (a) => ({
@@ -1385,7 +1445,7 @@
       'Ano novo, cobrança velha, meu bem.',
       'Na virada eu pedi: meu pix de volta.',
     ],
-    even: [`Feliz ${a}, nome limpo, minha flor!`, 'Ano novo, conta zerada. Chique!'],
+    even: ['Ano novo de nome limpo.', 'Ano novo, caderninho em branco.'],
     all: [`Feliz ${a}! Todo mundo quite.`, 'Virou o ano sem dívida. Milagre!'],
     none: [`Feliz ${a}! Diz quem tu é, meu bem.`, 'Senta, que o ano tá só começando.'],
   });
@@ -1464,6 +1524,42 @@
     setTimeout(() => c.abort(new Error(SEM_REDE)), REDE_MS);
     return fetch(API + rota, { method: 'POST', body: JSON.stringify(corpo), signal: c.signal });
   };
+  /** esquecer o evento desliga o aviso dele: sai da API e da gaveta do sw.js, senão o celular seguia tocando por um
+   *  evento que nem está mais na lista. O pushTok fica (quem inscreve primeiro manda: é ele que religa), e o pushTry
+   *  marca a pessoa, pra o aviso não religar sozinho quando o link trouxer o evento de volta @param {string} id */
+  async function desligaAviso(id) {
+    const k = roomKey(id),
+      { pushOn: quem, pushTok: tok } = gaveta(k);
+    if (!okId(quem)) return;
+    mexe(k, (o) => {
+      delete o.pushOn;
+      o.pushTry = quem;
+    });
+    await avisosDb('readwrite', (s) => s.delete(id)).catch(() => {});
+    if (typeof tok !== 'string' || !('serviceWorker' in navigator)) return;
+    // sem service worker o ready nunca chega: o prazo da rede segura
+    const prazo = new Promise((ok) => setTimeout(ok, REDE_MS, null)),
+      reg = await Promise.race([navigator.serviceWorker.ready, prazo]),
+      sub = reg && (await reg.pushManager.getSubscription().catch(() => null));
+    if (sub)
+      await fetch(API + '/desinscreve', {
+        method: 'POST',
+        keepalive: true, // esquecer o evento aberto troca de página logo em seguida
+        body: JSON.stringify({ sala: id, pessoa: quem, endpoint: sub.endpoint, tok }),
+      }).catch(() => {});
+  }
+  /** quem esqueceu evento antes do esquecer desligar o aviso: ao abrir o site, desliga o de cada esquecido */
+  function desligaEsquecidos() {
+    let ks = [];
+    try {
+      ks = Object.keys(localStorage);
+    } catch {}
+    for (const k of ks) {
+      const id = k.slice(DEVICE.length + 1),
+        o = k.startsWith(DEVICE + ':') && /^[0-9a-f]{64}$/.test(id) ? gaveta(k) : {};
+      if (o.hidden && o.pushOn) desligaAviso(id);
+    }
+  }
   let mexendoAviso = false;
   /** quem já disse sim ao 🔔 neste aparelho não é perguntado de novo: os outros eventos em que recebe ligam sozinhos */
   const jaDisseSim = () =>
@@ -1481,7 +1577,7 @@
       // o app da Tela de Início não enxerga o que o Safari guardou: abre sem evento, e o link é que leva
       // até ele (digitar o nome lá criaria outro evento). Fora do Safari, o "copiar o link" já é esse link
       ensinaInstalar(
-        `No iPhone o aviso só chega com o tô lisa na Tela de Início. Copia o link do evento, instala, cola o link no campo e toca no 🔔.${foraDoSafari() ? '' : ' <a class="link" id="instEvLink" role="button" tabindex="0">copiar link do evento</a>'}`,
+        `No iPhone o aviso só chega com o tô lisa instalado. Copia o link, instala, cola o link lá dentro e toca no 🔔.${foraDoSafari() ? '' : ' <a class="link" id="instEvLink" role="button" tabindex="0">copiar link do evento</a>'}`,
       );
       const link = $('#instEvLink');
       if (link) link.onclick = () => copia(shareUrl(me), 'Link copiado. Cola no tô lisa instalado.', 'Link do evento');
@@ -1499,7 +1595,7 @@
           return toast('Agora toca no 🔔 de novo pra ligar o aviso');
       }
       if (!calado && (await Notification.requestPermission()) !== 'granted')
-        return toast('Sem permissão: libera os avisos do site nas configurações do navegador');
+        return toast('O navegador barrou o aviso. Libera nas configurações dele.');
       await navigator.serviceWorker.register('sw.js');
       const reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
@@ -1513,7 +1609,7 @@
         antes = room().pushOn;
       await avisosDb('readwrite', (s) => s.put({ sala, me: quem, code: roomName, db: DB }));
       const r = await postaApi('/inscreve', { sala, pessoa: quem, sub: sub.toJSON(), tok });
-      if (r.status === 403) return calado || toast('Os avisos de ' + nameOf(quem) + ' foram ligados em outro aparelho');
+      if (r.status === 403) return calado || toast('O aviso de ' + nameOf(quem) + ' tá ligado em outro celular');
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       // trocou de pessoa neste aparelho: o aviso da anterior sai, senão ela continuava chegando aqui
       if (typeof antes === 'string' && antes !== quem)
@@ -1521,7 +1617,7 @@
       setRoom('pushOn', quem);
       setDevice('avisoSim', true);
       render();
-      if (!calado) toast('Pronto: gasto novo contigo e pagamento pra ti chegam no celular 🔔');
+      if (!calado) toast('Aviso ligado 🔔 gasto contigo e pix pra ti chegam aqui');
     } catch {
       if (!calado) toast('Não deu pra ligar o aviso agora');
     } finally {
@@ -1593,10 +1689,14 @@
     overlayCancel = () => setRoom('naoSou', p.id);
   }
   /** chegou depois da última visita e foi outra pessoa que anotou */
-  const tagNovo = (e) => (lastSeen > 0 && e.at > lastSeen && !anotouQuem(e, me) ? '<span class="tag">novo</span>' : '');
+  const ehNovo = (e) => lastSeen > 0 && e.at > lastSeen && !anotouQuem(e, me);
+  /** o "novo" de caneta na margem. A linha que leva ele ganha a classe `nv` (a faixa de marca-texto atrás): a etiqueta
+   *  fica fora do fluxo e o nome não sai do alinhamento dos outros. Ela treme de tempos em tempos (TREME_MS); a linha é
+   *  refeita a cada sync, e o atraso negativo pelo relógio segura o compasso em vez de recomeçar a volta */
+  const etiqueta = (txt) => `<span class="tag" style="--nt:${-(Date.now() % TREME_MS)}ms">${txt}</span>`;
+  const tagNovo = (e) => (ehNovo(e) ? etiqueta('novo') : '');
   /** foi editado depois da última visita, e por outra pessoa @param {Gone | undefined} g */
-  const tagMudou = (g) =>
-    g && lastSeen > 0 && g.goneAt > lastSeen && !anotouQuem(g, me) ? '<span class="tag">mudou</span>' : '';
+  const tagMudou = (g) => (g && lastSeen > 0 && g.goneAt > lastSeen && !anotouQuem(g, me) ? etiqueta('mudou') : '');
   /** uma linha da nota: texto à esquerda, pontinhos, valor à direita (`vat` são atributos a mais no valor) */
   const linha = (l, v, cls = '', extra = '', style = '', vat = '') =>
     `<div class="row ${cls}"${style ? ` style="${style}"` : ''}><span class="l">${l}</span><span class="d"></span><span class="v"${vat}>${v}</span>${extra}</div>`;
@@ -1624,7 +1724,6 @@
     const pays = state.expenses
       .slice(allEven ? 0 : zerouEm())
       .filter((e) => e.kind === 'payment')
-      .slice(-PAGOS_NA_LISTA)
       .reverse();
     const nMeus = acerto.filter((t) => t.from === me).length;
 
@@ -1702,6 +1801,7 @@
     }
     // evento sem ninguém começa pela lista de gente; com gente, é só dizer qual você é
     if ($('#whoBtn')) $('#whoBtn').onclick = () => (state.people.length ? showWho() : showSetup());
+    separaCabecalho();
     if ($('#tagline')) $('#tagline').textContent = subtitulo(hasMe, bal);
     const frase = $('#signoff');
     // todo mundo quite: a frase do rodapé é o convite pro próximo rolê
@@ -1710,6 +1810,14 @@
         '<a class="link" id="proxRole" role="button" tabindex="0">Zerou. Bora abrir outra, meu bem?</a>';
     else if (frase) frase.textContent = pick(frasesDoRodape(hasMe, bal, allEven));
   }
+  /** o " · " entre o evento e o "Sou": quebrando a linha, ele sobrava sozinho no fim da de cima, então some. Some
+   *  sem sair do lugar (visibility, no style.css): saindo, a quebra podia se desfazer e os dois ficavam se alternando */
+  function separaCabecalho() {
+    const quem = $('#whoLine').getClientRects()[0],
+      ev = [...$('#roomLabel').getClientRects()].pop();
+    $('#eventLine').classList.toggle('quebrou', !!quem && !!ev && quem.top > ev.top + ev.height / 2);
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(() => separaCabecalho()).observe($('#eventLine'));
   /** um botão por pessoa, numa cápsula com contorno e pontinho na cor dela, com o id em data-<attr>
    *  @param {Person[]} gente @param {string} attr */
   function linkpras(gente, attr) {
@@ -1722,7 +1830,7 @@
     const el = $('#chegada'),
       quer = !hasMe && state.people.length > 0;
     const html = quer
-      ? `<h2>*** Quem é você? ***</h2>
+      ? `<h2 class="corte">Quem é você?</h2>
       ${linkpras(state.people, 'chegou')}
       <div class="c"><a class="link" id="chegouFora" role="button" tabindex="0">não tô aqui</a></div><div class="hr"></div>`
       : '';
@@ -1767,8 +1875,8 @@
     for (const s of ['#tagline', '#fecho', '#bars', '#status']) $(s).classList.toggle('hidden', semConta);
   }
   let tituloAcerto = { nome: 'Falta pagar', sala: '', t: 0 };
-  /** o Falta pagar vira Pagamentos (e volta) à máquina de escrever: apaga a palavra e escreve a outra, com os ***
-   *  parados. Na chegada, escondido ou com movimento reduzido troca seco; com cartão aberto espera ele fechar, que
+  /** o Falta pagar vira Pagamentos (e volta) à máquina de escrever: apaga a palavra e escreve a outra, com as linhas
+   *  dos lados paradas. Na chegada, escondido ou com movimento reduzido troca seco; com cartão aberto espera ele fechar, que
    *  renderiza de novo
    *  @param {string} nome */
   function trocaTituloAcerto(nome) {
@@ -1790,7 +1898,7 @@
     }
     if (!semCartao() || seguraRisco) return;
     tituloAcerto.nome = nome;
-    // a palavra mais larga segura o lugar, pra os *** não andarem a cada letra
+    // a palavra mais larga segura o lugar, pra as linhas dos lados não andarem a cada letra
     let txt = el.textContent || '';
     el.textContent = nome;
     const largura = el.offsetWidth;
@@ -1859,6 +1967,10 @@
     anim.settle = agenda(nMeus ? (nMeus - 1) * VOLTA_GAP + DESENHA_GAP + DESENHA_MS : 0);
     anim.risco = agenda(pays.length ? (pays.length - 1) * RISCO_GAP + RISCO_MS : 0);
     pays.forEach((e, i) => anim.riscos.set(e.id, anim.risco + i * RISCO_GAP));
+    // depois dos riscos, o marca-texto passa nos pagamentos que chegaram desde a última visita
+    const novos = pays.filter(ehNovo);
+    const t = agenda(novos.length ? (novos.length - 1) * MARCA_GAP + MARCA_MS : 0);
+    novos.forEach((e, i) => anim.marcas.set(e.id, t + i * MARCA_GAP));
   }
   /** com a fila no fim, o Sou Fulano sublinha e, com a tela parada um tempo, o ✎ se
    *  apresenta. Só depois que cada seção à vista pegou a vez, senão o ✎ furava a fila */
@@ -1922,9 +2034,9 @@
     };
     const valor = (t) =>
       `<span class="cur">${CURRENCY}</span><a class="link num" style="color:inherit" title="copiar valor" data-copy-value="${reais(t.cents)}" role="button" tabindex="0">${reais(t.cents)}</a>`;
-    // quem recebe também age: dívida pequena se perdoa (vira pagamento com o carimbo PERDOADO)
-    // o cobrar pisca como o ✔ paguei, linha atrás da linha; depois da piscada o perdoar brota de
-    // trás dele sem piscar, como o copiar pix sai de trás do ✔
+    // quem recebe também age: dá baixa no que recebeu por fora, e o cartão do recebi perdoa dívida pequena
+    // (vira pagamento com o carimbo PERDOADO). O cobrar pisca como o ✔ paguei, linha atrás da linha;
+    // depois da piscada o recebi brota de trás dele sem piscar, como o copiar pix sai de trás do ✔
     const piscaCobra = (i) => {
       const esp = i * PISCA_GAP,
         dt = anim.mine ? Date.now() - anim.mine : Infinity;
@@ -1935,13 +2047,8 @@
         dt = anim.mine ? Date.now() - anim.mine : Infinity;
       return anim.tocouOk || dt >= esp + BROTA_MS ? '' : ` brota" style="animation-delay:${esp - dt}ms`;
     };
-    const botoesRecebe = (t, i) => {
-      const d = `${t.from}|${t.to}|${t.cents}`,
-        pi = brotaRecebe(i);
-      return t.cents < PERDOA_ATE
-        ? `<button class="ico${pi}" data-perdoa="${d}" title="perdoar a dívida">🙏🏽 perdoar</button>`
-        : '';
-    };
+    const botoesRecebe = (t, i) =>
+      `<button class="ico${brotaRecebe(i)}" data-recebi="${t.from}|${t.to}|${t.cents}" title="marcar como recebido">💰 recebi</button>`;
     // os botões dizem o que fazem ("paguei", "copiar pix"): balão explicando ícone é recado solto, e a pessoa pula
     const quem =
       bal > 0
@@ -2122,16 +2229,71 @@
     payerSel.innerHTML = state.people.map((p) => `<option value="${p.id}">${esc(p.name)} pagou</option>`).join('');
     if (state.people.some((p) => p.id === prevPayer)) payerSel.value = prevPayer;
     carregaFoto();
-    const prev = inputs('#splitChips input');
+    const prev = inputs('#splitChips input[type=checkbox]');
     const known = new Set(prev.map((i) => i.value)),
       checked = new Set(prev.filter((i) => i.checked).map((i) => i.value));
-    $('#splitChips').innerHTML = state.people
+    const chips = state.people
       .map((p) => {
         const on = !known.has(p.id) || checked.has(p.id);
         return `<label class="chip ${on ? 'on' : ''}"><input type="checkbox" value="${p.id}" ${on ? 'checked' : ''}>${esc(p.name)}</label>`;
       })
       .join('');
+    // a casinha do "+ pessoa" aberta fica onde está (com o que foi digitado e o teclado): o sync redesenha
+    // a nota toda hora, e só os chips de antes dela se refazem
+    const box = $('#splitChips'),
+      casa = document.getElementById('novaPessoa');
+    if (casa && casa.parentElement === box) {
+      for (const el of [...box.children]) if (el !== casa) el.remove();
+      casa.insertAdjacentHTML('beforebegin', chips);
+    } else box.innerHTML = chips + '<button type="button" class="chip mais" data-mais-pessoa>+ pessoa</button>';
     updateHint();
+  }
+  /** faltou alguém no gasto: o "+ pessoa" do fim dos chips vira uma casinha ali mesmo, e quem entra
+   *  nasce no evento já marcada no gasto (é gente que o renderForm ainda não conhecia). Era no anotar
+   *  que se procurava; o Quem vai? ficava escondido atrás do próprio nome (#389)
+   *  @param {HTMLElement} b */
+  function abreNovaPessoa(b) {
+    const casa = document.createElement('input');
+    casa.id = 'novaPessoa';
+    casa.className = 'chip nova';
+    casa.placeholder = 'nome';
+    casa.maxLength = 30;
+    casa.autocomplete = 'off';
+    casa.enterKeyHint = 'done';
+    casa.setAttribute('aria-label', 'nome (ex: Zé)');
+    b.replaceWith(casa);
+    casa.focus();
+    let feito = false;
+    // fecha a casinha: o renderForm põe o "+ pessoa" de volta
+    const fecha = () => {
+      feito = true;
+      casa.remove();
+      renderForm();
+    };
+    /** @param {boolean} saiu saiu da casinha: nome repetido não segura ninguém nela */
+    const poe = (saiu) => {
+      if (feito) return;
+      const name = casa.value.replace(/\s+/g, ' ').trim();
+      if (name && nomeExiste(name)) {
+        toast('Já tem alguém com esse nome. Põe o sobrenome?');
+        return saiu ? fecha() : casa.select();
+      }
+      if (!name) return fecha();
+      feito = true;
+      casa.remove();
+      state.people.push({ id: uid(), name, at: Date.now() });
+      commit();
+    };
+    casa.onkeydown = (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault(); // senão o enter anotava o gasto
+        poe(false);
+      } else if (ev.key === 'Escape') {
+        ev.preventDefault(); // desiste do nome, sem fechar o anotar
+        fecha();
+      }
+    };
+    casa.onblur = () => poe(true);
   }
   /** Falta pagar: quem paga quem (as suas linhas circuladas) e as últimas quitações, carimbadas */
   function renderAcerto(hasMe, acerto, pays, nMeus) {
@@ -2159,33 +2321,55 @@
       ? ''
       : hasMe && state.people.length === 1
         ? `<div class="empty vazio sozinho">nada anotado ainda.<br><b data-anota role="button" tabindex="0">${LAPIS_SVG} anota o primeiro gasto</b><br><b data-chama role="button" tabindex="0">${CHAMA_SVG} ou chama a turma pelo link</b></div>`
-        : `<div class="empty vazio${hasMe ? ' anota' : ''}">nada anotado ainda.<br><b>${hasMe ? `${LAPIS_SVG} toque aqui pra anotar o primeiro gasto.` : 'diga quem você é aí em cima pra começar.'}</b></div>`;
+        : `<div class="empty vazio${hasMe ? ' anota' : ''}">nada anotado ainda.<br><b>${hasMe ? `${LAPIS_SVG} toque aqui pra anotar o primeiro gasto.` : 'diz aí em cima quem é você, e bora.'}</b></div>`;
     const pagos = pays
       .map((e) => {
         const st = stampStyle(e.id),
           cor = colorOf(e.payer);
-        const quem = `<span class="n">${tagNovo(e)}${nomeHtml(e.payer)} → ${nomeHtml(e.among[0])}</span>`;
+        const quem = `<span class="n">${tagNovo(e)}${nomeHtml(e.payer)} → ${nomeHtml(e.among[0])}</span>`,
+          mk = ehNovo(e) ? marcaStyle(e.id) : null;
         // três toques no carimbo desfazem o pagamento
         const desfaz = ` data-undo="${e.id}"`;
         // perdão é pagamento com outro carimbo; o "por" aparece quando quem perdoou não é quem recebe
         const [selo, quando] = e.forgiven ? ['PERDOADO', 'perdoado'] : ['PAGO', 'pago'];
-        const carimbo = `<span class="stampbox"><span class="stamp"${desfaz} style="color:${cor};${st.css}" title="${quando} em ${new Date(e.at).toLocaleDateString('pt-BR')}">${selo}</span></span>`;
+        // quem marcou por outra pessoa fica só na dica do carimbo: uma linha embaixo tirava a nota do passo
         const dono = e.forgiven ? e.among[0] : e.payer;
-        const por = autorNome(e) && !anotouQuem(e, dono) ? `<div class="small">por ${esc(autorNome(e))}</div>` : '';
-        return linha(quem + carimbo, valorHtml(centavos(e)), 'paid' + st.cls, '', `--ri:${cor};${st.rd}`) + por;
+        const por = autorNome(e) && !anotouQuem(e, dono) ? ` · por ${esc(autorNome(e))}` : '';
+        const carimbo = `<span class="stampbox"><span class="stamp"${desfaz} style="color:${cor};${st.css}" title="${quando} em ${DATA_DO_CARIMBO(e.at)}${por}">${selo}</span></span>`;
+        return linha(
+          quem + carimbo,
+          valorHtml(centavos(e)),
+          'paid' + st.cls + (mk ? ' nv' + mk.cls : ''),
+          '',
+          `--ri:${cor};${st.rd}${mk ? mk.css : ''}`,
+        );
       })
       .join('');
     $('#settle').innerHTML = (deve || nada) + pagos;
   }
-  // o formatador é feito uma vez: o toLocaleDateString com opções monta um a cada chamada, e com muitos itens isso
-  // travava o toque que abre e fecha a lista
-  const DIA_DA_LISTA = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+  // os formatadores são feitos uma vez: o toLocaleDateString com opções monta um a cada chamada, e com muitos itens
+  // isso travava o toque que abre e fecha a lista (e a nota a cada sync)
+  // o banco aceita qualquer número na hora, e o format lança RangeError fora das datas válidas: aí sai vazio
+  /** @param {Intl.DateTimeFormatOptions} [opcoes] @returns {(t: number) => string} */
+  const formatador = (opcoes) => {
+    const f = new Intl.DateTimeFormat('pt-BR', opcoes);
+    return (t) => {
+      try {
+        return f.format(t);
+      } catch {
+        return '';
+      }
+    };
+  };
+  const DIA_DA_LISTA = formatador({ weekday: 'long', day: '2-digit', month: '2-digit' });
+  const DATA_DO_CARIMBO = formatador();
+  const DIA_DO_APAGADO = formatador({ day: '2-digit', month: '2-digit' });
   /** a lista dos itens, do mais novo pro mais velho, separada por dia quando tem mais de um */
   function renderItens() {
     const items = state.expenses.filter((e) => e.kind !== 'payment');
     const all = [...items].reverse(),
       list = showAll ? all : all.slice(0, 10);
-    const dayOf = (e) => DIA_DA_LISTA.format(e.at);
+    const dayOf = (e) => DIA_DA_LISTA(e.at);
     const days = new Set(all.map(dayOf));
     let lastDay = null;
     // editar troca o item por outro: o que saiu fica no `gone` com `to`, e vale a última edição
@@ -2208,19 +2392,33 @@
                 .filter(Boolean)
                 .join(' de ')
             : '';
-          const by = g
-            ? `<span class="by"> · editado${autorNome(g) ? ` por ${autorHtml(g)}` : ''}${era ? ` · era ${era}` : ''}</span>`
-            : autorNome(e) && !anotouQuem(e, e.payer)
-              ? `<span class="by"> · anotado por ${autorHtml(e)}</span>`
+          // qualquer um edita, mas o item continua de quem anotou: a linha diz as duas coisas
+          // (o "anotado por" sai quando quem anotou é quem pagou ou quem editou)
+          const editor = g ? autorNome(g) : '';
+          const anotou =
+            autorNome(e) && !anotouQuem(e, e.payer) && !(g && editor === autorNome(e))
+              ? ` · anotado por ${autorHtml(e)}`
               : '';
+          const mexeu = g ? ` · editado${editor ? ` por ${autorHtml(g)}` : ''}${era ? ` · era ${era}` : ''}` : '';
+          const by = anotou || mexeu ? `<span class="by">${anotou}${mexeu}</span>` : '';
+          // excluir continua só de quem anotou
           const meu = e.byId || e.by ? anotouQuem(e, me) : !!me && e.payer === me;
-          const botoes = meu
-            ? `<button class="edita" data-edit-expense="${e.id}" title="editar">editar</button><button class="danger" data-del-expense="${e.id}" title="Excluir" aria-label="excluir o gasto ${esc(e.desc)}">✕</button>`
-            : '';
+          const tag = tagNovo(e) || tagMudou(g);
+          const botoes =
+            (me ? `<button class="edita" data-edit-expense="${e.id}" title="editar">editar</button>` : '') +
+            (meu
+              ? `<button class="danger" data-del-expense="${e.id}" title="Excluir" aria-label="excluir o gasto ${esc(e.desc)}">✕</button>`
+              : '');
           return (
             head +
             `<div class="item ${openItems.has(e.id) ? 'open' : ''}" data-item="${e.id}">` +
-            linha(`${tagNovo(e) || tagMudou(g)}${esc(e.desc)}`, reais(centavos(e))) +
+            linha(
+              `${tag}${esc(e.desc)}`,
+              reais(centavos(e)),
+              tag ? 'nv' : '',
+              '',
+              tag ? `--ri:${colorOf(e.payer)}` : '',
+            ) +
             `<div class="small"><span>${nomeHtml(e.payer)} pagou · ${howText(e, nomeHtml, true)}${by}</span>${botoes}</div></div>`
           );
         })
@@ -2232,13 +2430,15 @@
     const gone = state.gone.filter((g) => !g.to).reverse();
     const sobrescritas = gone.filter((g) => g.lostTo).length,
       apagados = gone.length - sobrescritas;
-    const dia = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-    const deQuem = (g) => (autorNome(g) ? ` de ${autorHtml(g)}` : '');
+    const dia = DIA_DO_APAGADO;
+    const quem = (g) => (autorNome(g) ? autorHtml(g) : 'alguém');
     /** @param {Gone} g */
     const porQue = (g) => {
       if (!g.lostTo) return `apagado${autorNome(g) ? ` por ${autorHtml(g)}` : ''}`;
       const ganhou = state.gone.find((x) => x.to === g.lostTo);
-      return `edição${deQuem(g)}, sobrescrita ${ganhou ? `pela${deQuem(ganhou)}` : 'por outra'}`;
+      if (!ganhou) return `${quem(g)} editou junto com outra pessoa; valeu a outra`;
+      if (autorNome(g) === autorNome(ganhou)) return `${quem(g)} editou duas vezes junto; valeu a outra`;
+      return `${quem(g)} e ${quem(ganhou)} editaram junto; valeu a de ${quem(ganhou)}`;
     };
     const resumo = [
       apagados ? `${apagados} ${apagados === 1 ? 'item apagado' : 'itens apagados'}` : '',
@@ -2284,10 +2484,13 @@
     $('#total').innerHTML = valorHtml(items.reduce((a, e) => a + centavos(e), 0));
   }
 
-  // a foto da conta, de referência: a pessoa tira a foto no anotar e fica com ela ao lado enquanto digita os itens. Vai pro
+  // a foto da conta, de referência: a pessoa tira a foto pela câmera no canto do título do anotar, e ela fica ali em
+  // miniatura, que amplia no toque, enquanto digita os itens. Vai pro
   // banco (fotos/<evento>), um JPEG em texto de até ~400 mil caracteres: o evento todo vê, e o `rooms` não engorda
   const FOTO_LADO = 1400; // o maior lado, em pixels: dá pra ler a conta e a foto continua leve
   const FOTO_MAX = 400000; // o mesmo teto do .validate de fotos/$room
+  const CAMERA =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h3l1.6-2.2h5.8L16.5 7h3A1.5 1.5 0 0 1 21 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5Z"/><circle cx="12" cy="13.2" r="3.6"/></svg>';
   /** a foto do evento aberto: undefined ainda não perguntei ao banco, null não tem @type {{ id: string, url: string | null } | undefined} */
   let fotoDaConta;
   /** a foto vira JPEG pequeno: encolhe e baixa a qualidade até caber no teto @param {File} arq @returns {Promise<string>} */
@@ -2309,7 +2512,7 @@
     }
     throw new Error('foto grande demais');
   }
-  /** a faixa do anotar: o botão de tirar a foto, ou a foto numa faixa fixa no topo, que rola por dentro, com os botões de ampliar e trocar */
+  /** o canto do título do anotar: a câmera de tirar a foto, ou a miniatura dela, que amplia */
   function desenhaFoto() {
     const box = $('#fotoConta');
     if (!box) return;
@@ -2320,8 +2523,8 @@
     if (box.dataset.url !== undefined && box.dataset.url === (url || '')) return;
     box.dataset.url = url || '';
     box.innerHTML = url
-      ? `<div class="fotoFaixa"><img src="${url}" alt="foto da conta"></div><div class="fotoBotoes"><button type="button" class="ico" id="fotoVer" aria-label="ampliar a foto">⤢</button><button type="button" class="ico amb" id="fotoTroca" aria-label="trocar a foto">trocar</button></div>`
-      : `<button type="button" class="ico amb" id="fotoTira">📷 foto da conta</button>`;
+      ? `<button type="button" class="fotoMini" id="fotoVer" aria-label="ampliar a foto da conta"><img src="${url}" alt=""></button>`
+      : `<button type="button" class="ico amb fotoCam" id="fotoTira" aria-label="tirar a foto da conta">${CAMERA}</button>`;
   }
   /** pergunta ao banco se o evento já tem foto, e desenha */
   async function carregaFoto() {
@@ -2358,18 +2561,21 @@
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         fotoDaConta = { id, url };
         desenhaFoto();
+        // trocou pela ampliada: ela mostra a nova
+        const grande = $('.fotoGrande img');
+        if (grande instanceof HTMLImageElement) grande.src = url;
       } catch {
         toast('Não consegui guardar a foto');
       }
     };
     inp.click();
   }
-  /** a foto inteira, num cartão por cima do anotar */
+  /** a foto inteira, num cartão por cima do anotar, com o trocar pra quando saiu torta ou cortada */
   function verFoto() {
     const url = fotoDaConta && fotoDaConta.url;
     if (!url) return;
     overlay(
-      `<h2>Foto da conta</h2><div class="fotoGrande"><img src="${url}" alt="foto da conta"></div><div class="c voltar"><button id="fotoGrandeVoltar" class="ghost">voltar</button></div>`,
+      `<h2>Foto da conta</h2><div class="fotoGrande"><img src="${url}" alt="foto da conta"></div><div class="c voltar fotoGrandeBotoes"><button type="button" class="ico amb" id="fotoTroca">trocar a foto</button><button id="fotoGrandeVoltar" class="ghost">voltar</button></div>`,
     );
   }
   // #endregion
@@ -2420,7 +2626,7 @@
           .join('');
       }
       // a frase fica nas duas abas, pra nada sumir do nada quando se troca
-      h.innerHTML = !among.length ? 'Marque quem divide esse gasto.' : 'Dividido <u>em partes diferentes</u>.';
+      h.innerHTML = !among.length ? 'Quem divide esse?' : 'Dividido <u>em partes diferentes</u>.';
       atualizaFalta();
       return;
     }
@@ -2428,13 +2634,15 @@
     // com o valor digitado, a frase já diz quanto fica pra cada um: quem digitou 90 pra uma
     // pizza de R$ 90 vê o "R$ 0,30 cada" antes de anotar, e não depois
     const total = totalDigitado();
-    if (!among.length) h.textContent = 'Marque quem divide esse gasto.';
+    if (!among.length) h.textContent = 'Quem divide esse?';
     else if (!among.includes(payer))
       h.textContent = `Empréstimo: ${among.map(nameOf).join(', ')} deve${among.length === 1 ? '' : 'm'} ${total > 0 ? quinhao(total, among) : 'o valor todo'} a ${nameOf(payer)}.`;
     // a frase fica em cima das abas e só conta como está dividido: quem troca são as abas
     else
       h.innerHTML =
-        `Dividido <u>igualmente</u> entre <u>${among.length} pessoa${among.length === 1 ? '' : 's'}</u>` + '.';
+        among.length === 1
+          ? `Gasto só de <u>${esc(nameOf(among[0]))}</u>.`
+          : `<u>÷${among.length}</u>, <u>igual</u> pra todo mundo.`;
   }
   /** quanto fica pra cada um: "R$ 30,00 cada", ou "R$ 33,34 e R$ 33,33" quando sobra centavo
    *  @param {number} total em centavos @param {string[]} ids */
@@ -2483,7 +2691,7 @@
     f.className = 'falta ' + (!total ? 'neutro' : resta === 0 ? 'ok' : 'erro');
     const dividirResto =
       vazios.length > 1 ? '<a class="link" id="restoIgual" role="button" tabindex="0">dividir o resto igual</a>' : '';
-    if (!total) f.innerHTML = 'digite o valor do gasto lá em cima.';
+    if (!total) f.innerHTML = 'põe o valor lá em cima primeiro.';
     else if (resta === 0) f.innerHTML = `✔ fechou ${comSifrao(total)}.`;
     else if (resta > 0)
       f.innerHTML = `faltam <b>${comSifrao(resta)}</b> pra fechar ${comSifrao(total)}.${dividirResto}`;
@@ -2739,9 +2947,9 @@
     'brunch das amigas',
     'réveillon 2027',
     'festival de verão',
-    'praia de domingo',
+    'pagode de domingo',
     'piscina em leones',
-    'x10 dos nerdolas',
+    'rpg de quinta',
     'carnaval da bahia',
   ];
   // no natal, os rolês de fim de ano
@@ -2758,7 +2966,7 @@
     'amigo oculto',
     'ceia da vó',
     'confra da firma',
-    'ceia de natal',
+    'ceia do condomínio',
     'chester da tia',
     'pavê do tio',
     'rabanada da vó',
@@ -2885,20 +3093,32 @@
       ? `<div class="c" style="text-transform:none;font-size:18px;line-height:1.4;margin:6px 0 8px">${natal() ? 'ho ho ho, racha a ceia.' : 'racha a conta do rolê.'}<br>sem app, sem cadastro.</div>
       ${estreia()}`
       : '';
-    // com a digital à mão, o título vira botão: abre o menuzinho de guardar e entrar com a digital
+    // os títulos da tela ficam no meio da linha de corte (o .corte, como na nota), sem os ***: a linha já separa as seções.
+    // Com a digital à mão, o título vira botão: abre o menuzinho de guardar e entrar com a digital
     const titulo = temDigital()
-      ? `<h2><button type="button" id="evMenu" class="evMenu" aria-haspopup="true" aria-expanded="false" aria-controls="evMenuBox">*** Meus eventos <span class="seta" aria-hidden="true">▾</span> ***</button></h2>${menuDigital(evs.length > 0)}`
-      : '<h2>*** Meus eventos ***</h2>';
-    const lista =
-      evs.length || temDigital() ? `<div class="hr"></div>${titulo}${evs.length ? listaEventos(evs, true) : ''}` : '';
+      ? `<h2 class="corte"><button type="button" id="evMenu" class="evMenu" aria-haspopup="true" aria-expanded="false" aria-controls="evMenuBox"><span class="nome">Meus eventos</span></button></h2>${menuDigital(evs.length > 0)}`
+      : '<h2 class="corte">Meus eventos</h2>';
+    // sem evento, a tela é só o convite e o campo: nem Meus eventos nem Criar evento. O extrato fecha a lista, como o total da nota
+    const lista = evs.length
+      ? `${titulo}${listaEventos(evs, true)}${extratoEventos(evs)}<h2 class="corte">Outro evento</h2>`
+      : '';
+    // aparelho vazio com a digital: o entrar com ela vira um link solto, embaixo do campo
+    const entraSolto =
+      !evs.length && temDigital()
+        ? '<div class="c"><a class="link" id="digEntra" role="button" tabindex="0">entrar com a digital</a></div>'
+        : '';
     overlay(
-      `<div class="cordao" aria-hidden="true"></div><h1><span id="tituloGate">tô lisa</span></h1>${intro}${lista}<div class="hr"></div><h2>*** ${evs.length ? 'Outro evento' : 'Criar evento'} ***</h2>${
+      `<div class="cordao" aria-hidden="true"></div><h1><span id="tituloGate">tô lisa</span></h1>${
+        evs.length
+          ? `<div class="c muted" id="taglineGate" style="margin:-2px 0 6px;text-transform:none">${subtituloEventos(evs)}</div>`
+          : ''
+      }${intro}${lista}${
         msg || !evs.length
           ? `<p class="muted recado"${msg ? '' : ' style="color:var(--ink2);text-wrap:balance"'}>${msg || (natal() ? 'qualquer nome serve, até de rena!' : 'qualquer nome serve!')}</p>`
           : ''
       }
       <form id="gateForm" class="lado" autocomplete="off" style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center"><span class="campoEx"><input id="gateCode" placeholder="ex: ${natal() ? 'amigo secreto, ceia' : 'praia, churras'}" required autocapitalize="none"><span class="exemplo" aria-hidden="true"></span></span><button class="small">${botao}</button></form>
-      <p id="gateErr" class="status err" style="margin:0"></p><div class="c" style="display:flex;justify-content:center;gap:8px"><button id="instalarGate" class="ico amb hidden">${BAIXAR_SVG} instalar</button></div>${
+      <p id="gateErr" class="status err" style="margin:0"></p>${entraSolto}<div class="c" style="display:flex;justify-content:center;gap:8px"><button id="instalarGate" class="ico amb hidden">${BAIXAR_SVG} instalar</button></div>${
         // o Fernando (o dono) chega no admin pela tela inicial e pela de outro evento, num botão maior e mais abaixo
         souFernando()
           ? `<div class="c adminLinha"><button id="adminBtn" class="ico amb">${CHAVE_SVG} admin</button></div>`
@@ -3053,7 +3273,7 @@
     const poe = (pronto = false) => {
       const name = $('#setupName').value.trim();
       if (!name) return true;
-      if (nomeExiste(name)) return pronto || (toast('Já existe alguém com esse nome'), false);
+      if (nomeExiste(name)) return pronto || (toast('Já tem alguém com esse nome. Põe o sobrenome?'), false);
       const id = uid();
       state.people.push({ id, name, at: Date.now() });
       quemVai.escritos.push(id);
@@ -3089,7 +3309,7 @@
         const novo = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30);
         if (novo === p.name) return void (el.textContent = p.name);
         if (!novo || state.people.some((x) => x.id !== p.id && x.name.toLowerCase() === novo.toLowerCase())) {
-          if (novo) toast('Já existe alguém com esse nome');
+          if (novo) toast('Já tem alguém com esse nome. Põe o sobrenome?');
           return void (el.textContent = p.name);
         }
         p.name = renomes[p.id] = novo;
@@ -3356,7 +3576,7 @@
   function escolheNomeOcupado(code) {
     return new Promise((res) => {
       overlay(
-        `<h2>Já existe um "${esc(code)}"</h2><p class="muted recado">é de outra turma. o seu ganha um código sorteado, à prova de enxerido.</p><button id="okBtn" class="big">criar o meu</button><div class="c voltar"><button id="abreEsse" class="ghost">abrir esse mesmo</button><button id="cancelBtn" class="ghost">voltar</button></div>`,
+        `<h2>Já tem um "${esc(code)}"</h2><p class="muted recado">de outra turma. O teu ganha um código só dele, à prova de enxerido.</p><button id="okBtn" class="big">criar o meu</button><div class="c voltar"><button id="abreEsse" class="ghost">abrir esse mesmo</button><button id="cancelBtn" class="ghost">voltar</button></div>`,
       );
       overlayCancel = () => res(null);
       const fecha = (/** @type {'meu'|'esse'|null} */ r) => () => {
@@ -3386,7 +3606,7 @@
     // direto no banco): abrir sem perguntar punha a pessoa no "churras" de estranho, pix dele e tudo
     if (existing && digitou && !pareceLink(code)) {
       const r = await escolheNomeOcupado(code);
-      if (!r) throw new Error('nada foi criado.');
+      if (!r) throw new Error('beleza, não criei nada.');
       if (r === 'meu') existing = null;
     }
     // nome digitado no campo é pedido de evento: cria direto. Só pergunta o que chegou por link
@@ -3404,7 +3624,7 @@
             'esse nome tá livre. o link ganha um código sorteado, à prova de enxerido.',
             'criar',
           ];
-      if (!(await ask(titulo, desc, ok))) throw new Error('nada foi criado.');
+      if (!(await ask(titulo, desc, ok))) throw new Error('beleza, não criei nada.');
     }
     if (!existing) {
       // código curto ("churras") se adivinha testando o hash direto no banco: o evento novo ganha um código
@@ -3543,7 +3763,7 @@
   /** depois do perdoar: o cartão oferece contar no zap pra quem devia @param {string} from @param {number} cents */
   function showPerdoado(from, cents) {
     overlay(`<h2>Perdoado!</h2>
-      <p class="muted recado" style="margin-bottom:14px">conte pra ${nomeHtml(from)} que a dívida sumiu</p>
+      <p class="muted recado" style="margin-bottom:14px">Conta pra ${nomeHtml(from)}, senão paga de novo.</p>
       <button id="waAviso" class="big">${WA_SVG} avisar no zap</button>
       <div class="c voltar"><button id="quitOk" class="ghost">fechar</button></div>`);
     const fecha = () => {
@@ -3667,6 +3887,10 @@
       const novos = meusEventos(),
         aberto = !!caixa.querySelector('details.antigos[open]');
       caixa.outerHTML = listaEventos(novos, comX);
+      const extrato = $('#overlayBox .evtotal');
+      if (extrato) extrato.outerHTML = extratoEventos(novos);
+      const sub = $('#taglineGate');
+      if (sub) sub.textContent = subtituloEventos(novos);
       if (aberto) $('#overlayBox details.antigos')?.setAttribute('open', '');
       ligaEventos(novos, esquece);
     });
@@ -3674,26 +3898,52 @@
   // a ampulheta do evento parado, em pixel como o resto (o emoji destoava): 5×7, areia no tom fraco
   const AMPULHETA =
     '<svg class="ampulheta" viewBox="0 0 5 7" width="10" height="14" shape-rendering="crispEdges" role="img" aria-label="parado"><path fill="currentColor" d="M0 0h5v1H0zM0 1h1v1H0zM4 1h1v1H4zM1 2h1v1H1zM3 2h1v1H3zM2 3h1v1H2zM1 4h1v1H1zM3 4h1v1H3zM0 5h1v1H0zM4 5h1v1H4zM0 6h5v1H0z"/><path fill="var(--ink2)" d="M2 5h1v1H2z"/></svg>';
-  /** cada evento com o meu saldo nele, contado da cópia do aparelho: abre sem internet.
-   * Em cima, a soma dos saldos (com dois eventos ou mais, e se não der zero); no evento parado
-   * em que me devem, "parado há N dias" no lugar da data; os quites antigos, recolhidos no fim */
+  /** o meu saldo num evento, contado da cópia do aparelho; null se não sei quem eu sou nele @param {MeuEvento} e @returns {number|null} */
+  function saldoNo(e) {
+    const eu = e.snap && e.me ? e.snap.people.find((p) => p.id === e.me) : null;
+    return eu ? balances(e.snap)[eu.id] || 0 : null;
+  }
+  /** o extrato da tela inicial, logo abaixo do título e acima de Meus eventos: a soma dos saldos (com dois eventos ou
+   * mais, e se não der zero) e quanto já me pagaram, somando os pagamentos de todos os eventos (os quitados antigos
+   * também; o perdão não é dinheiro e fica de fora). Sem nada pra mostrar, a caixa vem vazia e
+   * some (o redesenho da lista acha ela pra trocar) @param {MeuEvento[]} evs */
+  /** o subtítulo da tela de eventos, como o da nota: segue a soma do meu saldo em todos eles */
+  function subtituloEventos(evs) {
+    const saldos = evs.map(saldoNo).filter((b) => b !== null);
+    return subtitulo(
+      saldos.length > 0,
+      saldos.reduce((a, b) => a + b, 0),
+    );
+  }
+  function extratoEventos(evs) {
+    const saldos = evs.map(saldoNo).filter((b) => b !== null),
+      // um não desconta o outro: quem deve num evento e recebe noutro vê as duas contas
+      devem = saldos.filter((b) => b > 0).reduce((a, b) => a + b, 0),
+      devo = -saldos.filter((b) => b < 0).reduce((a, b) => a + b, 0);
+    let recebi = 0;
+    for (const e of evs)
+      for (const x of e.snap && e.me ? e.snap.expenses : [])
+        if (x.kind === 'payment' && !x.forgiven && x.among[0] === e.me && x.payer !== e.me) recebi += centavos(x);
+    // o que importa é o que falta: me devem e eu devo ganham cor (no valor; o .pos e o .neg pintam o que tocam) e são maiores,
+    // o já me pagaram fica miúdo na tinta fraca. Com um evento só, a conta dele já está na lista
+    const conta = (l, c, cor = '') =>
+      `<div class="row${cor ? ' forte' : ''}"><span class="l">${l}</span><span class="d"></span><span class="v${cor ? ' ' + cor : ''}">${comSifrao(c)}</span></div>`;
+    const linhas = [
+      saldos.length > 1 && devem ? conta('me devem', devem, 'pos') : '',
+      saldos.length > 1 && devo ? conta('eu devo', devo, 'neg') : '',
+      recebi ? conta('já me pagaram', recebi) : '',
+    ].join('');
+    // a régua de cima vem junto com as linhas: sem nada a somar, a caixa fica vazia e some
+    return `<div class="evtotal">${linhas ? `<div class="hr"></div>${linhas}` : ''}</div>`;
+  }
+  /** cada evento com o meu saldo nele, contado da cópia do aparelho: abre sem internet. No evento parado
+   * em que me devem, "parado há N dias" no lugar da data; com a lista cheia, os quites antigos, recolhidos no fim */
   function listaEventos(evs, comX) {
-    /** @param {MeuEvento} e @returns {number|null} */
-    const saldo = (e) => {
-      const eu = e.snap && e.me ? e.snap.people.find((p) => p.id === e.me) : null;
-      return eu ? balances(e.snap)[eu.id] || 0 : null;
-    };
-    const saldos = evs.map(saldo).filter((b) => b !== null),
-      total = saldos.reduce((a, b) => a + b, 0);
-    const topo =
-      saldos.length > 1 && total
-        ? `<div class="evtotal">no total: <b class="${total > 0 ? 'pos' : 'neg'}">${total > 0 ? 'te devem' : 'você deve'} ${comSifrao(total)}</b></div>`
-        : '';
     /** @param {MeuEvento} e */
     const cartao = (e) => {
       const s = e.snap,
         eu = s && e.me ? s.people.find((p) => p.id === e.me) : null,
-        b = saldo(e),
+        b = saldoNo(e),
         dias = e.at ? diasDesde(e.at) : 0;
       let cls = 'ok',
         v = '—';
@@ -3713,10 +3963,15 @@
         <div class="row"><span class="l">${esc(e.nome)}</span><span class="d"></span><span class="v ${cls}">${v}</span>${comX ? `<button class="ico x" data-esquece="${e.id}" title="esquecer" aria-label="esquecer o evento ${esc(e.nome)}">✕</button>` : ''}</div>
         <div class="sub"><span>${sub}</span>${data}</div></div>`;
     };
-    // quite e parado há tempo desce pro fim, recolhido como os itens apagados; o evento aberto fica sempre à vista
-    const antigo = (e) => e.id !== groupId && saldo(e) === 0 && e.at && diasDesde(e.at) >= QUITADO_DIAS;
+    // lista cheia: quite e parado há um dia desce pro fim, recolhido como os itens apagados; o evento aberto fica sempre à vista
+    const antigo = (e) =>
+      evs.length >= QUITADO_LISTA &&
+      e.id !== groupId &&
+      saldoNo(e) === 0 &&
+      e.at &&
+      Date.now() - e.at >= QUITADO_HORAS * 3600000;
     const antigos = evs.filter(antigo);
-    return `<div class="evs">${topo}${evs
+    return `<div class="evs">${evs
       .filter((e) => !antigo(e))
       .map(cartao)
       .join('')}${
@@ -3733,7 +3988,8 @@
     ) {
       esconde(e.id);
       atualizaBolinha();
-      if (e.id === groupId) return leave();
+      const desliga = desligaAviso(e.id);
+      if (e.id === groupId) return desliga.then(leave);
     }
     volta();
   }
@@ -3871,17 +4127,17 @@
     liberando = true;
     try {
       const d = await tokDaDigital(sala, eu, false);
-      if (!d) return toast('A digital não respondeu');
+      if (!d) return toast('A digital não deu sinal. Tenta de novo?');
       const r = await gravaPix(sala, eu, chave, d.tok).catch(() => null);
-      if (r && (r.status === 401 || r.status === 403)) return toast('Essa digital não cadastrou essa chave');
-      if (!r || !r.ok) return toast('A chave não respondeu, tenta de novo');
+      if (r && (r.status === 401 || r.status === 403)) return toast('Não foi essa digital que cadastrou a chave');
+      if (!r || !r.ok) return toast('Não deu pra conferir a chave. Tenta de novo?');
       // só agora a passkey é a do pix: a escolhida no seletor podia ser outra
       setDevice('pixDigital', d.id);
       mexe(roomKey(sala), (o) => {
         (o.pixTokens ||= {})[eu] = d.tok;
       });
       if (groupId === sala && me === eu) showWho();
-      toast('Chave liberada pela digital');
+      toast('Liberado: a chave é tua de novo.');
     } finally {
       liberando = false;
     }
@@ -4005,12 +4261,12 @@
         }),
       );
       const r = await postaApi('/digital/entra', corpo);
-      if (r.status === 404) return toast('Essa digital não tem evento guardado');
+      if (r.status === 404) return toast('Nada guardado nessa digital ainda.');
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const n = await restauraEventos((await r.json()).eventos);
       setDevice('passkeyId', corpo.id);
       showGate();
-      toast(n ? `${n === 1 ? 'Voltou 1 evento' : `Voltaram ${n} eventos`} 🫰` : 'Essa digital não tem evento guardado');
+      toast(n ? `${n === 1 ? 'Voltou 1 evento' : `Voltaram ${n} eventos`} 🫰` : 'Nada guardado nessa digital ainda.');
     } catch (e) {
       toast(desistiu(e) ? 'Ficou pra depois' : 'Não deu pra entrar agora');
     } finally {
@@ -4071,6 +4327,8 @@
     corpo.classList.toggle('fechando', anima && !itemsOpen);
     // o leque é só do toque que abre (o style.css): tira no fim, senão o próximo render abria de novo
     corpo.classList.toggle('leque', itemsOpen && anima);
+    // o marca-texto passa no que é novo depois que o leque assenta, e só no toque que abre
+    corpo.classList.toggle('marcando', itemsOpen && anima);
     if (!anima) return;
     const caixa = corpo.getBoundingClientRect(),
       ate = itemsOpen ? caixa.height : 0;
@@ -4104,6 +4362,7 @@
       l.style.setProperty('--topo', `${y - y0}px`);
     }
     setTimeout(() => corpo.classList.remove('leque'), 700);
+    setTimeout(() => corpo.classList.remove('marcando'), 1200);
   };
   /** @type {HTMLElement | null} */
   let sheetDeQuem = null;
@@ -4145,7 +4404,7 @@
     $('#amount').value = reais(centavos(e));
     $('#desc').value = e.desc;
     $('#payer').value = e.payer;
-    for (const c of inputs('#splitChips input')) {
+    for (const c of inputs('#splitChips input[type=checkbox]')) {
       c.checked = e.among.includes(c.value);
       c.closest('.chip').classList.toggle('on', c.checked);
     }
@@ -4178,9 +4437,15 @@
   };
   // a nota subindo passa por baixo do ✎ e do zap: cada um fica meio transparente quando
   // o texto chega nele, não os dois de uma vez. O de baixo é alcançado primeiro. A régua é
-  // o tracejado do cabeçalho, onde a nota começa a correr por baixo deles
+  // o começo do conteúdo logo abaixo do cabeçalho (a régua dele é invisível e não tem altura)
   const vaza = () => {
-    const corte = /** @type {HTMLElement} */ ($('#app > .hr')).getBoundingClientRect().top;
+    let el = /** @type {HTMLElement} */ ($('#app > .hr'));
+    for (let x = el.nextElementSibling; x; x = x.nextElementSibling)
+      if (/** @type {HTMLElement} */ (x).offsetHeight) {
+        el = /** @type {HTMLElement} */ (x);
+        break;
+      }
+    const corte = el.getBoundingClientRect().top;
     for (const b of [$('#fab'), $('#waBtn')]) {
       const r = b.getBoundingClientRect();
       b.classList.toggle('vaza', r.height > 0 && corte < r.bottom);
@@ -4237,7 +4502,7 @@
     const among = inputs('#splitChips input:checked').map((i) => i.value);
     const total = lerCentavos($('#amount').value);
     if (!state.people.length) return toast('Põe a galera primeiro');
-    if (!among.length) return toast('Marque quem divide esse gasto');
+    if (!among.length) return toast('Quem divide esse?');
     if (among.length > RACHA_MAX) return toast(`Dá pra dividir entre até ${RACHA_MAX} pessoas`);
     if (!(total > 0)) return toast('Põe quanto foi');
     const exp = {
@@ -4262,11 +4527,22 @@
     }
     const velho = editando && state.expenses.find((x) => x.id === editando);
     if (splitMode !== 'custom' && total % among.length) {
-      // editou só a descrição (ou o pagante): o centavo fica com quem já estava
-      const igual = velho && ehIgual(velho) && centavos(velho) === total && velho.among.join() === among.join();
+      // editou só a descrição: o centavo fica com quem já estava
+      const igual =
+        velho &&
+        ehIgual(velho) &&
+        centavos(velho) === total &&
+        velho.among.join() === among.join() &&
+        velho.payer === exp.payer;
       if (igual) {
         if (velho.shares) exp.shares = { ...velho.shares };
-      } else exp.shares = sharesGirando(total, among, velho ? state.expenses.indexOf(velho) : state.expenses.length);
+      } else
+        exp.shares = sharesGirando(
+          total,
+          among,
+          velho ? state.expenses.indexOf(velho) : state.expenses.length,
+          exp.payer,
+        );
     }
     // edição não pergunta. Antes de perguntar, o banco: o outro aparelho pode ter acabado de anotar
     if (!editando) {
@@ -4295,6 +4571,9 @@
     }
     if (velho) {
       exp.at = velho.at;
+      // quem editou fica no rastro da edição; o item segue de quem anotou
+      exp.by = velho.by;
+      exp.byId = velho.byId;
       apagaItem(velho, exp.id);
     } else aAvisar.add(exp.id); // gasto novo: quem divide fica sabendo no celular (editar não avisa)
     state.expenses.push(exp);
@@ -4358,7 +4637,7 @@
       el.id === 'quitaPix' || paguei
         ? () => $('#quitaPix')?.insertAdjacentHTML('afterend', pixNaMao(texto))
         : undefined;
-    copia(texto, 'Pix copia e cola copiado. Cola no app do banco.', 'Pix copia e cola', noQuitar);
+    copia(texto, 'Pix copiado. Cola no app do banco.', 'Pix copia e cola', noQuitar);
   }
   const pixNaMao = (texto) => {
     $('#quitaPixCode')?.remove();
@@ -4392,11 +4671,29 @@
     commit();
     toast('Desfeito');
   }
-  /** o ✔ paguei de quem deve, e o ✔ recebi e o perdoar de quem recebe: todos viram um
+  /** o perdoar só aparece pra dívida pequena que já passou um dia sem ser paga: no mesmo dia ainda é cedo
+   *  @param {string} from @param {number} cents */
+  const perdoavel = (from, cents) => cents < PERDOA_ATE && idadeDaDivida(from).dias >= 1;
+  /** o cartão do recebi: "recebi" dá baixa, e o perdoar (quando dá) fica ali dentro, um passo atrás da linha
+   *  @param {string} from @param {string} valor @param {number} cents @returns {Promise<'recebi'|'perdoa'|null>} */
+  async function perguntaRecebi(from, valor, cents) {
+    const perdoa = perdoavel(from, cents)
+      ? `<button id="perdoaBtn" class="ico" title="perdoar a dívida">🙏🏽 perdoar</button>`
+      : '';
+    let perdoou = false;
+    const p = ask('Recebeu?', `${nomeHtml(from)} te pagou ${valor}${perdoa}`, 'recebi');
+    const bt = $('#perdoaBtn');
+    if (bt)
+      bt.onclick = () => {
+        perdoou = true;
+        $('#okBtn').click();
+      };
+    return (await p) ? (perdoou ? 'perdoa' : 'recebi') : null;
+  }
+  /** o ✔ paguei de quem deve, e o 💰 recebi de quem recebe (que também perdoa): todos viram um
    *  gasto do tipo 'payment' de quem deve pra quem recebe; o perdão leva `forgiven` */
   async function quita(el) {
-    const modo = el.dataset.perdoa ? 'perdoa' : 'paguei';
-    const [from, to, cs] = (el.dataset.perdoa || el.dataset.settle).split('|');
+    const [from, to, cs] = (el.dataset.recebi || el.dataset.settle).split('|');
     let cents = +cs;
     // o confete sai do botão: mede antes do cartão abrir por cima
     const r = el.getBoundingClientRect();
@@ -4443,10 +4740,9 @@
       });
       return p;
     };
-    const certeza = await (modo === 'perdoa'
-      ? ask('Perdoar?', `${nomeHtml(from)} não te deve mais ${valor}`, 'perdoar')
-      : pergunta());
-    if (!certeza) return;
+    /** @type {'paguei'|'recebi'|'perdoa'|null} */
+    const modo = el.dataset.recebi ? await perguntaRecebi(from, valor, cents) : (await pergunta()) ? 'paguei' : null;
+    if (!modo) return;
     // a nota pode estar velha: o outro lado pode já ter marcado do aparelho dele. Baixa o banco
     // e grava só o que ainda falta, senão o pagamento entra duas vezes e a dívida vira ao contrário
     await sync();
@@ -4470,6 +4766,13 @@
       byId: me || undefined,
       forgiven: modo === 'perdoa' || undefined,
     });
+    if (modo === 'recebi') {
+      // quem recebe não tem quem avisar no zap: quem devia fica sabendo pelo aviso
+      commit();
+      festa(r.left + r.width / 2, r.top + r.height / 2);
+      toast('Recebido! 🎉');
+      return;
+    }
     if (modo === 'perdoa') {
       // o perdão a gente conta: o cartão oferece o zap, com uma das frases do perdão
       seguraRisco = true;
@@ -4488,7 +4791,8 @@
   async function excluiGasto(el) {
     const e = achaGasto(el.dataset.delExpense);
     if (!e) return;
-    if (!(await ask('Excluir item?', `${esc(e.desc)} · ${comSifrao(centavos(e))}`, 'excluir'))) return;
+    const titulo = e.desc ? `Apagar ${esc(e.desc)}?` : 'Apagar esse item?';
+    if (!(await ask(titulo, comSifrao(centavos(e)), 'apagar'))) return;
     apagaItem(e);
     commit();
   }
@@ -4528,6 +4832,7 @@
     ['#fotoVer', verFoto],
     ['#fotoGrandeVoltar', closeOverlay],
     ['#splitSeg button', escolheAba],
+    ['[data-mais-pessoa]', abreNovaPessoa],
     ['[data-resto]', poeResto],
     ['#restoIgual', divideResto],
     // no caderno em branco a pessoa toca na caixa que fala do ✎, não no ✎: ela abre o anotar também
@@ -4535,7 +4840,7 @@
     ['#settle [data-chama]', () => $('#waBtn').click()],
     ['[data-pix]', copiaPix],
     ['[data-undo]', tocaCarimbo],
-    ['[data-settle], [data-perdoa]', quita],
+    ['[data-settle], [data-recebi]', quita],
     ['[data-aviso]', () => tocaAviso()],
     ['#proxRole', proximoRole],
     ['[data-cobra]', cobra],
@@ -4565,7 +4870,7 @@
   // os chips de quem divide e o ✔ das linhas das partes marcam a mesma lista
   document.addEventListener('change', (ev) => {
     const tgt = /** @type {HTMLInputElement} */ (ev.target);
-    if (tgt.matches('#splitChips input')) {
+    if (tgt.matches('#splitChips input[type=checkbox]')) {
       tgt.closest('.chip').classList.toggle('on', tgt.checked);
       updateHint();
     } else if (tgt.matches('#sharesBox [data-quem]')) {
@@ -4644,9 +4949,9 @@
         (n, v, eu, ev) => `💅 ${n}, não tô cobrando, só lembrando: faltam ${v} pra ${eu} no *${ev}*`,
         (n, v, eu, ev) => `🍻 ${n}, o *${ev}* foi bom demais, né? só faltam ${v} pra ${eu}`,
         (n, v, eu, ev) => `🧾 ${n}, o caderninho do *${ev}* diz que faltam ${v} pra ${eu}`,
-        (n, v, eu, ev) => `✨ ${n}, passando pra lembrar com todo carinho: faltam ${v} pra ${eu} no *${ev}*`,
-        (n, v, eu, ev) => `🫶 ${n}, amizade não tem preço, mas o *${ev}* tem: faltam ${v} pra ${eu}`,
-        (n, v, eu, ev) => `📌 ${n}, lembrete amigo: faltam ${v} pra ${eu} no *${ev}*`,
+        (n, v, eu, ev) => `🙂 ${n}, sem pressão (mas com um pouquinho): faltam ${v} pra ${eu} no *${ev}*`,
+        (n, v, eu, ev) => `🧮 ${n}, refiz a conta do *${ev}* e deu igual: faltam ${v} pra ${eu}`,
+        (n, v, eu, ev) => `📌 ${n}, só pra não cair no esquecimento: faltam ${v} pra ${eu} no *${ev}*`,
       ],
     },
     {
@@ -4661,7 +4966,7 @@
       ate: Infinity,
       frases: [
         (n, v, eu, ev) => `🥲 ${n}, tô lisa, socorro: faltam ${v} pra ${eu} no *${ev}*`,
-        (n, v, eu, ev) => `😭 ${n}, minha conta tá chorando: faltam ${v} pra ${eu} no *${ev}*`,
+        (n, v, eu, ev) => `😭 ${n}, meu extrato tá feio de ver: faltam ${v} pra ${eu} no *${ev}*`,
         (n, v, eu, ev) => `🕯️ ${n}, acendi uma vela pros ${v} do *${ev}* voltarem pra ${eu}`,
         (n, v, eu, ev) => `🥀 ${n}, tô vendendo o almoço pra pagar a janta: faltam ${v} pra ${eu} no *${ev}*`,
       ],
@@ -4672,10 +4977,9 @@
     {
       ate: 7,
       frases: [
-        (n, v, eu, ev) => `🎅 ${n}, ho ho ho! o Papai Noel passou pra lembrar: faltam ${v} pra ${eu} no *${ev}*`,
+        (n, v, eu, ev) => `🎅 ${n}, o Noel pediu pra eu não falar nada, mas faltam ${v} pra ${eu} no *${ev}*`,
         (n, v, eu, ev) => `🎄 ${n}, então é Natal, e o que você fez? ainda faltam ${v} pra ${eu} no *${ev}*`,
         (n, v, eu, ev) => `🎁 ${n}, nem precisa de amigo secreto: o presente que ${eu} quer é o pix de ${v} do *${ev}*`,
-        (n, v, eu, ev) => `🦌 ${n}, ho ho, as renas não tão cobrando, só lembrando: faltam ${v} pra ${eu} no *${ev}*`,
       ],
     },
     {
@@ -4690,8 +4994,6 @@
     {
       ate: Infinity,
       frases: [
-        (n, v, eu, ev) => `🥲 ${n}, ho... ho... hoje é só choro: faltam ${v} pra ${eu} no *${ev}*`,
-        (n, v, eu, ev) => `😭 ${n}, meu ho ho ho virou buá buá buá: faltam ${v} pra ${eu} no *${ev}*`,
         (n, v, eu, ev) => `💌 ${n}, escrevi cartinha pro Noel pedindo os ${v} do *${ev}* de volta pra ${eu}`,
         (n, v, eu, ev) => `🎄 ${n}, o pisca-pisca apagou e a esperança também: faltam ${v} pra ${eu} no *${ev}*`,
       ],
@@ -4807,16 +5109,38 @@
         : dias >= PARADO_DIAS
           ? `👀 lembra do *${ev}*? faz ${dias} dias e ainda tem ${pendurado} pendurado…`
           : `🧾 acerto do *${ev}*`;
+    // um bloco por quem recebe, com o pix uma vez só no título: muita gente devendo pra uma pessoa virava uma
+    // parede de texto com o mesmo pix em cada linha
+    const quemRecebe = [...new Set(st.map((t) => t.to))];
     return [
       abre,
       '',
-      ...st.map(
-        (t) =>
-          `💸 ${nameOf(t.from)} paga ${comSifrao(t.cents)} pra ${nameOf(t.to)}${pixKeys[t.to] ? ` (pix: ${pixKeys[t.to]})` : ''}`,
-      ),
-      '',
+      ...quemRecebe.flatMap((to) => [
+        `👉 pra *${nameOf(to)}*${pixKeys[to] ? ` · pix ${pixKeys[to]}` : ''}`,
+        ...gruposDoValor(st.filter((t) => t.to === to)),
+        '',
+      ]),
       `tudo aqui 👉 ${shareUrl(quem)}`,
     ].join('\n');
+  }
+  /** "Ana, Bia e Caio" @param {string[]} nomes */
+  const juntaNomes = (nomes) => (nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0]);
+  /** quem deve o mesmo valor pra mesma pessoa vira uma linha só ("Ana e Bia: R$ 45,00 cada"). O rateio deixa um
+   *  centavo a mais em alguém, e duas pessoas pagando diferente o que se dividiu igual fica esquisito: quem fica a
+   *  um centavo entra no grupo, e a linha leva o valor de cima
+   *  @param {Transfer[]} dividas de uma pessoa só @returns {string[]} */
+  function gruposDoValor(dividas) {
+    /** @type {Transfer[][]} */
+    const grupos = [];
+    for (const t of dividas) {
+      const g = grupos.find((g) => g.every((x) => Math.abs(x.cents - t.cents) <= 1));
+      if (g) g.push(t);
+      else grupos.push([t]);
+    }
+    return grupos.map((g) => {
+      const cada = g.length > 1 ? ' cada' : '';
+      return `• ${juntaNomes(g.map((t) => nameOf(t.from)))}: ${comSifrao(Math.max(...g.map((t) => t.cents)))}${cada}`;
+    });
   }
   // #endregion
   // #region imagem da comanda
@@ -4879,6 +5203,19 @@
         y += ENTRELINHA;
       };
       const traco = () => escreve('-'.repeat(COLUNAS), TINTA_CLARA);
+      /** o título no meio da linha de corte, como os da tela: "------ FALTA PAGAR ------" */
+      const corte = (t) => {
+        const lado = Math.max(3, Math.floor((COLUNAS - t.length - 2) / 2)),
+          tr = '-'.repeat(lado),
+          x = ESQ + ((COLUNAS - 2 * lado - t.length - 2) / 2) * larguraLetra;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = TINTA_CLARA;
+        ctx.fillText(tr, x, y);
+        ctx.fillText(tr, x + (lado + t.length + 2) * larguraLetra, y);
+        ctx.fillStyle = TINTA;
+        ctx.fillText(t, x + (lado + 1) * larguraLetra, y);
+        y += ENTRELINHA;
+      };
       const pula = () => {
         y += ENTRELINHA * 0.6;
       };
@@ -4924,14 +5261,18 @@
       // cabeçalho
       const data = agora.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
       const hora = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + 'H';
-      centraliza(`*** TÔ LISA ***`);
+      // o nome do app grande no topo, como o letreiro da nota; o resto segue na letra da máquina
+      ctx.font = `64px 'VT323'`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = TINTA;
+      ctx.fillText('TÔ LISA', LARGURA / 2, y + 18);
+      y += 70;
+      ctx.font = `${FONTE}px 'VT323'`;
       centraliza(cabe(`${maiusc(evento())} · ${data} ${hora}`, COLUNAS));
       pula();
-      traco();
 
       // saldo: quem ainda paga quem, e depois quem já está quite
-      pula();
-      centraliza('*** FALTA PAGAR ***');
+      corte('FALTA PAGAR');
       pula();
       if (!acerto.length) centraliza('TUDO QUITADO');
       for (const t of acerto) {
@@ -4948,11 +5289,10 @@
         marcaTexto(0, n.length, markForte(p.id));
         escreve(comPontinhos(n, 'QUITE'), VERDE);
       }
-      traco();
 
       // itens: descrição ...... valor, com quem pagou e como dividiu embaixo
       pula();
-      centraliza('*** ITENS ***');
+      corte('ITENS');
       pula();
       if (!items.length) escreve('NADA ANOTADO');
       for (const e of items.slice(0, TETO_ITENS)) {
@@ -5002,43 +5342,30 @@
       }
       pula();
       escreve(comPontinhos('TOTAL', 'R$ ' + reais(totalCents)), TINTA_CLARA);
-      traco();
       pula();
-      centraliza('* * *');
 
-      // o QR do link do grupo, como o da nota fiscal: a imagem encaminhada sem o texto ainda leva pro evento
+      // no fim, o QR do link do grupo na esquerda, como o da nota fiscal (a imagem encaminhada sem o texto
+      // ainda leva pro evento), e do lado o nome do evento, o convite pra apontar a câmera e o site
       const qr = qrMatriz(linkDoQr());
+      const MODULO = 4,
+        lado = qr ? qr.length * MODULO : 0,
+        topo = Math.round(y); // pixel inteiro: módulo em meio pixel deixa fresta clara entre um e outro
       if (qr) {
-        const MODULO = 4,
-          lado = qr.length * MODULO,
-          qx = LARGURA / 2 - lado / 2,
-          qy = Math.round(y); // pixel inteiro: módulo em meio pixel deixa fresta clara entre um e outro
         ctx.fillStyle = TINTA;
         qr.forEach((l, i) =>
-          l.forEach((preto, j) => preto && ctx.fillRect(qx + j * MODULO, qy + i * MODULO, MODULO, MODULO)),
+          l.forEach((preto, j) => preto && ctx.fillRect(ESQ + j * MODULO, topo + i * MODULO, MODULO, MODULO)),
         );
-        y += lado + ENTRELINHA;
       }
-      // o código de barras do rodapé, o mesmo da página
-      {
-        const barras = code128Widths('420420420420');
-        const unidades = [...barras].reduce((a, n) => a + +n, 0);
-        const LARG_BARRAS = 240,
-          ALT_BARRAS = 40,
-          porUnidade = LARG_BARRAS / unidades;
-        let bx = LARGURA / 2 - LARG_BARRAS / 2;
-        ctx.fillStyle = TINTA;
-        for (let i = 0; i < barras.length; i++) {
-          const w = +barras[i] * porUnidade;
-          if (i % 2 === 0) ctx.fillRect(bx, y - 8, w, ALT_BARRAS); // posição par é barra, ímpar é vão
-          bx += w;
-        }
-        y += ALT_BARRAS + 4;
-      }
+      const tx = qr ? ESQ + lado + 28 : ESQ,
+        altura = Math.max(lado, 3 * ENTRELINHA),
+        meio = topo + altura / 2;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = TINTA;
+      ctx.fillText(cabe(evento(), Math.floor((LARGURA - ESQ - tx) / larguraLetra)), tx, meio - 22);
       ctx.fillStyle = TINTA_CLARA;
-      ctx.textAlign = 'center';
-      ctx.fillText('tolisa.com.br', LARGURA / 2, y + 16);
-      y += ENTRELINHA + 6;
+      if (qr) ctx.fillText('aponta a câmera pra entrar', tx, meio + 10);
+      ctx.fillText('tolisa.com.br', tx, qr ? meio + 42 : meio + 10);
+      y = topo + altura + ENTRELINHA; // a folga até o picote
       return y;
     };
 
@@ -5086,7 +5413,7 @@
     // Copiar o link fica de reserva, pra folha que não abre
     if (!state.expenses.length) {
       const link = shareUrl(quem);
-      const convite = `🍻 bora rachar o *${evento() || 'rolê'}*? anota aí o que gastar que a conta se faz sozinha 👉 ${link}`;
+      const convite = `🍻 bora rachar o *${evento() || 'rolê'}*? cada um anota o que pagou e a conta sai sozinha 👉 ${link}`;
       if (!navigator.share) return abreZap(convite);
       try {
         await navigator.share({ text: convite });
@@ -5097,7 +5424,7 @@
     }
     const waText = () => abreZap(summaryText(quem));
     btn.disabled = true;
-    toast('Gerando a imagem…');
+    toast('Fazendo a nota…');
     try {
       const blob = await renderReceipt();
       const file = new File([blob], `evento-${evento() || 'grupo'}.png`, { type: 'image/png' });
@@ -5114,7 +5441,7 @@
       a.download = file.name;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      toast('Imagem baixada. Abrindo o zap…');
+      toast('Nota salva. Abrindo o zap…');
       waText();
     } catch (e) {
       toast('A imagem não saiu. Vai só o texto.');
@@ -5719,6 +6046,7 @@
   // ---------- início ----------
   // colar outro link de evento na mesma aba: mudar a query já recarrega a página sozinho
   atualizaBolinha();
+  desligaEsquecidos();
   (async () => {
     // ?senha= é o nome antigo do parâmetro: link velho no zap continua abrindo
     const q = new URLSearchParams(location.search);

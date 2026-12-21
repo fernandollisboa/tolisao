@@ -17,6 +17,7 @@ Endereço: `https://tolisa-api.fernando-costa-fd0.workers.dev` (é o `const API`
 | `POST /avisa` | o app, logo depois de anotar | relê o lançamento no Firebase e manda push pra quem deve ser avisado |
 | `POST /digital/desafio`, `/digital/guarda`, `/digital/entra` | o app (protótipo, atrás do `?digital`) | guarda a lista de eventos do aparelho atrás de uma passkey e devolve noutro celular |
 | `POST /admin` | `tolisa.com.br/admin` | resumo das visitas, token de leitura do Firebase e códigos recuperáveis, só com a chave do dono |
+| `POST /admin` com `teste` | o botão "enviar notificação" do admin | manda um push de verdade pro aparelho do dono e diz o que o cron faria hoje em cada evento dele (não grava nada) |
 | `GET /visitas` | links antigos | redireciona pro `tolisa.com.br/admin/` |
 | **cron** todo dia 19h de Brasília (`0 22 * * *` UTC) | a Cloudflare | a "diva cobra sozinha": lembra quem tem a receber em evento parado e avisa quem recebe no mêsversário da dívida |
 
@@ -66,8 +67,8 @@ pro `admin.js` baixar o `rooms.json` direto no navegador (no Worker estouraria a
 
 | chave | valor | some em |
 |---|---|---|
-| `sub:<sala>:<pessoa>:<hash do endpoint>` | a inscrição de push (JSON) | quando o serviço de push diz que morreu |
-| `tok:<sala>:<pessoa>` | sha-256 do `tok` de quem inscreveu primeiro | nunca |
+| `sub:<sala>:<pessoa>:<hash do endpoint>` | a inscrição de push (JSON) | quando o serviço de push diz que morreu, ou quando o cron acha o evento apagado do banco (a de menos de um dia fica) |
+| `tok:<sala>:<pessoa>` | sha-256 do `tok` de quem inscreveu primeiro | quando o cron acha o evento apagado e tira a última inscrição da pessoa |
 | `avisado:<sala>:<id>` | esse lançamento já avisou | 1 dia |
 | `lembrou:<sala>:<pessoa>` | o lembrete do evento parado já foi | 7 dias |
 | `niver:<sala>:<pessoa>:<devedor>:<dia>` | o mêsversário dessa dívida já foi avisado | 8 dias |

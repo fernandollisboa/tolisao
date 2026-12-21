@@ -8,6 +8,7 @@
 //                                                ou, no gasto novo, quem divide e quem pagou
 //   POST /digital/…                             → entrar com a digital (passkey, #168): ver digital.js
 //   POST /admin {chave}                        → o painel do dono (tolisa.com.br/admin): visitas e busca, ver visitas.js
+//   POST /admin {chave, teste: {endpoint}}     → o botão de testar o aviso: um push pro aparelho do dono (testa())
 //   cron todo dia, 19h de Brasília             → a diva cobra sozinha: lembra quem tem a receber em evento parado,
 //                                                e no mêsversário da dívida (15 dias, depois todo mês) avisa quem recebe
 //
@@ -221,17 +222,39 @@ function saldos(sala) {
       c = Math.round(+e.amount * 100);
     if (fora.has(e.id) || !Number.isFinite(c) || !ids.length || !b.has(e.payer)) continue;
     b.set(e.payer, b.get(e.payer) + c);
-    // as partes valem se fecham o valor; senão divide igual, o centavo que sobra vai pros primeiros
-    const partes =
-      e.shares && typeof e.shares === 'object' ? among.map((id) => Math.max(0, Math.round(+e.shares[id] || 0))) : null;
-    const certas = partes && partes.reduce((a, x) => a + x, 0) === c;
-    const base = Math.floor(c / ids.length);
-    ids.forEach((id, i) =>
-      b.set(id, b.get(id) - (certas ? partes[among.indexOf(id)] : base + (i < c - base * ids.length ? 1 : 0))),
-    );
+    const p = partesDe(e, among, ids, c);
+    ids.forEach((id, i) => b.set(id, b.get(id) - p[i]));
   }
+  return semMigalha(b);
+}
+
+/** quanto cada um de `ids` paga num gasto, a mesma conta do shareOf() do app.js. As partes gravadas valem se fecham o
+ * valor (o gasto novo dividido igual grava as partes com o centavo em quem pagou); senão divide igual, e o centavo que
+ * sobra vai pros primeiros
+ * @param {any} e @param {string[]} among @param {string[]} ids @param {number} c @returns {number[]} */
+function partesDe(e, among, ids, c) {
+  const partes =
+    e.shares && typeof e.shares === 'object' ? among.map((id) => Math.max(0, Math.round(+e.shares[id] || 0))) : null;
+  const certas = partes && partes.reduce((a, x) => a + x, 0) === c;
+  const n = ids.length,
+    base = Math.floor(c / n);
+  if (certas) return ids.map((id) => partes[among.indexOf(id)]);
+  return ids.map((_, i) => base + (i < c - base * n ? 1 : 0));
+}
+
+/** até 2 centavos ninguém cobra: a mesma conta do semMigalha() do app.js @param {Map<string, number>} b */
+function semMigalha(b) {
+  for (const [k, v] of b) if (Math.abs(v) <= MIGALHA) b.set(k, 0);
+  let sobra = 0;
+  for (const v of b.values()) sobra += v;
+  const maior = [...b.keys()]
+    .filter((k) => Math.sign(b.get(k)) === Math.sign(sobra))
+    .sort((x, y) => Math.abs(b.get(y)) - Math.abs(b.get(x)))[0];
+  if (sobra && maior) b.set(maior, b.get(maior) - sobra);
   return b;
 }
+/** espelha o MIGALHA do app.js */
+const MIGALHA = 2;
 
 /** o saldo de `pessoa` em centavos (positivo = tem a receber) @param {any} sala @param {string} pessoa */
 export const saldo = (sala, pessoa) => saldos(sala).get(pessoa) || 0;
@@ -241,8 +264,9 @@ export const saldo = (sala, pessoa) => saldos(sala).get(pessoa) || 0;
 export function acerto(sala) {
   const d = [],
     cr = [];
-  for (const [id, v] of saldos(sala)) if (v < 0) d.push({ id, c: -v });
-  else if (v > 0) cr.push({ id, c: v });
+  for (const [id, v] of saldos(sala))
+    if (v < 0) d.push({ id, c: -v });
+    else if (v > 0) cr.push({ id, c: v });
   d.sort((x, y) => y.c - x.c);
   cr.sort((x, y) => y.c - x.c);
   const st = [];
@@ -299,6 +323,39 @@ export function mesversarios(sala, pessoa, agora) {
     });
 }
 
+/** o que o cron faria hoje com `pessoa` nesta sala, sem gravar nada: o mêsversário (as marcas que faltam), o lembrete
+ * do evento parado (a marca dele) ou nada, com o motivo. O cron grava as marcas; o teste do painel só conta
+ * @param {Env} env @param {string} id @param {any} sala @param {string} pessoa @param {number} agora
+ * @returns {Promise<{ tipo: 'mesversario' | 'lembrete', marcas: string[] } | { tipo: 'nada', motivo: string }>} */
+async function decide(env, id, sala, pessoa, agora) {
+  const marcas = [];
+  for (const n of mesversarios(sala, pessoa, agora)) {
+    const marca = `niver:${id}:${pessoa}:${n.devedor}:${n.dia}`;
+    if (!(await env.KV.get(marca))) marcas.push(marca);
+  }
+  if (marcas.length) return { tipo: 'mesversario', marcas };
+  const em = +sala.updatedAt || 0;
+  if (!em || agora - em < PARADO_MS) {
+    const dias = em ? Math.floor((agora - em) / DIA) : 0;
+    return { tipo: 'nada', motivo: `mexido há ${dias} dia${dias === 1 ? '' : 's'}: o lembrete espera 7 dias parado` };
+  }
+  if (saldo(sala, pessoa) <= 0) return { tipo: 'nada', motivo: 'nada a receber aqui' };
+  const marca = `lembrou:${id}:${pessoa}`;
+  if (await env.KV.get(marca)) return { tipo: 'nada', motivo: 'já lembrou nesta semana' };
+  return { tipo: 'lembrete', marcas: [marca] };
+}
+
+/** o evento sumiu do banco: apaga as inscrições dele e, de quem ficou sem nenhuma, o tok. A inscrição de menos de um
+ * dia fica: o evento novo pode ainda não ter chegado no banco. Gasta uma remoção do KV por chave, nenhum fetch
+ * @param {Env} env @param {string} id @param {Map<string, { name: string, metadata?: any }[]>} gente @param {number} agora */
+async function esquece(env, id, gente, agora) {
+  for (const [pessoa, subs] of gente) {
+    const velhas = subs.filter((k) => agora - (+k.metadata?.em || 0) > DIA);
+    for (const k of velhas) await env.KV.delete(k.name);
+    if (velhas.length === subs.length) await env.KV.delete(`tok:${id}:${pessoa}`);
+  }
+}
+
 /** a diva cobra sozinha: quem tem a receber ganha um push no mêsversário de cada dívida (15 dias, depois todo
  * mês), e, sem aniversário, num evento parado, no máximo um por semana.
  * o texto quem escreve é o sw.js, que relê o evento. Devolve quantos pushes chegaram
@@ -325,26 +382,19 @@ export async function lembra(env, agora = Date.now()) {
     resta--;
     try {
       const r = await fetch(`${env.FIREBASE_DB}/rooms/${id}.json`, { cache: 'no-store' });
-      const sala = r.ok ? await r.json() : null;
+      const sala = r.ok ? await r.json() : undefined;
+      // o banco respondeu que o evento não existe (a limpeza dos 2 anos, ou apagado na mão): a inscrição sai
+      if (sala === null) await esquece(env, id, gente, agora);
       if (!sala) continue;
-      const em = +sala.updatedAt || 0,
-        parado = !!em && agora - em >= PARADO_MS;
       for (const [pessoa, subs] of gente) {
         if (subs.length > resta) continue;
+        const d = await decide(env, id, sala, pessoa, agora);
+        if (d.tipo === 'nada') continue;
         // o mêsversário vale um push por dívida e aniversário; dois no mesmo dia vão num push só
-        const marcas = [];
-        for (const n of mesversarios(sala, pessoa, agora)) {
-          const marca = `niver:${id}:${pessoa}:${n.devedor}:${n.dia}`;
-          if (!(await env.KV.get(marca))) marcas.push(marca);
-        }
-        if (marcas.length)
-          for (const marca of marcas) await env.KV.put(marca, '1', { expirationTtl: (NIVER_PRAZO + 1) * 86400 });
-        else {
-          if (!parado || saldo(sala, pessoa) <= 0) continue;
-          const marca = `lembrou:${id}:${pessoa}`;
-          if (await env.KV.get(marca)) continue;
-          await env.KV.put(marca, '1', { expirationTtl: PARADO_MS / 1000 });
-        }
+        for (const marca of d.marcas)
+          await env.KV.put(marca, '1', {
+            expirationTtl: d.tipo === 'mesversario' ? (NIVER_PRAZO + 1) * 86400 : PARADO_MS / 1000,
+          });
         resta -= subs.length;
         for (const k of subs) if (await manda(k, env)) lembrados++;
       }
@@ -353,6 +403,60 @@ export async function lembra(env, agora = Date.now()) {
     }
   }
   return lembrados;
+}
+
+/** quantas inscrições de um aparelho o teste do painel olha: cada uma é uma leitura do banco */
+const TESTE_MAX = 10;
+
+/** o teste do painel do dono (POST /admin {chave, teste: {endpoint}}, a chave já conferida): manda um push de verdade pro
+ * aparelho do dono e diz, de cada evento em que ele está inscrito, o que o cron faria hoje. Não grava nada (só apaga a
+ * inscrição que o serviço de push disser que morreu). Gasta 1 listagem do KV, até TESTE_MAX leituras do banco e 1 push
+ * @param {any} t @param {Env} env @returns {Promise<[number, any]>} */
+export async function testa(t, env, agora = Date.now()) {
+  const endpoint = t && typeof t.endpoint === 'string' && t.endpoint.length <= 800 ? t.endpoint : '';
+  let https = false;
+  try {
+    https = new URL(endpoint).protocol === 'https:';
+  } catch {}
+  if (!https) return [400, { erro: 'pedido torto' }];
+  const todas = await lista(env.KV, 'sub:');
+  const minhas = todas.filter((k) => k.metadata?.endpoint === endpoint);
+  const eventos = [];
+  for (const k of minhas.slice(0, TESTE_MAX)) {
+    const [, id, pessoa] = k.name.split(':');
+    if (!SALA.test(id) || !ID.test(pessoa)) continue;
+    const ev = { evento: '?', pessoa, cron: 'não consegui ler o evento' };
+    try {
+      const r = await fetch(`${env.FIREBASE_DB}/rooms/${id}.json`, { cache: 'no-store' });
+      const sala = r.ok ? await r.json() : null;
+      if (sala) {
+        ev.evento = typeof sala.name === 'string' ? sala.name.slice(0, 60) : '?';
+        const p = valores(sala.people).find((x) => x.id === pessoa);
+        if (p && typeof p.name === 'string') ev.pessoa = p.name.slice(0, 30);
+        const d = await decide(env, id, sala, pessoa, agora);
+        ev.cron =
+          d.tipo === 'mesversario'
+            ? 'hoje ia o aviso do mêsversário da dívida'
+            : d.tipo === 'lembrete'
+              ? 'hoje ia o lembrete do evento parado'
+              : d.motivo;
+      } else ev.cron = 'o evento não existe mais no banco';
+    } catch {}
+    eventos.push(ev);
+  }
+  const push = await empurra(endpoint, env).catch(() => 0);
+  if (push === 404 || push === 410) for (const k of minhas) await env.KV.delete(k.name);
+  return [
+    200,
+    {
+      push,
+      eventos,
+      inscricoes: minhas.length,
+      // o cron lê no máximo isso de eventos por dia, sorteados: com mais inscritos, cada um fica dias sem ser lido
+      salas: new Set(todas.map((k) => k.name.split(':')[1])).size,
+      porDia: FETCH_POR_VEZ - 1,
+    },
+  ];
 }
 
 export default {
@@ -381,7 +485,13 @@ export default {
       '/digital/desafio': (b, env, o) => digital.desafio(b, env, (s, c) => json(s, c, o)),
       '/digital/guarda': (b, env, o) => digital.guarda(b, env, (s, c) => json(s, c, o)),
       '/digital/entra': (b, env, o) => digital.entra(b, env, (s, c) => json(s, c, o)),
-      '/admin': (b, env, o) => admin(b, env, (s, c) => json(s, c, o)),
+      '/admin': (b, env, o) =>
+        admin(
+          b,
+          env,
+          (s, c) => json(s, c, o),
+          (t) => testa(t, env),
+        ),
     }[pathname];
     if (!rota) return json(404, { erro: 'não tem' }, o);
     if (req.method !== 'POST') return json(405, { erro: 'só POST' }, o);

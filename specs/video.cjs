@@ -37,6 +37,22 @@ const QUITA = { name: 'bailedamada', people: DADOS.people.filter(x => ['fernando
     { id: 'i2', desc: 'Janta', amount: 80, payer: 'julia', among: ['julia','lia'], at: H - 2*86400000 },
     { id: 'pg1', kind: 'payment', desc: 'Pagamento', amount: 100, payer: 'mengla', among: ['fernando'], at: H - 3600000 }] };
 
+// a Ana Paula anotou três pagamentos e a Brenda um gasto depois da última visita do Fernando, ontem
+const NOVOS = (() => {
+  const gente = ['Ana Paula', 'Aglae', 'Leonis', 'Lucas', 'Yas', 'Brenda', 'Davi', 'Bru', 'Fernando', 'Viana'].map(n => ({ id: n.toLowerCase().replace(' ', ''), name: n }));
+  const pg = (i, quem, at) => ({ id: 'pg' + i, kind: 'payment', desc: 'Pagamento', amount: 25.29, payer: quem, among: ['anapaula'], at, byId: 'anapaula' });
+  return { name: 'bailedamada', people: gente, expenses: [
+    { id: 'i1', desc: 'Bolo e salgados', amount: 252.9, payer: 'anapaula', among: gente.map(x => x.id), at: H - 5*86400000, byId: 'anapaula' },
+    { id: 'i2', desc: 'Refri e gelo', amount: 33, payer: 'brenda', among: gente.map(x => x.id), at: H - 3600000, byId: 'brenda' },
+    pg(1, 'fernando', H - 4*86400000), pg(2, 'bru', H - 3*86400000), pg(3, 'viana', H - 2*86400000),
+    pg(4, 'yas', H - 7200000), pg(5, 'brenda', H - 7000000), pg(6, 'davi', H - 6000000)] };
+})();
+/** a última visita foi ontem (roda no navegador, antes do app) */
+const VIU_ONTEM = () => {
+  for (const k of Object.keys(localStorage))
+    if (k.startsWith('tolisa:')) localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), lastSeen: Date.now() - 86400000 }));
+};
+
 /** semeia o aparelho com três eventos andando e `n` quitados antigos (roda no navegador, antes do app) */
 const SEMEIA = (n) => {
   const dia = 86400000, agora = Date.now(), hex = (i) => i.toString(16).padStart(64, '0');
@@ -210,6 +226,13 @@ const CENAS = {
         await p.waitForTimeout(espera);
       } } },
   // o banco devolve o que o app gravou; a passagem pro quite pendura #app.virou, gancho das variações (--css)
+  novo: { nome: 'o que chegou desde a última visita: o marca-texto passa e o "novo" se escreve na margem, no Falta pagar e nos itens',
+    quem: 'Fernando', atrasoPix: 0, dados: NOVOS, semeia: VIU_ONTEM,
+    acao: async p => { await p.waitForTimeout(800);
+      await p.evaluate(() => document.querySelector('#settle').scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      await p.waitForTimeout(5000);
+      await p.evaluate(() => document.querySelector('#itemsSec').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      await p.waitForTimeout(1200); await p.click('#itemsHead'); await p.waitForTimeout(3000); } },
   quita: { nome: 'a Lia quita a última dívida e a nota se arruma em cascata até o tudo quite', quem: 'Lia', atrasoPix: 0, dados: QUITA,
     acao: async p => {
       let sala = null;

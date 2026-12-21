@@ -171,7 +171,6 @@ When('a rede fica lenta no meio de uma sincronização', async ({ mundo }) => {
   await mundo.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect.poll(() => mundo.banco.lidasPresas).toBeGreaterThan(0);
 });
-When('a rede volta', async ({ mundo }) => { mundo.banco.soltaLeitura(); });
 // o outro aparelho grava direto no banco, sem avisar esta aba (que está com a leitura presa)
 When('o/a {word} marca em outro aparelho que recebeu R$ {num} da/do {word}', async ({ mundo }, quem, valor, de) => {
   const sala = mundo.banco.arvore.rooms[mundo.sala];

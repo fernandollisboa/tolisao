@@ -43,7 +43,8 @@ Todo dia lê, por sala inscrita, o evento no Firebase:
   contado no dia de Brasília e do **último gasto em que o devedor entrou**; avisa quem recebe, uma vez por
   dívida e aniversário, com prazo de uma semana pra ainda avisar.
 - **evento parado**: sem mudança há 7 dias e com saldo a receber, um lembrete por semana por pessoa. No dia
-  de um mêsversário vai um push só (o do aniversário).
+  de um mêsversário vai um push só (o do aniversário), e ele conta como o lembrete da semana: o próximo vem 7 dias
+  depois, não no dia seguinte.
 
 O saldo (`saldo()`, `acerto()`) é a **mesma conta do `balances()`/`settlements()` do `app.js`** (e do `sw.js`).
 Mexeu na conta lá, mexa aqui.
@@ -70,7 +71,7 @@ pro `admin.js` baixar o `rooms.json` direto no navegador (no Worker estouraria a
 | `sub:<sala>:<pessoa>:<hash do endpoint>` | a inscrição de push (JSON) | quando o serviço de push diz que morreu, ou quando o cron acha o evento apagado do banco (a de menos de um dia fica) |
 | `tok:<sala>:<pessoa>` | sha-256 do `tok` de quem inscreveu primeiro | quando o cron acha o evento apagado e tira a última inscrição da pessoa |
 | `avisado:<sala>:<id>` | esse lançamento já avisou | 1 dia |
-| `lembrou:<sala>:<pessoa>` | o lembrete do evento parado já foi | 7 dias |
+| `lembrou:<sala>:<pessoa>` | o lembrete do evento parado já foi (ou o mêsversário, com o evento parado) | 7 dias |
 | `niver:<sala>:<pessoa>:<devedor>:<dia>` | o mêsversário dessa dívida já foi avisado | 8 dias |
 | `desafio:<desafio>` | desafio da digital ainda não usado | 5 min |
 | `digital:<id>` | `{ chave, contador, eventos, em }` | nunca |

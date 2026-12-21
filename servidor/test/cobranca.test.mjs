@@ -164,14 +164,32 @@ test('mesversarios: é de quem recebe, conta do último gasto da dívida e vale 
   assert.deepEqual(da('ana', '2026-04-01'), []);
 });
 
-test('a marca do mêsversário vale 8 dias, e num evento parado ele toma o lugar do lembrete', async (t) => {
+test('a marca do mêsversário vale 8 dias, e num evento parado ele vale pelo lembrete da semana (#469)', async (t) => {
   const w = await novo(t, parado(15));
   await w.inscreve('ana', 1);
   assert.equal(await w.cron(), 1);
   const marca = [...w.env.KV.m.keys()].find((k) => k.startsWith(`niver:${SALA}:ana:bia:`));
   assert.ok(marca, 'não achei a marca niver:… da Bia pra Ana');
   assert.equal(w.env.KV.m.get(marca).ttl, 8 * 86400);
-  assert.equal(w.env.KV.m.has(`lembrou:${SALA}:ana`), false);
+  assert.equal(w.env.KV.m.get(`lembrou:${SALA}:ana`)?.ttl, 7 * 86400);
+  // no dia seguinte o evento segue parado: o lembrete não vem colado no mêsversário
+  w.agora += 86400 * 1000;
+  w.agoraFixo = true;
+  assert.equal(await w.cron(), 0);
+});
+
+test('o mêsversário de evento mexido não marca o lembrete, e a marca que já está lá não se regrava', async (t) => {
+  const mexido = await novo(t, parado(15));
+  mexido.sala.updatedAt = mexido.agora - 86400 * 1000;
+  await mexido.inscreve('ana', 1);
+  assert.equal(await mexido.cron(), 1);
+  assert.equal(mexido.env.KV.m.has(`lembrou:${SALA}:ana`), false);
+
+  const lembrado = await novo(t, parado(15));
+  await lembrado.inscreve('ana', 1);
+  lembrado.env.KV.poe(`lembrou:${SALA}:ana`, '1');
+  assert.equal(await lembrado.cron(), 1);
+  assert.equal(lembrado.env.KV.gravacoes - lembrado.gravacoesAntes, 1, 'só a marca do mêsversário');
 });
 
 test('a inscrição torta no KV é pulada pelo cron', async (t) => {

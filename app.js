@@ -492,8 +492,9 @@
   };
   /** o ano que a virada traz: no 31 é o que vem, no 1º é o que chegou */
   const anoNovo = () => new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0);
-  /** a foto da diva das fichas: no natal ela vem de gorro */
-  const diva = () => (natal() ? 'diva-natal.png' : 'diva.png');
+  /** a foto da diva das fichas: no natal ela vem de gorro. É a WebP de 288 px (3x da maior ficha da chuva), feita do
+   * PNG de 512 pelo specs/gorro.cjs; o HTML não põe src na diva do recibo, senão no natal baixavam as duas (#438) */
+  const diva = () => (natal() ? 'diva-natal.webp' : 'diva.webp');
   /** liga o tema no html, na barra do navegador e no botão do pé da nota; vale já, antes do primeiro render */
   const aplicaTema = () => {
     const t = tema(),
@@ -502,7 +503,9 @@
     if (t) html.dataset.tema = t;
     else delete html.dataset.tema;
     html.toggleAttribute('data-escuro', temEscuro());
-    for (const f of /** @type {NodeListOf<HTMLImageElement>} */ (document.querySelectorAll('img[src^="diva"]')))
+    for (const f of /** @type {NodeListOf<HTMLImageElement>} */ (
+      document.querySelectorAll('img.stain, img[src^="diva"]')
+    ))
       f.src = diva();
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BARRA[t]);
     const rotulo = document.querySelector('#temaBtn span');

@@ -10,6 +10,9 @@ tema.js
 vai.js
 sw.js
 manifest.json
+diva.webp
+diva-natal.webp
+# os PNG de 512 da diva são o original (o gorro.cjs tira as WebP deles) e a reserva da aba aberta com o app.js de antes
 diva.png
 diva-natal.png
 ficha-192.png

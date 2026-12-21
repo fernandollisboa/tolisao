@@ -29,7 +29,8 @@ jobs:
       - run: npm run types
       - run: npm run regras
       # a API (servidor/) tem o package.json dela: o npm ci de lá traz o cucumber (que testa) e o wrangler (que sobe)
-      - run: npm ci
+      # --ignore-scripts igual ao servidor.yml: nenhum script de instalação de dependência roda
+      - run: npm ci --ignore-scripts
         working-directory: servidor
       - run: npm test
         working-directory: servidor

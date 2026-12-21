@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- o aviso de privacidade (LGPD, #398). Fica aqui embaixo do admin por enquanto, sem link no app; quando for pro ar
      de vez, ganha link no pé da nota e sai do noindex. O texto tem que bater com o que o app e o servidor/ guardam:
-     mudou o que vai pro banco, pro KV ou pro aparelho, mude aqui -->
+     mudou o que vai pro banco, pro KV ou pro aparelho, mude aqui. Os 2 anos do evento parado são o limpeza.yml -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -26,6 +26,7 @@ h2{text-align:center;font-size:20px;letter-spacing:1px;margin:0 0 8px;text-trans
 .c{text-align:center}.muted{color:var(--ink2)}
 .hr{border-top:2px dashed var(--ink2);margin:18px 0}
 p{margin:6px 0}
+p,li{text-align:justify;hyphens:auto;-webkit-hyphens:auto}
 ul{margin:6px 0;padding-left:22px}
 li{margin:4px 0}
 a{color:var(--amber);text-underline-offset:3px}
@@ -39,61 +40,90 @@ b{font-weight:normal;color:var(--amber)}
   <div class="hr"></div>
 
   <p>O tô lisa divide gasto entre amigos sem cadastro: ninguém dá e-mail, telefone nem senha. Mesmo assim, umas coisas
-    ficam guardadas pra conta funcionar. Aqui está o que, onde, quem vê e como pedir pra apagar.</p>
+    ficam guardadas pra conta funcionar. Aqui está o que, pra quê, onde, quem vê e como pedir pra apagar.</p>
+  <p>Quem cuida do site e desses dados é <b>Fernando Lisboa</b>, pessoa física, sem empresa. O contato é
+    <a href="mailto:tolisamesmo@gmail.com">tolisamesmo@gmail.com</a>.</p>
 
   <div class="hr"></div>
   <h2>*** o que fica guardado ***</h2>
   <ul>
     <li><b>No evento:</b> o nome do evento, os nomes (ou apelidos) de quem entrou, os gastos (o que foi, quanto,
       quem pagou, entre quem) e os pagamentos marcados, com quem anotou cada coisa.</li>
-    <li><b>A chave pix</b> que alguém cadastrou pra receber: CPF, celular, e-mail ou chave aleatória. Ela aparece pra
-      quem deve àquela pessoa, pra copiar e pagar.</li>
-    <li><b>O aviso no celular</b>, pra quem liga: o endereço que o navegador dá pra mandar a notificação. Não é o
-      número do telefone.</li>
-    <li><b>A foto da conta</b>, quando alguém tira pra dividir pelos itens (em teste).</li>
-    <li><b>O guardar com a digital</b>, pra quem usa (em teste): a lista dos eventos daquele aparelho, pra abrir em
-      outro.</li>
+    <li><b>A chave pix</b> que alguém cadastrou pra receber: CPF, celular, e-mail ou chave aleatória. O app mostra
+      pra quem deve, mas qualquer um com o link do evento consegue ver. Se não quer o CPF circulando, use a chave
+      aleatória.</li>
+    <li><b>O aviso no celular</b>, pra quem liga: o endereço que o navegador dá pra mandar notificação, junto com o
+      evento e quem você é nele. Não é o número do telefone.</li>
+    <li><b>A foto da conta</b>, quando alguém tira pra dividir pelos itens (em teste). Ela pode mostrar CPF na nota
+      ou nome no cartão: corte antes, se quiser.</li>
+    <li><b>O guardar com a digital</b>, pra quem usa (em teste): os links dos eventos daquele aparelho e quem você é
+      em cada um, pra abrir em outro.</li>
     <li><b>A contagem de visitas:</b> quantos aparelhos abriram o site por dia, só o número. E uma estatística de
-      acesso sem cookie (Cloudflare Web Analytics), que vê a página aberta, mas não quem abriu.</li>
-    <li><b>No seu aparelho</b> (não sai dele): quem você é em cada evento, os eventos que você abriu, o tema e as
-      preferências.</li>
+      acesso sem cookie (Cloudflare Web Analytics), que recebe o endereço aberto (com o link do evento, se for o
+      caso), o navegador e o IP, mas não sabe quem você é.</li>
+    <li><b>No seu aparelho:</b> quem você é em cada evento, os eventos que você abriu, o tema e as preferências.
+      Isso só sai dele se você ligar o aviso ou a digital.</li>
   </ul>
+
+  <div class="hr"></div>
+  <h2>*** pra quê ***</h2>
+  <ul>
+    <li>Fazer a conta e mostrar quem deve a quem, e a chave pix pra pagar.</li>
+    <li>Avisar no celular quem ligou o aviso: gasto novo, pagamento e um lembrete automático de cobrança (aos 15
+      dias da dívida, depois todo mês, e toda semana se o evento ficar parado com dinheiro a receber).</li>
+    <li>Contar visitas e, quando alguém pede, achar um evento perdido ou atender pedido de apagar.</li>
+  </ul>
+  <p class="muted">A conta e o aviso existem porque você pediu. O lembrete, a estatística e o nome que outra pessoa
+    digitou se apoiam no interesse legítimo de fazer a divisão funcionar. Não quer? É só pedir.</p>
 
   <div class="hr"></div>
   <h2>*** quem vê ***</h2>
   <ul>
-    <li><b>Quem tem o link do evento</b> vê tudo do evento, e pode anotar e mudar também. O link é a senha: passe
-      só pra quem está no rolê.</li>
-    <li><b>O dono do site</b> consegue ler o banco, pra consertar problema e responder pedido. Não vende, não
-      empresta e não usa pra propaganda.</li>
-    <li>Ninguém mais. Não tem anúncio, rastreador nem cookie de terceiro.</li>
+    <li><b>Quem tem o link do evento</b> vê tudo do evento, e pode anotar e mudar também. O link é a senha e não
+      tem como ser trocado: passe só pra quem está no rolê. Se vazou, peça pra apagar o evento.</li>
+    <li><b>O dono do site</b> consegue ler o banco e abrir qualquer evento, inclusive pelos links guardados com a
+      digital, pra consertar problema, achar evento perdido e responder pedido. Não vende, não empresta e não usa
+      pra propaganda.</li>
+    <li><b>Os serviços que guardam e entregam o site</b> (Google/Firebase, Cloudflare, GitHub e o serviço de
+      notificação do seu celular) recebem só o que precisam pra funcionar. Não tem anúncio nem cookie de
+      terceiro.</li>
   </ul>
 
   <div class="hr"></div>
   <h2>*** onde fica ***</h2>
   <ul>
-    <li>Os eventos, as chaves pix e as fotos de conta: no Firebase, do Google.</li>
-    <li>O aviso no celular, o guardar com a digital e as estatísticas: na Cloudflare.</li>
-    <li>O site é servido pelo GitHub Pages.</li>
+    <li>Os eventos, as chaves pix, as fotos de conta e a contagem de visitas: no Firebase, do Google, nos Estados
+      Unidos.</li>
+    <li>O aviso no celular, o guardar com a digital e a estatística de acesso: na Cloudflare, em servidores pelo
+      mundo.</li>
+    <li>O site é servido pelo GitHub Pages, nos Estados Unidos.</li>
   </ul>
-  <p class="muted">Esses serviços podem guardar os dados fora do Brasil.</p>
+  <p class="muted">Os dados saem do Brasil porque é onde esses serviços funcionam, pra entregar o que você pediu.</p>
 
   <div class="hr"></div>
   <h2>*** por quanto tempo ***</h2>
-  <p>Enquanto o evento existir: o site não apaga evento sozinho, porque dívida às vezes leva meses pra ser paga. O
-    aviso no celular sai quando o celular desliga a notificação, ou quando você esquece o evento no aparelho.</p>
+  <ul>
+    <li><b>O evento</b> que passa 2 anos sem nenhuma mudança é apagado, com a chave pix e a foto dele. Antes disso,
+      fica: dívida às vezes leva meses pra ser paga.</li>
+    <li><b>O aviso no celular</b> sai quando o celular desliga a notificação ou quando você esquece o evento no
+      aparelho.</li>
+    <li><b>O guardar com a digital</b> fica até você pedir pra apagar.</li>
+  </ul>
 
   <div class="hr"></div>
   <h2>*** apagar ***</h2>
   <ul>
     <li><b>A sua chave pix:</b> o aparelho que cadastrou troca ou apaga ali mesmo, no evento.</li>
-    <li><b>Um gasto ou pagamento:</b> qualquer um com o link apaga no evento.</li>
-    <li><b>O que você não consegue apagar sozinho</b> (uma chave pix que outra pessoa cadastrou com o seu CPF, a do
-      aparelho que se perdeu, um evento inteiro, o seu nome): peça por e-mail em
-      <a href="mailto:tolisamesmo@gmail.com">tolisamesmo@gmail.com</a>, dizendo o nome do evento e o seu nome nele. Não mande o CPF.</li>
+    <li><b>Um gasto ou pagamento:</b> qualquer um com o link apaga no evento, mas ele continua na lista de apagados
+      (os últimos 50), pra ninguém sumir com conta sem deixar rastro.</li>
+    <li><b>O resto</b> (tirar um gasto da lista de apagados, a foto da conta, uma chave pix que outra pessoa cadastrou com o seu CPF, a
+      do aparelho que se perdeu, o guardar com a digital, um evento inteiro, o seu nome): peça por e-mail em
+      <a href="mailto:tolisamesmo@gmail.com">tolisamesmo@gmail.com</a>, mandando o link do evento e o seu nome
+      nele. Não mande o CPF.</li>
   </ul>
-  <p>Pelo mesmo e-mail dá pra perguntar o que está guardado sobre você ou corrigir alguma coisa, como garante a LGPD
-    (Lei 13.709/2018). A resposta vem em até 15 dias.</p>
+  <p>Pelo mesmo e-mail dá pra saber se tem dado seu aqui, ver, corrigir, apagar, pedir uma cópia, saber com quem
+    ele é compartilhado e se opor a algum uso, como garante a LGPD (Lei 13.709/2018). A resposta vem em até 15
+    dias. Se não resolver, dá pra reclamar na ANPD (<a href="https://www.gov.br/anpd">gov.br/anpd</a>).</p>
 
   <div class="hr"></div>
   <p class="c"><a href="../../">voltar pro tô lisa</a></p>

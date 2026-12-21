@@ -69,7 +69,7 @@ A ficha tem a cor da sua situação
 
 ## deploy
 
-a `main` é protegida: branch → PR → check `test` verde → merge. PR que resolve issue leva `Closes #N` na descrição (em inglês, uma por linha): é assim que o GitHub fecha a issue no merge; resolveu só parte, `Refs #N`. quem publica é o `.github/workflows/pages.yml`, e só ele (a fonte do Pages é GitHub Actions; mexer nisso em Settings faz o site servir CSS velho por dias). depois do merge, o `tests.yml` roda de novo na `main` e, só se passar, o `pages.yml` publica: o site tá no ar quando ele termina verde.
+a `main` é protegida: branch → PR → check `test` verde → merge. PR que resolve issue leva `Closes #N` na descrição (em inglês, uma por linha): é assim que o GitHub fecha a issue no merge; resolveu só parte, `Refs #N`. quem publica é o `.github/workflows/pages.yml`, e só ele, e só o que está no `.github/publica.txt` (arquivo novo que o site pede entra lá) (a fonte do Pages é GitHub Actions; mexer nisso em Settings faz o site servir CSS velho por dias). depois do merge, o `tests.yml` roda de novo na `main` e, só se passar, o `pages.yml` publica: o site tá no ar quando ele termina verde.
 
 ## banco
 

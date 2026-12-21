@@ -17,12 +17,14 @@ salvou, recarregou, tá valendo. o `python3 -m http.server` também roda, mas fa
 npm ci && npx playwright install chromium   # uma vez (se já tiver um chromium, o teste acha)
 npm ci --prefix servidor                    # uma vez: os testes da API (servidor/)
 npm run formata                             # prettier no app.js
-npm run qualidade                           # sintaxe, formato, tipos, regras e testes (API e site): verde
+npm run qualidade                           # sintaxe, formato, tipos, regras, unidade e testes (API e site): verde
 ```
 
 os testes são cucumber em português: a especificação fica em `specs/features/*.feature` e os passos em `specs/passos/`. `npm test -- pix` roda só um arquivo. falhou? o erro sai embaixo do passo. pra ver o passo a passo no navegador, rode de novo com trace (`npm test -- pix --trace on`): o fim da saída diz como abrir. ele fica desligado no dia a dia porque deixava a rodada 1/4 mais lenta.
 
 `npm run regras` confere, sem navegador, o que nenhum cenário pega: a CSP só roda script do site e do Cloudflare Web Analytics e só fala com o firebase, a API do aviso (`servidor/`) e o Cloudflare, o banco não deixa listar salas nem ler o `tok` do pix, o pix aceita o que o app grava (tok velho e chave apagada inclusive) e recusa o resto, o `clean()` corta no tamanho que o banco valida e as imagens do link (`og/`) cabem no WhatsApp. falhou, ele diz o que trocar.
+
+`npm run unidade` (`node --test`, menos de 2 s) testa a lógica pura sem navegador: a conta (e as três cópias dela, no `app.js`, no `sw.js` e no `servidor/`, dando o mesmo acerto), o `clean()` contra as regras do banco, o `merge()` e o pix. as funções saem do `app.js` pelo nome (`specs/unidade/_recorte.mjs`), então ele continua um script só. conta, dinheiro, pix ou data nova ganha teste ali, não cenário.
 
 `npm run cobertura` roda os mesmos testes e diz quanto do `app.js` eles executam, com os trechos que nenhum cenário alcança. serve pra achar fluxo sem cenário, não é meta: animação e gesto se conferem no vídeo.
 

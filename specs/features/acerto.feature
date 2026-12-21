@@ -311,6 +311,18 @@ Funcionalidade: Acertar as contas
     Então aparece o aviso "Já tá quitado"
     E o banco tem 1 pagamento da Lia pro Fernando
 
+  Cenário: quem deve e quem recebe marcam quase juntos, e o pagamento entra uma vez só
+    Os dois na mesa, no 3G do bar: um toca em quitei, o outro em recebi. Contar duas vezes virava a dívida ao contrário.
+    Quando eu abro o evento como Lia
+    E o Fernando marca que recebeu R$ 117,84 da Lia bem na hora que o meu quitei sobe
+    E eu toco em quitei na primeira linha de Minha conta
+    Então aparece o aviso "Esse pagamento já tava marcado"
+    E falta pagar:
+      | quem      | paga pra | valor  |
+      | Mengla    | Fernando | 174,43 |
+      | Klinsmann | Fernando | 73,61  |
+      | Klinsmann | Júlia    | 34,72  |
+
   Cenário: quem recebe dá baixa no que recebeu por fora
     Quem pagou em dinheiro ou esqueceu de marcar não precisa abrir o evento: quem recebeu marca por ele.
     Quando eu abro o evento como Fernando

@@ -177,6 +177,17 @@ When('o/a {word} marca em outro aparelho que recebeu R$ {num} da/do {word}', asy
   sala.expenses = [...(sala.expenses || []), { id: 'rcfora', kind: 'payment', desc: 'Pagamento', amount: valor,
     payer: mundo.pessoa(de).id, among: [mundo.pessoa(quem).id], at: Date.now(), by: quem, byId: mundo.pessoa(quem).id }];
 });
+// o recebi do outro aparelho entra no banco entre a minha leitura e a minha gravação: a conferência de antes não vê ele
+When('o/a {word} marca que recebeu R$ {num} da/do {word} bem na hora que o meu quitei sobe', async ({ mundo }, quem, valor, de) => {
+  const deve = mundo.pessoa(de).id, recebe = mundo.pessoa(quem).id;
+  mundo.banco.noMeio = (sala, novo) => {
+    if (!(novo?.expenses || []).some(e => e.kind === 'payment' && e.payer === deve)) return false;
+    const atual = mundo.banco.arvore.rooms[sala];
+    atual.expenses = [...(atual.expenses || []), { id: 'rcjunto', kind: 'payment', desc: 'Pagamento', amount: valor,
+      payer: deve, among: [recebe], at: Date.now(), by: quem, byId: recebe }];
+    return true;
+  };
+});
 When('eu toco em quitei na primeira linha de Minha conta', async ({ mundo }) => { await mundo.p.click('#mineRows [data-settle]'); await mundo.p.click('#okBtn'); });
 When('o/a {word} paga R$ {num} pro/pra {word} em outro aparelho', async ({ mundo }, quem, valor, pra) => { await pagaNoBanco(mundo, [[quem, pra, valor]]); });
 When('a Mengla e o Klinsmann pagam o que devem pro Fernando em outro aparelho', async ({ mundo }) => {

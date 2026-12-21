@@ -9,8 +9,9 @@ import vm from 'node:vm';
 const raiz = path.join(import.meta.dirname, '..', '..');
 const le = (f) => fs.readFileSync(path.join(raiz, f), 'utf8');
 
-/** recorta do app.js as declarações pedidas e devolve um objeto com elas */
-export function doApp(nomes) {
+/** recorta do app.js as declarações pedidas e devolve um objeto com elas. O que elas usam da página (o estado, a tela)
+ *  vem no `antes`, um pedaço de JS que roda junto; `devolve` são os nomes dele que também saem no objeto */
+export function doApp(nomes, antes = '', devolve = []) {
   const linhas = le('app.js').split('\n'),
     fica = new Array(linhas.length).fill(false);
   for (const nome of nomes) {
@@ -22,8 +23,8 @@ export function doApp(nomes) {
     for (let i = ini; i < fim; i++) fica[i] = true;
   }
   const codigo = linhas.map((l, i) => (fica[i] ? l : ''));
-  codigo[0] = '(() => {';
-  codigo.push(`return { ${nomes.join(', ')} };`, '})()');
+  codigo[0] = `(() => {${antes.replace(/\n/g, ' ')}`; // numa linha só, pro número da linha continuar certo
+  codigo.push(`return { ${[...nomes, ...devolve].join(', ')} };`, '})()');
   // no contexto daqui, não num vm novo: objeto de outro contexto tem outro Object.prototype e o deepStrictEqual recusa
   return vm.runInThisContext(codigo.join('\n'), { filename: path.join(raiz, 'app.js') });
 }

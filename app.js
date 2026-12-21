@@ -4785,6 +4785,35 @@
       };
     return (await p) ? (perdoou ? 'perdoa' : 'recebi') : null;
   }
+  /** põe o pagamento na nota, sem subir (quem chama dá o commit): até `cents`, e só o que ainda falta desta dupla
+   *  @param {string} from @param {string} to @param {number} cents @param {boolean} perdoa
+   *  @returns {Promise<{ cents: number, parcial: boolean } | null>} null quando já não falta nada */
+  async function marcaPago(from, to, cents, perdoa) {
+    // a nota pode estar velha: o outro lado pode já ter marcado do aparelho dele. Baixa o banco
+    // e grava só o que ainda falta, senão o pagamento entra duas vezes e a dívida vira ao contrário
+    await syncFresco();
+    // o que falta é o desta dupla, não o saldo de cada um: quem deve pra duas pessoas segue
+    // devendo pra outra depois de pagar esta
+    const t = settlements(balances()).find((x) => x.from === from && x.to === to);
+    if (!t || !cents) return null;
+    cents = Math.min(cents, t.cents);
+    const id = uid();
+    aAvisar.add(id);
+    state.expenses.push({
+      id,
+      kind: 'payment',
+      desc: 'Pagamento',
+      amount: cents / 100,
+      payer: from,
+      among: [to],
+      at: Date.now(),
+      by: me ? nameOf(me) : undefined,
+      byId: me || undefined,
+      forgiven: perdoa || undefined,
+    });
+    // pagou só uma parte: o resto segue na nota, então ainda não é quitado
+    return { cents, parcial: cents < t.cents };
+  }
   /** o ✔ paguei de quem deve, e o 💰 recebi de quem recebe (que também perdoa): todos viram um
    *  gasto do tipo 'payment' de quem deve pra quem recebe; o perdão leva `forgiven` */
   async function quita(el) {
@@ -4838,29 +4867,9 @@
     /** @type {'paguei'|'recebi'|'perdoa'|null} */
     const modo = el.dataset.recebi ? await perguntaRecebi(from, valor, cents) : (await pergunta()) ? 'paguei' : null;
     if (!modo) return;
-    // a nota pode estar velha: o outro lado pode já ter marcado do aparelho dele. Baixa o banco
-    // e grava só o que ainda falta, senão o pagamento entra duas vezes e a dívida vira ao contrário
-    await syncFresco();
-    // o que falta é o desta dupla, não o saldo de cada um: quem deve pra duas pessoas segue
-    // devendo pra outra depois de pagar esta
-    const t = settlements(balances()).find((x) => x.from === from && x.to === to);
-    const falta = Math.min(cents, t ? t.cents : 0);
-    if (!falta) return toast('Já tá quitado');
-    cents = falta;
-    const id = uid();
-    aAvisar.add(id);
-    state.expenses.push({
-      id,
-      kind: 'payment',
-      desc: 'Pagamento',
-      amount: cents / 100,
-      payer: from,
-      among: [to],
-      at: Date.now(),
-      by: me ? nameOf(me) : undefined,
-      byId: me || undefined,
-      forgiven: modo === 'perdoa' || undefined,
-    });
+    const pago = await marcaPago(from, to, cents, modo === 'perdoa');
+    if (!pago) return toast('Já tá quitado');
+    cents = pago.cents;
     if (modo === 'recebi') {
       // quem recebe não tem quem avisar no zap: quem devia fica sabendo pelo aviso
       commit();
@@ -4878,10 +4887,8 @@
     seguraRisco = true;
     commit();
     festa(r.left + r.width / 2, r.top + r.height / 2);
-    // pagou só uma parte: o resto segue na nota, então ainda não é quitado
-    const parcial = !!t && cents < t.cents;
-    toast(parcial ? 'Pago! 🎉' : 'Quitado! 🎉');
-    showQuitado(to, cents, parcial);
+    toast(pago.parcial ? 'Pago! 🎉' : 'Quitado! 🎉');
+    showQuitado(to, cents, pago.parcial);
   }
   async function excluiGasto(el) {
     const e = achaGasto(el.dataset.delExpense);

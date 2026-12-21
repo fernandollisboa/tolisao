@@ -1,7 +1,12 @@
-// rede primeiro, cache como reserva: atualizações chegam na hora e o app abre offline com a última versão vista.
-// a rede tem prazo: com sinal ruim, passou do PRAZO_MS e tem cópia, abre com ela e a rede atualiza o cache pra próxima
-const CACHE = 'tolisa-v7';
+// a página vem da rede primeiro, com o cache de reserva: atualização chega na hora e o app abre offline com a última versão vista.
+// o arquivo com ?v= nunca muda (o ?v= vira o SHA no deploy): com cópia, abre com ela sem perguntar pra rede.
+// imagem e fonte sem ?v=: abre com a cópia na hora e a rede atualiza o cache por trás, pra próxima vez.
+// a página continua rede primeiro (é ela que traz o ?v= novo), com prazo curto: com sinal ruim, cada arquivo
+// esperando o prazo em série (página, tema.js, css, app.js) fazia o app instalado levar 12 s pra abrir do cache
+const CACHE = 'tolisa-v8';
 const PRAZO_MS = 3000;
+const PRAZO_PAGINA_MS = 1500;
+const IMAGEM_FONTE = /\.(woff2?|ttf|otf|png|jpe?g|webp|gif|svg|ico)$/i;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 // o ?v= vira o SHA a cada deploy: guardada a versão nova de um arquivo, as outras dele saem,
@@ -24,17 +29,26 @@ self.addEventListener('fetch', e => {
   // o clone tem que sair antes de devolver r: se esperar o caches.open() abrir pra
   // clonar, o navegador já começou a ler o corpo e o clone falha ("body is already used")
   let grava = Promise.resolve();
-  const rede = fetch(pedido).then(r => { if (r.ok) { const copia = r.clone(); grava = caches.open(CACHE).then(c => guarda(c, chave, copia)); } return r; });
+  const busca = () => fetch(pedido).then(r => { if (r.ok) { const copia = r.clone(); grava = caches.open(CACHE).then(c => guarda(c, chave, copia)); } return r; });
   const reserva = () => caches.match(e.request, { ignoreSearch: true }).then(r => r || (nav ? caches.match('./index.html') : undefined));
-  // a rede segue depois do prazo: o service worker fica vivo até ela responder e o cache se atualizar
-  e.waitUntil(rede.then(() => grava, () => {}).catch(() => {}));
+  // o service worker fica vivo até a rede responder e o cache se atualizar, mesmo depois de responder com a cópia
+  const segue = p => e.waitUntil(p.then(() => grava, () => {}).catch(() => {}));
+  const versao = !nav && url.searchParams.has('v');
+  if (versao || (!nav && IMAGEM_FONTE.test(url.pathname))) {
+    // ?v= com cópia nem vai pra rede; imagem e fonte vão, por trás. sem cópia, espera a rede;
+    // sem rede, qualquer cópia do arquivo serve
+    const rede = versao ? null : busca();
+    const resposta = caches.match(e.request).then(r => r || (rede || busca()).catch(() => reserva()));
+    segue(rede || resposta);
+    return e.respondWith(resposta);
+  }
+  const rede = busca();
+  segue(rede);
   e.respondWith(new Promise(ok => {
     let foi = false;
     const vai = r => { if (!foi) { foi = true; clearTimeout(prazo); ok(r); } };
     // estourou o prazo: responde com a cópia se tiver; sem cópia, segue esperando a rede como antes
-    // o arquivo com ?v= só troca pela cópia da mesma versão: o app.js de um deploy com o style.css de outro quebra a tela
-    const daVersao = () => (!nav && url.searchParams.has('v') ? caches.match(e.request) : reserva());
-    const prazo = setTimeout(() => daVersao().then(r => r && vai(r), () => {}), PRAZO_MS);
+    const prazo = setTimeout(() => reserva().then(r => r && vai(r), () => {}), nav ? PRAZO_PAGINA_MS : PRAZO_MS);
     rede.then(vai, () => reserva().then(vai, () => vai(undefined)));
   }));
 });

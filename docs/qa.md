@@ -44,7 +44,7 @@ Abra uma issue com o rótulo `enhancement`, título `feedback - <quem> (QA)`, co
 
 Coisas que o playwright não alcança e que vale repetir quando mexer no `sw.js` ou nas fontes.
 
-- **Slow 3G, abrir com cache** (#214). No computador, abra o site uma vez com rede normal (o service worker instala e guarda a cópia). No DevTools, aba Network, escolha "Slow 3G" e recarregue: o app tem que abrir em uns 3 s com a cópia guardada, sem tela branca. Recarregue de novo com a rede normal: a versão nova aparece. Numa aba anônima (sem cópia), com "Slow 3G", o app espera a rede e abre, só que devagar. O texto aparece desde o começo, mesmo antes da VT323 chegar.
+- **Slow 3G, abrir com cache** (#214). No computador, abra o site uma vez com rede normal (o service worker instala e guarda a cópia). No DevTools, aba Network, escolha "Slow 3G" e recarregue: o app tem que abrir em menos de 2 s com a cópia guardada, sem tela branca. Recarregue de novo com a rede normal: a versão nova aparece. Numa aba anônima (sem cópia), com "Slow 3G", o app espera a rede e abre, só que devagar. O texto aparece desde o começo, mesmo antes da VT323 chegar.
 
 ## O que as sessões já acharam
 

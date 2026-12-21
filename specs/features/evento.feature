@@ -451,6 +451,8 @@ Funcionalidade: Entrar no evento
     A hora no rodapé é a prova de que a conta é a de agora: sem ela, fica a dúvida até a próxima conferida.
     Dado o evento "churras" com Fernando, Júlia e Lia
     Quando eu abro o evento como Lia
+    E o app sincroniza
+    E eu recarrego a página
     Então o rodapé já diz o dia e a hora em que sincronizou
 
   Cenário: a nota parada na tela só lê o evento, não grava de novo

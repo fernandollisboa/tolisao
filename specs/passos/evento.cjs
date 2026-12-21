@@ -292,10 +292,13 @@ When('a nota fica um tempo parada na tela', async ({ mundo }) => {
 Then('o evento não é regravado no banco', async ({ mundo }) => { expect(mundo.banco.gravacoesDaSala).toBe(0); });
 Then('o rodapé diz {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#status')).toHaveText(txt); });
 Then('o rodapé diz que sincronizou', async ({ mundo }) => { await expect(mundo.p.locator('#status')).toHaveText(/Sincronizado \d/); });
-// sem esperar: com a nota na tela, a hora já tá lá. O toHaveText tentaria de novo até o próximo poll pôr ela
+// o primeiro "Sincronizado" já traz a hora: o toHaveText com ela esperaria o próximo poll pôr. A sala tem que estar
+// como o app grava (por isso o cenário reabre): a do `Dado` sobe de novo na abertura, e o sync punha a hora na hora
 Then('o rodapé já diz o dia e a hora em que sincronizou', async ({ mundo }) => {
-  await mundo.p.waitForSelector('#app:not(.loading)');
-  expect(await mundo.p.locator('#status').textContent()).toMatch(/^Sincronizado \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
+  const status = await mundo.p.waitForFunction(() => {
+    const t = document.querySelector('#status').textContent; return t.startsWith('Sincronizado') && t;
+  });
+  expect(await status.jsonValue()).toMatch(/^Sincronizado \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
 });
 When('eu abro o site de novo', async ({ mundo }) => { await mundo.p.reload(); await mundo.p.waitForSelector('#overlayBox h2'); });
 When('eu trago o evento de volta da minha cópia', async ({ mundo }) => {

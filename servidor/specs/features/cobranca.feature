@@ -43,6 +43,34 @@ Funcionalidade: A diva cobra sozinha
       Então alguém é lembrado
       E a API fez no máximo 50 chamadas externas
 
+  Regra: evento que sumiu do banco não guarda inscrição
+
+    Cenário: o evento apagado leva junto as inscrições e o tok de quem estava nele
+      Dado que a Ana se inscreveu com o aparelho 1 há 2 dias
+      E que a Bia se inscreveu com o aparelho 9 há 2 dias
+      E que o evento foi apagado do banco
+      Quando o cron das 19h roda
+      Então nenhum aviso foi mandado
+      E a Ana tem 0 aparelhos inscritos
+      E o tok da Ana não fica mais guardado
+      E o tok da Bia não fica mais guardado
+
+    Cenário: a inscrição de hoje fica, porque o evento novo pode ainda não ter chegado no banco
+      Dado que a Ana se inscreveu com o aparelho 1 há 2 dias
+      E que a Ana se inscreveu com o aparelho 2
+      E que o evento foi apagado do banco
+      Quando o cron das 19h roda
+      Então a Ana tem 1 aparelho inscrito
+      E o aparelho 2 está entre eles
+      E o tok da Ana continua guardado
+
+    Cenário: banco fora do ar não é evento apagado
+      Dado que a Ana se inscreveu com o aparelho 1 há 2 dias
+      E que o banco está fora do ar
+      Quando o cron das 19h roda
+      Então a Ana tem 1 aparelho inscrito
+      E o tok da Ana continua guardado
+
   Regra: o saldo é a mesma conta do app
 
     Cenário: partes que fecham, centavo que sobra, item apagado e gente que sumiu

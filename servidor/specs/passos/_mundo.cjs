@@ -99,6 +99,7 @@ class Mundo {
       this.pedidos.push({ url: u, init });
       if (u.startsWith(`${this.env.FIREBASE_DB}/rooms/`)) {
         this.lidas++;
+        if (this.bancoFora) return new Response('fora', { status: 503 });
         return Response.json(this.sala);
       }
       if (u.startsWith(PUSH)) {

@@ -67,8 +67,8 @@ pro `admin.js` baixar o `rooms.json` direto no navegador (no Worker estouraria a
 
 | chave | valor | some em |
 |---|---|---|
-| `sub:<sala>:<pessoa>:<hash do endpoint>` | a inscrição de push (JSON) | quando o serviço de push diz que morreu |
-| `tok:<sala>:<pessoa>` | sha-256 do `tok` de quem inscreveu primeiro | nunca |
+| `sub:<sala>:<pessoa>:<hash do endpoint>` | a inscrição de push (JSON) | quando o serviço de push diz que morreu, ou quando o cron acha o evento apagado do banco (a de menos de um dia fica) |
+| `tok:<sala>:<pessoa>` | sha-256 do `tok` de quem inscreveu primeiro | quando o cron acha o evento apagado e tira a última inscrição da pessoa |
 | `avisado:<sala>:<id>` | esse lançamento já avisou | 1 dia |
 | `lembrou:<sala>:<pessoa>` | o lembrete do evento parado já foi | 7 dias |
 | `niver:<sala>:<pessoa>:<devedor>:<dia>` | o mêsversário dessa dívida já foi avisado | 8 dias |

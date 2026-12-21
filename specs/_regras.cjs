@@ -184,4 +184,26 @@ const regra = (nome, erro) => { if (erro) falhas.push(`✗ ${nome}\n    ${erro}`
   regra('todo <a> sem href tem role="button" e tabindex="0"', soltos.join('; '));
 }
 
+// ---------- o site só publica o que está no .github/publica.txt, e nada que as páginas pedem fica de fora ----------
+// o pages.yml copia a lista pro _site e sobe só ele: arquivo que o site pede e ninguém pôs na lista dá 404 no ar,
+// e os testes não pegam, porque servem o repo inteiro. Confere cada src/href/url() e cada 'arquivo.ext' das páginas publicadas
+{
+  const lista = le('.github/publica.txt').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  const erros = lista.filter(f => !fs.existsSync(path.join(raiz, f))).map(f => `${f} está na lista e não existe`);
+  const todos = f => fs.statSync(path.join(raiz, f)).isDirectory() ? fs.readdirSync(path.join(raiz, f)).flatMap(n => todos(`${f}/${n}`)) : [f];
+  const publicados = new Set(lista.filter(f => fs.existsSync(path.join(raiz, f))).flatMap(todos));
+  const pede = /(?:src|href)="([^"]+)"|url\(\s*['"]?([^'")]+)|content="https:\/\/tolisa\.com\.br\/([^"]*)"|['"`]([\w./-]+\.(?:png|jpe?g|webp|svg|gif|ico|woff2|js|css|json|html))['"`?]/g;
+  for (const f of publicados) {
+    if (!/\.(html|js|css|json)$/.test(f)) continue;
+    for (const m of le(f).matchAll(pede)) {
+      const ref = m[1] ?? m[2] ?? (m[3] !== undefined ? '/' + m[3] : m[4]);
+      if (/^(#|%23|[a-z]+:|\/\/)|\$\{/.test(ref)) continue; // âncora, url(#id) do svg embutido, outro site, template
+      let alvo = path.posix.normalize(ref.startsWith('/') ? ref.slice(1) : path.posix.join(path.posix.dirname(f), ref)).replace(/[?#].*$/, '');
+      if (alvo === '.' || alvo.endsWith('/')) alvo = alvo.replace(/^\.\/?$/, '') + 'index.html';
+      if (!publicados.has(alvo)) erros.push(`${f} pede ${ref}, e ${alvo} não vai pro ar`);
+    }
+  }
+  regra('o site publica tudo que as páginas pedem', [...new Set(erros)].join('; '));
+}
+
 if (falhas.length) { console.error('\n' + falhas.join('\n')); process.exit(1); }

@@ -272,9 +272,10 @@ When('a rede engasga e o banco para de responder', async ({ mundo }) => {
   await expect.poll(() => mundo.banco.segurados || 0).toBeGreaterThan(0);
   await mundo.p.context().clock.runFor(8000);
 });
-// a pessoa volta pra aba: o sync tenta de novo
+// a pessoa volta pra aba: o sync tenta de novo. A leitura presa no meio (a rede lenta) chega agora
 When('a rede volta', async ({ mundo }) => {
   mundo.banco.mudo = false;
+  mundo.banco.soltaLeitura?.();
   await mundo.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 });
 // a nota aberta sem ninguém mexer: o relógio anda dois polls depois do primeiro sync. Uma leitura nova só começa

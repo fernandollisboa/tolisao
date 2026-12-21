@@ -258,6 +258,8 @@
   let pollTimer = null,
     saving = false, // um sync de cada vez
     deNovo = false; // pediram sync no meio de outro: roda de novo no fim, senão o gasto anotado ali espera o próximo poll
+  /** termina com o sync em curso: quem precisa do banco de agora espera ele (syncFresco) */
+  let emCurso = Promise.resolve();
   // a ficha do rodapé; as duas funções são preenchidas em jogaDiva(), lá no fim
   const ficha = {
     /** a ficha vai cair: o Sou Fulano e o ✎ esperam ela pegar a vez na fila */
@@ -601,6 +603,8 @@
       return;
     }
     saving = true;
+    /** @type {() => void} */ let terminou = () => {};
+    emCurso = new Promise((ok) => (terminou = ok));
     let deuCerto = false;
     try {
       // outro aparelho gravou no meio: baixa de novo e mescla por cima do que ele gravou
@@ -633,10 +637,20 @@
       setStatus('Offline · ' + SEM_REDE, true);
     } finally {
       saving = false;
+      terminou();
       // deu errado (sem rede, sumiu do banco): quem tenta de novo é o poll, não um sync atrás do outro
       const outro = deNovo && deuCerto;
       deNovo = false;
       if (outro) sync();
+    }
+  }
+  // o banco de agora, pra conferir antes de gravar (o quitar, o já anotaram?). Com um sync em voo, o sync() volta
+  // na hora, e a leitura dele pode ter saído do banco antes do outro aparelho marcar: espera ele e roda outro (#428)
+  async function syncFresco() {
+    // o fim de um pode emendar outro (o deNovo): espera até o banco ficar livre
+    for (;;) {
+      if (!saving) return sync();
+      await emCurso;
     }
   }
   function commit() {
@@ -4604,7 +4618,7 @@
       conferindo = true;
       botao.disabled = true;
       botao.textContent = 'conferindo…';
-      await Promise.race([sync(), new Promise((r) => setTimeout(r, 1500))]);
+      await Promise.race([syncFresco(), new Promise((r) => setTimeout(r, 1500))]);
       conferindo = false;
       botao.disabled = false;
       botao.textContent = 'Anotar';
@@ -4799,7 +4813,7 @@
     if (!modo) return;
     // a nota pode estar velha: o outro lado pode já ter marcado do aparelho dele. Baixa o banco
     // e grava só o que ainda falta, senão o pagamento entra duas vezes e a dívida vira ao contrário
-    await sync();
+    await syncFresco();
     // o que falta é o desta dupla, não o saldo de cada um: quem deve pra duas pessoas segue
     // devendo pra outra depois de pagar esta
     const t = settlements(balances()).find((x) => x.from === from && x.to === to);

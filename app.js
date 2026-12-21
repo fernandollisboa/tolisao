@@ -752,51 +752,51 @@
     if (!html) return `÷${e.among.length}`;
     return `÷${e.among.length}<span class="who"> (${e.among.map(name).join(', ')})</span>`;
   };
-  /** @returns {Record<string, number>} saldo em centavos por pessoa (positivo = a receber) */
-  /** @param {Room} s */
+  /** saldo em centavos por pessoa (positivo = a receber), na ordem da turma. É um Map, como no sw.js e no servidor:
+   *  num objeto, o id só de números iria pra frente e mudaria quem paga quem nos empates (#452)
+   *  @param {Room} s @returns {Map<string, number>} */
   function balances(s = state) {
-    /** @type {Record<string, number>} */ const b = {};
-    s.people.forEach((p) => (b[p.id] = 0));
+    /** @type {Map<string, number>} */ const b = new Map(s.people.map((p) => [p.id, 0]));
     for (const e of s.expenses) soma(b, e);
     return semMigalha(b);
   }
   /** até 2 centavos ninguém cobra: o saldo miúdo vira zero. O que isso desequilibra (a soma tem que dar zero) vai
    *  pro maior saldo do lado que sobrou, quem mais tem a receber ou a pagar
-   *  @param {Record<string, number>} b @returns {Record<string, number>} */
+   *  @param {Map<string, number>} b @returns {Map<string, number>} */
   function semMigalha(b) {
-    for (const k in b) if (Math.abs(b[k]) <= MIGALHA) b[k] = 0;
-    const sobra = Object.values(b).reduce((a, v) => a + v, 0);
-    const maior = Object.keys(b)
-      .filter((k) => Math.sign(b[k]) === Math.sign(sobra))
-      .sort((x, y) => Math.abs(b[y]) - Math.abs(b[x]))[0];
-    if (sobra && maior) b[maior] -= sobra;
+    for (const [k, v] of b) if (Math.abs(v) <= MIGALHA) b.set(k, 0);
+    let sobra = 0;
+    for (const v of b.values()) sobra += v;
+    const maior = [...b.keys()]
+      .filter((k) => Math.sign(b.get(k) || 0) === Math.sign(sobra))
+      .sort((x, y) => Math.abs(b.get(y) || 0) - Math.abs(b.get(x) || 0))[0];
+    if (sobra && maior) b.set(maior, (b.get(maior) || 0) - sobra);
     return b;
   }
-  /** põe um gasto (ou pagamento) nos saldos @param {Record<string, number>} b @param {Expense} e */
+  /** põe um gasto (ou pagamento) nos saldos @param {Map<string, number>} b @param {Expense} e */
   function soma(b, e) {
-    const ids = e.among.filter((id) => id in b);
-    if (!ids.length || !(e.payer in b)) return;
-    b[e.payer] += centavos(e);
+    const ids = e.among.filter((id) => b.has(id));
+    if (!ids.length || !b.has(e.payer)) return;
+    b.set(e.payer, (b.get(e.payer) || 0) + centavos(e));
     const sh = shareOf(e, ids);
-    for (const id of ids) b[id] -= sh[id];
+    for (const id of ids) b.set(id, (b.get(id) || 0) - sh[id]);
   }
   /** quantos gastos, do começo, vão até a última vez que todo mundo ficou quite. Ali a
    *  conta zerou: as quitações de antes já foram acertadas e saem do Falta pagar @param {Room} s */
   function zerouEm(s = state) {
-    /** @type {Record<string, number>} */ const b = {};
-    s.people.forEach((p) => (b[p.id] = 0));
+    /** @type {Map<string, number>} */ const b = new Map(s.people.map((p) => [p.id, 0]));
     let n = 0;
     s.expenses.forEach((e, i) => {
       soma(b, e);
-      if (Object.values(semMigalha({ ...b })).every((v) => v === 0)) n = i + 1;
+      if ([...semMigalha(new Map(b)).values()].every((v) => v === 0)) n = i + 1;
     });
     return n;
   }
-  /** @param {Record<string, number>} b @returns {Transfer[]} */
+  /** @param {Map<string, number>} b @returns {Transfer[]} */
   function settlements(b) {
     const d = [],
       c = [];
-    for (const [id, v] of Object.entries(b)) {
+    for (const [id, v] of b) {
       if (v < 0) d.push({ id, c: -v });
       else if (v > 0) c.push({ id, c: v });
     }
@@ -1731,8 +1731,8 @@
     const vazio = state.expenses.length === 0; // sem nada anotado, Minha conta e Itens só teriam zeros: somem
     const saldo = balances(),
       acerto = settlements(saldo),
-      bal = hasMe ? saldo[me] || 0 : 0;
-    const allEven = state.people.length > 0 && !vazio && Object.values(saldo).every((v) => v === 0);
+      bal = hasMe ? saldo.get(me) || 0 : 0;
+    const allEven = state.people.length > 0 && !vazio && [...saldo.values()].every((v) => v === 0);
     // todo mundo quite: a rodada que acabou de zerar fica à vista; gasto novo depois disso recomeça do zero
     const pays = state.expenses
       .slice(allEven ? 0 : zerouEm())
@@ -3914,7 +3914,7 @@
   /** o meu saldo num evento, contado da cópia do aparelho; null se não sei quem eu sou nele @param {MeuEvento} e @returns {number|null} */
   function saldoNo(e) {
     const eu = e.snap && e.me ? e.snap.people.find((p) => p.id === e.me) : null;
-    return eu ? balances(e.snap)[eu.id] || 0 : null;
+    return eu ? balances(e.snap).get(eu.id) || 0 : null;
   }
   /** o extrato da tela inicial, logo abaixo do título e acima de Meus eventos: a soma dos saldos (com dois eventos ou
    * mais, e se não der zero) e quanto já me pagaram, somando os pagamentos de todos os eventos (os quitados antigos
@@ -5295,7 +5295,7 @@
         marcaTexto(de.length + 6, pra.length, markForte(t.to));
         escreve(comPontinhos(`${de} PAGA ${pra}`, 'R$ ' + reais(t.cents)));
       }
-      const quites = state.people.filter((p) => (saldo[p.id] || 0) === 0);
+      const quites = state.people.filter((p) => (saldo.get(p.id) || 0) === 0);
       if (quites.length && acerto.length) pula();
       for (const p of quites) {
         const n = cabe(nameOf(p.id), COLUNAS - 16);

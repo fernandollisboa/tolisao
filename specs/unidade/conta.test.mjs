@@ -45,7 +45,7 @@ test('os saldos somam zero e ninguém fica com migalha de mais', () => {
   for (let semente = 1; semente <= SALAS; semente++) {
     const b = app.balances(noBanco(sala(semente)));
     assert.equal(
-      Object.values(b).reduce((a, v) => a + v, 0),
+      [...b.values()].reduce((a, v) => a + v, 0),
       0,
       `sala(${semente})`,
     );
@@ -55,17 +55,17 @@ test('os saldos somam zero e ninguém fica com migalha de mais', () => {
 test('pagar o acerto deixa todo mundo quite, em no máximo n−1 pix', () => {
   for (let semente = 1; semente <= SALAS; semente++) {
     const b = app.balances(noBanco(sala(semente))),
-      t = app.settlements({ ...b });
+      t = app.settlements(new Map(b));
     for (const { from, to, cents } of t) {
       assert.ok(cents > 0 && from !== to, `sala(${semente}): ${from} → ${to} ${cents}`);
-      b[from] += cents;
-      b[to] -= cents;
+      b.set(from, b.get(from) + cents);
+      b.set(to, b.get(to) - cents);
     }
     assert.ok(
-      Object.values(b).every((v) => v === 0),
-      `sala(${semente}) não zerou: ${JSON.stringify(b)}`,
+      [...b.values()].every((v) => v === 0),
+      `sala(${semente}) não zerou: ${JSON.stringify([...b])}`,
     );
-    assert.ok(t.length <= Math.max(0, Object.keys(b).length - 1), `sala(${semente}): ${t.length} pix`);
+    assert.ok(t.length <= Math.max(0, b.size - 1), `sala(${semente}): ${t.length} pix`);
   }
 });
 
@@ -79,9 +79,36 @@ test('R$ 100,00 entre três: quem pagou fica com o centavo que sobra', () => {
 });
 
 test('até 2 centavos ninguém cobra, e o que sobra vai pro maior saldo do mesmo lado', () => {
-  assert.deepEqual(app.semMigalha({ a: 2, b: -2 }), { a: 0, b: 0 });
-  assert.deepEqual(app.semMigalha({ a: 1000, b: 2, c: -1001, d: -1 }), { a: 1000, b: 0, c: -1000, d: 0 });
+  const mapa = (o) => new Map(Object.entries(o));
+  assert.deepEqual(app.semMigalha(mapa({ a: 2, b: -2 })), mapa({ a: 0, b: 0 }));
+  assert.deepEqual(app.semMigalha(mapa({ a: 1000, b: 2, c: -1001, d: -1 })), mapa({ a: 1000, b: 0, c: -1000, d: 0 }));
   assert.equal(app.MIGALHA, 2);
+});
+
+test('id só de números não muda a ordem: no empate, quem vem antes na turma paga antes (#452)', () => {
+  // dois devem 10 a quem pagou; o "87" entrou por último e, num objeto, iria pra frente
+  const s = noBanco({
+    v: 2,
+    name: 'evento',
+    updatedAt: 5000,
+    people: [
+      { id: 'ana', name: 'Ana', at: 1 },
+      { id: 'bia', name: 'Bia', at: 2 },
+      { id: '87', name: 'Caio', at: 3 },
+    ],
+    expenses: [{ id: 'g1', desc: 'pizza', amount: 30, payer: 'ana', among: ['ana', 'bia', '87'], at: 10 }],
+    deleted: [],
+    gone: [],
+  });
+  const esperado = [
+    ['bia', 'ana', 1000],
+    ['87', 'ana', 1000],
+  ];
+  assert.deepEqual(acertoDoApp(s), esperado);
+  assert.deepEqual(
+    sw.acerto(s).map(({ from, to, c }) => [from, to, c]),
+    esperado,
+  );
 });
 
 test('o mêsversário da dívida: 15 dias, depois todo mês, e o 31 vira o último dia do mês curto', () => {

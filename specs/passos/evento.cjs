@@ -292,6 +292,11 @@ When('a nota fica um tempo parada na tela', async ({ mundo }) => {
 Then('o evento não é regravado no banco', async ({ mundo }) => { expect(mundo.banco.gravacoesDaSala).toBe(0); });
 Then('o rodapé diz {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#status')).toHaveText(txt); });
 Then('o rodapé diz que sincronizou', async ({ mundo }) => { await expect(mundo.p.locator('#status')).toHaveText(/Sincronizado \d/); });
+// sem esperar: com a nota na tela, a hora já tá lá. O toHaveText tentaria de novo até o próximo poll pôr ela
+Then('o rodapé já diz o dia e a hora em que sincronizou', async ({ mundo }) => {
+  await mundo.p.waitForSelector('#app:not(.loading)');
+  expect(await mundo.p.locator('#status').textContent()).toMatch(/^Sincronizado \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
+});
 When('eu abro o site de novo', async ({ mundo }) => { await mundo.p.reload(); await mundo.p.waitForSelector('#overlayBox h2'); });
 When('eu trago o evento de volta da minha cópia', async ({ mundo }) => {
   await Promise.all([mundo.p.waitForEvent('load'), mundo.p.click('#restoreBtn')]);

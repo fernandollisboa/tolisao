@@ -1,5 +1,5 @@
 const fs = require('fs');
-const { Given, When, Then, expect, AGORA } = require('./_mundo.cjs');
+const { Given, When, Then, expect, AGORA, sincroniza } = require('./_mundo.cjs');
 
 const num = t => Number(t.replace(/[^\d,]/g, '').replace(',', '.'));
 const linhasDoAcerto = p => p.$$eval('#settle .row:not(.paid)', l => l.map(r => {
@@ -182,10 +182,10 @@ When('o/a {word} paga R$ {num} pro/pra {word} em outro aparelho', async ({ mundo
 When('a Mengla e o Klinsmann pagam o que devem pro Fernando em outro aparelho', async ({ mundo }) => {
   await pagaNoBanco(mundo, [['Mengla', 'Fernando', 174.43], ['Klinsmann', 'Fernando', 73.61]]);
 });
-// o rodapé ganha a hora só no fim do sync, depois do aviso
+// a hora já vem com a nota aberta: aí um sync inteiro, que reescreve o #status no fim, depois do aviso
 When('o app sincroniza', async ({ mundo }) => {
-  await mundo.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(mundo.p.locator('#status')).toHaveText(/Sincronizado \d/);
+  await sincroniza(mundo.p);
 });
 Then('não aparece aviso de pagamento', async ({ mundo }) => { await expect(mundo.p.locator('#toast')).not.toContainText('te pag'); });
 

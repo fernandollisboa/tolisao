@@ -13,8 +13,9 @@ function cacheFalso(ordem, guardado = new Map()) {
   };
 }
 
-function busca({ mode = 'no-cors', ok = true, atrasoCache = 15, url = 'http://localhost/app.js?v=1', guardado, offline = false, lenta = false } = {}) {
-  const ordem = [], esperas = []; let aoBuscar; const cache = cacheFalso(ordem, guardado);
+// lenta: a rede responde em `demora` ms do relógio do service worker (10 s por padrão, bem depois de qualquer prazo)
+function busca({ mode = 'no-cors', ok = true, atrasoCache = 15, url = 'http://localhost/app.js?v=1', guardado, offline = false, lenta = false, demora = 10000 } = {}) {
+  const ordem = [], esperas = []; let aoBuscar, redes = 0; const cache = cacheFalso(ordem, guardado);
   const semQuery = u => u.split('?')[0];
   const sandbox = {
     self: { addEventListener: (nome, fn) => { if (nome === 'fetch') aoBuscar = fn; } },
@@ -23,10 +24,11 @@ function busca({ mode = 'no-cors', ok = true, atrasoCache = 15, url = 'http://lo
       match: (req, op) => Promise.resolve([...cache.guardado].find(([k]) => op && op.ignoreSearch ? semQuery(k) === semQuery(req.url) : k === req.url)?.[1]),
     },
     fetch: () => {
+      redes++;
       if (offline) return Promise.reject(new TypeError('offline'));
       const r = { ok, versao: url, clone() { ordem.push('copia'); return { ok, versao: url }; } };
       // rede lenta: responde bem depois do prazo do service worker
-      return lenta ? new Promise(ok => setTimeout(() => ok(r), 100)) : Promise.resolve(r);
+      return lenta ? new Promise(ok => setTimeout(() => ok(r), demora / 100)) : Promise.resolve(r);
     },
     // o prazo de verdade é de segundos: aqui o relógio do service worker anda 100x mais rápido
     setTimeout: (f, ms) => setTimeout(f, ms / 100), clearTimeout,
@@ -37,7 +39,7 @@ function busca({ mode = 'no-cors', ok = true, atrasoCache = 15, url = 'http://lo
   let resposta; aoBuscar({ request: { url, method: 'GET', mode }, respondWith: p => { resposta = p; }, waitUntil: p => { esperas.push(p); } });
   const depois = Promise.all(esperas);
   return resposta.then(r => { ordem.push('lê');
-    return new Promise(ok => setTimeout(() => ok({ ordem, resposta: r, cache: cache.guardado, depois }), lenta ? 0 : atrasoCache + 20)); });
+    return new Promise(ok => setTimeout(() => ok({ ordem, resposta: r, cache: cache.guardado, depois, redes: () => redes }), lenta ? 0 : atrasoCache + 20)); });
 }
 
 When('o service worker busca um arquivo e o cache demora pra abrir', async ({ mundo }) => { mundo.nota.sw = await busca(); });
@@ -66,8 +68,15 @@ Then('sem rede, o arquivo abre com a versão nova', async ({ mundo }) => {
 });
 
 // sinal ruim: a rede só responde depois do prazo
+const IMAGEM = 'http://localhost/diva.png', PAGINA = 'http://localhost/';
 Given('que o service worker já tem cópia de um arquivo', async ({ mundo }) => {
   mundo.nota.guardado = new Map([['http://localhost/app.js?v=1', { versao: 'cópia' }]]);
+});
+Given('que o service worker já tem cópia de uma imagem', async ({ mundo }) => {
+  mundo.nota.guardado = new Map([[IMAGEM, { versao: 'cópia' }]]);
+});
+Given('que o service worker já tem cópia da página', async ({ mundo }) => {
+  mundo.nota.guardado = new Map([[PAGINA, { versao: 'cópia' }]]);
 });
 Given('que o service worker só tem cópia de outra versão de um arquivo', async ({ mundo }) => {
   mundo.nota.guardado = new Map([['http://localhost/app.js?v=0', { versao: 'cópia' }]]);
@@ -75,14 +84,23 @@ Given('que o service worker só tem cópia de outra versão de um arquivo', asyn
 When('ele busca esse arquivo e a rede demora a responder', async ({ mundo }) => {
   mundo.nota.sw = await busca({ guardado: mundo.nota.guardado, lenta: true });
 });
+When('ele busca essa imagem e a rede demora a responder', async ({ mundo }) => {
+  mundo.nota.sw = await busca({ url: IMAGEM, guardado: mundo.nota.guardado, lenta: true });
+});
+When('ele busca a página e a rede leva 2 segundos pra responder', async ({ mundo }) => {
+  mundo.nota.sw = await busca({ url: PAGINA, mode: 'navigate', guardado: mundo.nota.guardado, lenta: true, demora: 2000 });
+});
 When('o service worker busca um arquivo sem cópia e a rede demora a responder', async ({ mundo }) => {
   mundo.nota.sw = await busca({ lenta: true });
 });
 Then('o arquivo abre com a cópia guardada', async ({ mundo }) => { expect(mundo.nota.sw.resposta.versao).toBe('cópia'); });
+Then('a imagem abre com a cópia guardada', async ({ mundo }) => { expect(mundo.nota.sw.resposta.versao).toBe('cópia'); });
+Then('a página abre com a cópia guardada', async ({ mundo }) => { expect(mundo.nota.sw.resposta.versao).toBe('cópia'); });
+Then('a rede nem é chamada', async ({ mundo }) => { expect(mundo.nota.sw.redes()).toBe(0); });
 Then('o arquivo abre com o que veio da rede', async ({ mundo }) => {
   expect(mundo.nota.sw.resposta.versao).toBe('http://localhost/app.js?v=1');
 });
 When('a rede enfim responde', async ({ mundo }) => { await mundo.nota.sw.depois; });
 Then('o cache fica com a versão da rede', async ({ mundo }) => {
-  expect(mundo.nota.sw.cache.get('http://localhost/app.js?v=1').versao).toBe('http://localhost/app.js?v=1');
+  expect(mundo.nota.sw.cache.get(IMAGEM).versao).toBe(IMAGEM);
 });

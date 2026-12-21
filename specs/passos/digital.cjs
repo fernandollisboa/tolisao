@@ -36,12 +36,6 @@ When('eu abro o tô lisa pelo endereço de testar a digital', async ({ mundo }) 
 // com evento, a digital fica no menuzinho do título; sem evento, o entrar com ela é um link solto
 const abreMenu = async (p) => { const m = p.getByRole('button', { name: /Meus eventos/ }); if (await m.count()) await m.click(); };
 When('eu guardo meus eventos na digital', async ({ mundo }) => { await abreMenu(mundo.p); await mundo.p.getByRole('button', { name: 'guardar com a digital' }).click(); });
-// sem tabindex o link nem pega o foco, e o Enter cai no vazio
-When('eu guardo meus eventos na digital pelo teclado', async ({ mundo }) => {
-  await abreMenu(mundo.p);
-  const b = mundo.p.getByRole('button', { name: 'guardar com a digital' });
-  await b.focus(); await expect(b).toBeFocused(); await mundo.p.keyboard.press('Enter');
-});
 
 // o celular novo: aparelho limpo, que só tem a digital com a passkey sincronizada do primeiro
 When('eu entro com a digital num celular novo', async ({ mundo }) => {

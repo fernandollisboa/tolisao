@@ -146,10 +146,6 @@ Then(/^a linha dos itens diz "([^"]*)", (afundada|de pé)$/, async ({ mundo }, t
   await expect(mundo.p.locator('#itemsCount')).toHaveText(txt); await expect.poll(() => apertada(mundo.p)).toBe(jeito);
 });
 When('eu toco na linha dos itens', async ({ mundo }) => { await mundo.p.click('#itemsHead'); });
-When('eu aperto Enter na linha dos itens', async ({ mundo }) => { await mundo.p.focus('#itemsHead'); await mundo.p.keyboard.press('Enter'); });
-When('eu aperto Espaço na linha dos itens', async ({ mundo }) => { await mundo.p.focus('#itemsHead'); await mundo.p.keyboard.press(' '); });
-Then('a lista de itens está aberta', async ({ mundo }) => { await expect(mundo.p.locator('#itemsHead')).toHaveAttribute('aria-expanded', 'true'); });
-Then('a lista de itens está fechada', async ({ mundo }) => { await expect(mundo.p.locator('#itemsHead')).toHaveAttribute('aria-expanded', 'false'); });
 When('eu salvo', async ({ mundo }) => { await mundo.p.click('#expenseForm button.big'); });
 Then('embaixo dele está escrito {string}', async ({ mundo }, txt) => {
   await mundo.p.mouse.move(0, 0);

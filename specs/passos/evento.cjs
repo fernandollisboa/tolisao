@@ -54,7 +54,6 @@ Given('(que )o/a {word} já cadastrou a chave pix {string} em outro aparelho', a
 
 Given('que eu abro o site sem evento', async ({ mundo }) => { await mundo.abre({ semEvento: true }); });
 When('eu abro o evento como {word}', async ({ mundo }, quem) => { await mundo.abre({ quem }); });
-When('eu abro o evento como {word} num celular', async ({ mundo }, quem) => { await mundo.abre({ quem, toque: true }); });
 When('eu troco pra {word}', async ({ mundo }, quem) => { await mundo.souEu(quem); });
 When('eu abro o evento como {word} em outro aparelho', async ({ mundo }, quem) => { await mundo.abre({ quem }); });
 When('eu recarrego a página', async ({ mundo }) => { await mundo.p.reload(); await mundo.p.waitForSelector('#app:not(.loading)'); });
@@ -178,10 +177,6 @@ When('eu escolho outra pessoa', async ({ mundo }) => { await mundo.p.selectOptio
 Then('só a/o {word} tem ✕ na lista', async ({ mundo }, nome) => {
   await expect(mundo.p.locator('#overlayBox').getByRole('button', { name: /^tirar / })).toHaveCount(1);
   await expect(mundo.p.getByRole('button', { name: `tirar ${nome}`, exact: true })).toHaveCount(1);
-});
-Then('o leitor de tela lê {string} no ✕ da/do {word}', async ({ mundo }, txt, nome) => {
-  const linha = mundo.p.locator('#overlayBox .row.pessoa').filter({ has: mundo.p.locator('[data-renome]', { hasText: new RegExp(`^${nome}$`) }) });
-  await expect(linha.getByRole('button')).toHaveAccessibleName(txt);
 });
 Then('ninguém tem a mesma cor', async ({ mundo }) => {
   const cores = await mundo.p.$$eval('#overlayBox .row.pessoa .bola', bs => bs.map(b => getComputedStyle(b).backgroundColor));

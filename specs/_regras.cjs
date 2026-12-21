@@ -186,6 +186,53 @@ const regra = (nome, erro) => { if (erro) falhas.push(`✗ ${nome}\n    ${erro}`
   regra('todo <a> sem href tem role="button" e tabindex="0"', soltos.join('; '));
 }
 
+// ---------- o que faz papel de botão chega pelo teclado: Tab, Enter e Espaço ----------
+// o que não é <button> (o tema do pé da nota, a linha dos itens, o guardar com a digital, as linhas da lista) leva
+// role="button": sem tabindex o Tab pula ele, e sem o keydown global o Enter e o Espaço caem no vazio
+{
+  const soltos = [['index.html', html], ['app.js', app]].flatMap(([f, txt]) => (txt.match(/<[a-z]+\b[^>]*\brole="button"[^>]*>/g) || [])
+    .filter(t => !/\btabindex="0"/.test(t)).map(t => `${f}: ${t.slice(0, 80)}`));
+  const tecla = [...app.matchAll(/addEventListener\('keydown', \(ev\) => \{([\s\S]*?)\n {2}\}\);/g)].some(([, c]) =>
+    /'Enter'/.test(c) && /' '/.test(c) && /matches\?\.\('\[role="button"\]'\)/.test(c) && /\.click\(\)/.test(c));
+  regra('todo role="button" pega o foco do Tab, e Enter e Espaço fazem o mesmo que o toque',
+    [...soltos.map(s => `sem tabindex="0": ${s}`), ...(tecla ? [] : ['o app.js não tem o keydown que faz Enter e Espaço clicarem todo [role="button"]'])].join('; '));
+}
+
+// ---------- botão só de símbolo diz o que faz pro leitor de tela ----------
+// o ✕ lido em voz alta é "multiplicação x": quem ouve a tela precisa do aria-label. E o ✕ de cada linha (tirar
+// alguém da lista, excluir um gasto, esquecer um evento) diz de quem é: "tirar Lia", não só "tirar"
+{
+  const erros = [['index.html', html], ['app.js', app]].flatMap(([f, txt]) => [...txt.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].flatMap(([b, atrs, dentro]) => {
+    // o ${ÍCONE} em maiúscula é desenho; o resto interpolado (${esc(p.name)}, ${okLabel}) é texto
+    // o texto é o que fica fora das tags (lido, não limpo: aqui nada vai pra tela)
+    const texto = (dentro.match(/(?:^|>)[^<]*/g) || []).join('').replace(/\$\{[A-Z_]+\}|&[a-z]+;|>/g, '').trim();
+    if (/\p{L}|\$\{/u.test(texto)) return [];
+    const rotulo = atrs.match(/aria-label="([^"]*)"/)?.[1];
+    if (!rotulo) return [`${f}: ${b.slice(0, 80)} sem aria-label`];
+    return /\bdata-[a-z-]+="\$\{/.test(atrs) && !rotulo.includes('${') ? [`${f}: ${b.slice(0, 80)} não diz de quem é no aria-label`] : [];
+  }));
+  regra('botão só de símbolo tem aria-label, e o de cada linha diz de quem é', erros.join('; '));
+}
+
+// ---------- no dedo o ✔ do acerto é fácil de acertar, no mouse não sobra área ----------
+// a Apple pede 44px de alvo: o botão de 26px cresce por um :after invisível, só no @media (pointer:coarse), senão
+// no mouse a área maior acendia o hover longe do botão, em cima da linha vizinha
+{
+  const css = le('style.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const ini = css.indexOf('@media (pointer:coarse){');
+  let fim = ini, fundo = 0;
+  if (ini >= 0) for (let i = css.indexOf('{', ini); i < css.length; i++) { if (css[i] === '{') fundo++; else if (css[i] === '}' && !--fundo) { fim = i; break; } }
+  const dedo = ini >= 0 ? css.slice(ini, fim) : '', fora = css.slice(0, Math.max(ini, 0)) + css.slice(fim);
+  const altura = +css.match(/#mineRows button\.ico\.ok\{[^}]*?\bheight:(\d+)px/)?.[1];
+  const sobra = +dedo.match(/#mineRows \.dupla>button\.ico:after\{inset:-(\d+)px/)?.[1];
+  const erros = [];
+  if (!dedo) erros.push('não achei o @media (pointer:coarse) no style.css');
+  else if (!altura || !sobra) erros.push('não achei a altura do ✔ (#mineRows button.ico.ok) ou a sobra dele no dedo (#mineRows .dupla>button.ico:after{inset:-Npx …})');
+  else if (altura + 2 * sobra < 44) erros.push(`no dedo o ✔ tem ${altura} + 2×${sobra} = ${altura + 2 * sobra}px de alvo, menos de 44`);
+  if (/button\.ico:after[^{]*\{[^}]*content/.test(fora)) erros.push('o :after do button.ico ganha área fora do @media (pointer:coarse): no mouse ela acende a linha vizinha');
+  regra('no dedo o ✔ do acerto tem 44px de alvo, no mouse não cresce', erros.join('; '));
+}
+
 // ---------- o site só publica o que está no .github/publica.txt, e nada que as páginas pedem fica de fora ----------
 // o pages.yml copia a lista pro _site e sobe só ele: arquivo que o site pede e ninguém pôs na lista dá 404 no ar,
 // e os testes não pegam, porque servem o repo inteiro. Confere cada src/href/url() e cada 'arquivo.ext' das páginas publicadas

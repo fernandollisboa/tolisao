@@ -5200,6 +5200,13 @@
       ],
     },
   ];
+  /** a frase da cobrança: a fase sai da idade da dívida, e dentro dela a frase roda a cada vez que a mesma pessoa é
+   *  cobrada @param {number} dias @param {number} vez @param {boolean} noNatal */
+  function fraseDeCobrar(dias, vez, noNatal) {
+    const fases = noNatal ? COBRANCAS_NATAL : COBRANCAS;
+    const { frases } = fases.find((f) => dias <= f.ate) || fases[0];
+    return frases[vez % frases.length];
+  }
   /** cobrar no zap, da linha de quem me deve: o link já entra como a pessoa, e o zap abre
    *  direto do toque (nada de await antes do window.open, senão o celular barra o pop-up) */
   function cobra(el) {
@@ -5215,9 +5222,12 @@
     mexe(roomKey(groupId), (o) => {
       o.charged = { ...(o.charged && typeof o.charged === 'object' ? o.charged : {}), [quem]: vez + 1 };
     });
-    const fases = natal() ? COBRANCAS_NATAL : COBRANCAS;
-    const { frases } = fases.find((f) => idadeDaDivida(quem).dias <= f.ate) || fases[0];
-    const lembra = frases[vez % frases.length](nameOf(quem), comSifrao(cents), nameOf(me), evento());
+    const lembra = fraseDeCobrar(idadeDaDivida(quem).dias, vez, natal())(
+      nameOf(quem),
+      comSifrao(cents),
+      nameOf(me),
+      evento(),
+    );
     const msg = `${lembra}${aniversario(quem)}${pix}\n\n${shareUrl(quem)}`;
     abreZap(msg);
   }
@@ -5348,12 +5358,24 @@
   // ---------- imagem da comanda (canvas) ----------
   // a comanda é uma nota de papel impressa em fonte de máquina: cada letra tem a mesma
   // largura, então tudo se conta em colunas, como numa impressora de cupom
+  // a comanda mostra só os itens mais novos: viagem de uma semana passava de 12 mil px e o
+  // Safari do iPhone não gera imagem acima de ~16 Mpx. O total soma tudo, o resto fica no link
+  const TETO_ITENS = 25;
+  /** os itens da comanda, do mais novo pro mais velho, até o teto; quantos ficaram de fora e o total de todos
+   *  @param {Expense[]} expenses */
+  function itensDaComanda(expenses) {
+    const todos = expenses.filter((e) => e.kind !== 'payment').reverse();
+    return {
+      items: todos.slice(0, TETO_ITENS),
+      fora: todos.length - Math.min(todos.length, TETO_ITENS),
+      totalCents: todos.reduce((a, e) => a + centavos(e), 0),
+    };
+  }
   async function renderReceipt() {
     await document.fonts.load("28px 'VT323'");
     const saldo = balances(),
       acerto = settlements(saldo);
-    const items = [...state.expenses.filter((e) => e.kind !== 'payment')].reverse();
-    const totalCents = items.reduce((a, e) => a + centavos(e), 0);
+    const { items, fora, totalCents } = itensDaComanda(state.expenses);
     const LARGURA = 720, // da imagem
       MARGEM = 24, // a borda escura em volta do papel
       RECUO = 36, // da beira do papel até o texto
@@ -5365,9 +5387,6 @@
       TINTA_CLARA = '#5a5a5a',
       PAPEL = '#efe9d8',
       VERDE = '#15703a';
-    // a comanda mostra só os itens mais novos: viagem de uma semana passava de 12 mil px e o
-    // Safari do iPhone não gera imagem acima de ~16 Mpx. O total soma tudo, o resto fica no link
-    const TETO_ITENS = 25;
     const agora = new Date();
     /** escreve a comanda inteira e diz em que altura ela acabou
      *  @param {CanvasRenderingContext2D} ctx */
@@ -5495,7 +5514,7 @@
       corte('ITENS');
       pula();
       if (!items.length) escreve('NADA ANOTADO');
-      for (const e of items.slice(0, TETO_ITENS)) {
+      for (const e of items) {
         escreve(comPontinhos(e.desc, reais(centavos(e))));
         const pagou = cabe(nameOf(e.payer), 14);
         marcaTexto(2, pagou.length, markForte(e.payer));
@@ -5536,9 +5555,9 @@
         }
         escreve(t.trimEnd(), TINTA_CLARA);
       }
-      if (items.length > TETO_ITENS) {
+      if (fora) {
         pula();
-        centraliza(`+ ${items.length - TETO_ITENS} ITENS · TUDO NO LINK`);
+        centraliza(`+ ${fora} ITENS · TUDO NO LINK`);
       }
       pula();
       escreve(comPontinhos('TOTAL', 'R$ ' + reais(totalCents)), TINTA_CLARA);

@@ -21,18 +21,18 @@
     "readme": "node specs/readme.cjs"
   },
   "devDependencies": {
-    "@cucumber/pretty-formatter": "^4.0.2",
+    "@cucumber/pretty-formatter": "^4.3.0",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.63.0",
+    "@playwright/test": "^1.66.1",
     "eslint": "^10.17.0",
     "eslint-plugin-no-unsanitized": "^4.1.5",
     "globals": "^17.15.0",
     "html-validate": "^11.30.0",
     "jsqr": "^1.4.0",
     "playwright-bdd": "^9.2.1",
-    "prettier": "^3.9.9",
+    "prettier": "^3.10.3",
     "stylelint": "^18.2.0",
     "stylelint-config-recommended": "^19.1.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }

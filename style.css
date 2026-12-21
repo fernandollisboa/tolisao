@@ -123,6 +123,10 @@ h2.longo{font-size:20px;letter-spacing:1px;white-space:nowrap}
 .fotoGrande{max-height:70vh;overflow:auto;margin:8px 0}
 .fotoGrande img{width:100%;display:block}
 .hr{border-top:2px dashed var(--rule);margin:12px 0}
+/* o título no meio da linha de corte (a nota e a tela inicial): a linha dos dois lados faz o papel dos *** (e, na tela
+   inicial, do .hr) */
+h2.corte,#overlayBox h2.corte{display:flex;align-items:center;gap:12px;margin:16px 0 8px}
+h2.corte:before,h2.corte:after{content:"";flex:1;border-top:2px dashed var(--rule)}
 .row{display:flex;align-items:baseline;line-height:1.7;position:relative;font-size:21px}
 .row .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
 .row .d{flex:1;border-bottom:2px dotted var(--rule);margin:0 6px 5px;min-width:14px}
@@ -194,7 +198,8 @@ h2.longo{font-size:20px;letter-spacing:1px;white-space:nowrap}
    que abre, os itens saem de trás da linha em leque, como os quitados antigos: todos do topo da lista (o --topo de cada
    um, medido no toque; as linhas têm alturas diferentes) e o de cima por cima. O .leque é do toque, não de cada render:
    um sync com a lista aberta não abre o leque de novo. As outras opções ficaram em docs/animacoes.md */
-#itemsBody{overflow:clip;margin-top:8px}
+/* a lista se estica até a borda do papel dos dois lados: o recorte não come o "novo" da margem */
+#itemsBody{overflow:clip;margin:8px -18px 0;padding:0 18px}
 /* o z-index do leque fica preso dentro da lista: o item sai de trás da linha (z-index 1 ali em cima), e o fundo
    dele não cobre a borda de baixo dela no abre e no fecha (#388) */
 #expenses{isolation:isolate}
@@ -208,6 +213,10 @@ h2.longo{font-size:20px;letter-spacing:1px;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){#itemsCaret span,#itemsHead.pisca,#itemsHead.pisca:before,#itemsHead.pisca #itemsCaret span,#itemsHead.pisca #itemsCaret path,#itemsHead.suave #itemsCaret,#itemsBody.leque #expenses>*{transition:none;animation:none}}
 /* a linha dos itens é um botão com moldura: as réguas em volta dela sobravam. Ficam só o espaço */
 #mine>.hr,#itemsSec>.hr{border-top-color:transparent}
+/* a régua embaixo do "Evento · sou" duplicava o título de baixo: some, mas fica no DOM (o app.js mede ela pro FAB) */
+#eventLine+.hr{border:0;height:0;margin:0;background:none;box-shadow:none}
+/* evento vazio, sem título de seção em cima: a caixa do "nada anotado" desce o bastante pra não ficar por baixo do zap */
+#chegada.hidden+#mine.hidden+#itemsSec.hidden+#settleHead.hidden+#settle>.empty.vazio:first-child{margin-top:40px}
 .row.total{font-size:24px;margin-top:10px} .row.total .v{font-size:24px}
 .bars{margin:18px auto 0;height:40px;width:230px} .bars svg{display:block;width:100%;height:100%}
 .empty{color:var(--muted);font-size:17px;text-align:center;padding:4px 0}
@@ -371,6 +380,7 @@ input.chip.nova{width:6.5em;flex:none;cursor:text;border-style:dashed;padding:2p
 .status{font-size:15px;color:var(--muted);text-transform:uppercase;text-align:center;margin-top:6px}
 /* o tema, no pé da nota: cada toque troca pro próximo */
 .tema{margin-top:8px;font-size:15px;text-transform:uppercase} #temaBtn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;cursor:pointer}
+.tema{display:flex;justify-content:center;align-items:center} .tema .sep{margin:0 8px;color:var(--ink2)} #privLink{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 .status:empty{display:none}
 .status.err{color:var(--red)}
 .hidden{display:none !important}
@@ -463,6 +473,9 @@ button.ico,button.danger,a.link.amb,#chegouFora,#whoBtn,.digital a.link{position
 #mineRows .row.sub .v{flex-shrink:0} #mineRows .row.sub .num{min-width:0} #mineRows .row.sub .d{margin:0 4px 5px;min-width:8px}
 /* os botões redondos ficam por cima do canto direito do papel: a linha do evento não passa por baixo deles */
 #eventLine{padding:0 48px}
+/* o "Sou" não fica sozinho no fim da linha: quebrando, desce junto do nome (30 letras cabem). Abaixo de 390 ele já tem linha própria */
+@media (min-width:390px){#whoLine{white-space:nowrap}}
+#eventLine.quebrou .sep{visibility:hidden}   /* o app.js mede: o "Sou" desceu, o " · " não fica pendurado (some sem mexer no layout) */
 /* celular estreito: evento numa linha, quem é você na outra, sem o ponto no meio */
 @media (max-width:389px){#eventLine>span{display:block} #eventLine>.sep{display:none}}
 /* a caixa do caderno em branco também abre o anotar */
@@ -505,9 +518,8 @@ button.ico.amb.minha{max-width:100%;text-transform:none;white-space:nowrap} butt
 #mineRows .row.hdr{font-size:15px;color:var(--ink2);line-height:1.4;margin-top:6px} #mineRows .row.hdr .v{font-size:15px;text-transform:uppercase} #mineRows .row.hdr .d{visibility:hidden}
 /* linha de quem eu devo: circulada à caneta, com a volta dupla de quem rabisca duas vezes */
 /* as duas voltas ficam em pseudo-elementos pra poderem ser desenhadas sem mexer no número */
-/* a volta é maior que a linha: sem folga ela encostava na de cima e na de baixo,
-   e a barriga da direita ia parar em cima da borda do papel */
-#settle .row.mine{margin:5px 0}
+/* a volta é maior que a linha e encosta na de cima e na de baixo: a linha não ganha folga, que a nota anda num passo
+   só (o dono escolheu assim) */
 .row.mine .v{position:relative;z-index:3;padding:2px 7px;margin:0 -5px;cursor:pointer}   /* acima do risco da linha vizinha */
 .row.mine .v:after{content:"";position:absolute;inset:-2px;border:2.5px solid var(--mk,#7a6a4a);border-radius:40% 60% 45% 55%/60% 45% 55% 40%;pointer-events:none}
 .row.mine .v:before{content:"";position:absolute;inset:-5px -4px -4px -5px;border:2px solid var(--mk,#7a6a4a);border-radius:55% 45% 60% 40%/45% 60% 40% 55%;opacity:.8;transform:rotate(1.5deg);pointer-events:none}
@@ -535,7 +547,25 @@ button.ico.amb.minha{max-width:100%;text-transform:none;white-space:nowrap} butt
 #gone>.c{margin-top:10px} #goneToggle{color:var(--muted)}
 button.edita{border-color:transparent;background:transparent;text-decoration:underline;padding:2px 6px;display:none}
 .item.open button.edita{display:inline-block}
-.tag{display:inline-block;border:1px solid var(--ink);padding:0 5px;font-size:13px;line-height:1.4;margin-right:6px;vertical-align:2px;text-transform:uppercase}
+/* o que chegou desde a última visita: faixa de marca-texto na cor de quem pagou atrás da linha e "novo" (ou "mudou")
+   de caneta, deitado na margem. Os dois ficam fora do fluxo: o nome não sai do alinhamento dos outros. O isolation
+   prende a faixa (z-index -1) atrás do texto da linha e na frente do papel */
+.row.nv{isolation:isolate}
+.row.nv:before{content:"";position:absolute;left:-6px;right:-6px;top:16%;bottom:12%;background:color-mix(in srgb,var(--ri,var(--ink)) 16%,transparent);z-index:-1;border-radius:3px 8px 4px 9px/9px 3px 8px 4px;transform:rotate(-.4deg);transform-origin:left;pointer-events:none}
+.row .tag{position:absolute;left:-9px;top:50%;font:9px/1 'Permanent Marker',cursive;letter-spacing:.5px;color:var(--ink);text-transform:lowercase;transform:translate(-50%,-50%) rotate(-90deg);white-space:nowrap}
+/* a faixa corre da esquerda pra direita e o "novo" se escreve (de baixo pra cima, que ele está deitado) */
+html[data-escuro] .row.nv:before{background:color-mix(in srgb,var(--ri,var(--ink)) 26%,transparent)}
+@keyframes marcaTexto{from{transform:rotate(-.4deg) scaleX(0)}}
+@keyframes escreve{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.row.nv.marca:before{animation:marcaTexto .4s ease-out both;animation-delay:var(--nd,0ms)}
+/* depois de escrito, o "novo" treme de caneta a cada 2,5 s (TREME_MS no app.js); o --nt põe a volta no compasso do
+   relógio, senão cada sync refazia a linha e recomeçava ela */
+@keyframes treme{0%,80%,100%{transform:translate(-50%,-50%) rotate(-90deg)}84%{transform:translate(-50%,-50%) rotate(-78deg) scale(1.25)}88%{transform:translate(-50%,-50%) rotate(-100deg) scale(1.25)}92%{transform:translate(-50%,-50%) rotate(-84deg) scale(1.1)}96%{transform:translate(-50%,-50%) rotate(-93deg)}}
+.row.nv .tag{animation:treme 2.5s ease-in-out var(--nt,0ms) infinite}
+.row.nv.marca .tag{animation:escreve .3s linear calc(var(--nd,0ms) + .3s) both,treme 2.5s ease-in-out calc(var(--nd,0ms) + .6s) infinite}
+#itemsBody.marcando .row.nv:before{animation:marcaTexto .4s ease-out .45s both}
+#itemsBody.marcando .row.nv .tag{animation:escreve .3s linear .75s both,treme 2.5s ease-in-out 1.05s infinite}
+@media (prefers-reduced-motion:reduce){.row.nv.marca:before,.row.nv .tag,.row.nv.marca .tag,#itemsBody.marcando .row.nv:before,#itemsBody.marcando .row.nv .tag{animation:none}}
 .day{font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:2px;text-align:center;margin:10px 0 2px}
 /* cada item é uma unidade: o nome e o "quem pagou" colados, e um fio pontilhado entre um item e outro.
    Aberto, o nome comprido quebra em vez de cortar */
@@ -686,9 +716,15 @@ button.ico.ok:active{transform:translate(2px,2px);box-shadow:none}
 .ev.aqui .l:before{content:"▸ "}
 .ev.aqui .l{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
 .ev .x{margin-left:8px}
-/* a soma de todos, em cima; o evento parado em que te devem troca a data por "há N dias" com a ampulheta em pixel, na tinta forte (o verde fica no valor) */
-.evtotal{text-align:center;font-size:20px;padding:0 0 5px;margin-bottom:3px;border-bottom:1px dashed var(--rule)}
-.evtotal b{font-weight:normal}
+/* o evento parado em que te devem troca a data por "há N dias" com a ampulheta em pixel, na tinta forte (o verde fica no valor) */
+/* o extrato, logo abaixo do título e acima de Meus eventos: me devem (ou eu devo) e já me pagaram. O me devem maior,
+   na tinta forte e com cor no valor; o já me pagaram miúdo e na tinta fraca. Sem nada pra mostrar, some */
+.evtotal{margin:0 0 2px} .evtotal .hr{margin:12px 0 8px}
+.evtotal:empty{display:none}
+.evtotal .row{font-size:16px;line-height:1.3}
+.evtotal .row.forte{font-size:20px}
+.evtotal .row .l{text-transform:none;color:var(--ink2)} .evtotal .row.forte .l{color:var(--ink)}
+.evtotal .row .v:not(.pos):not(.neg){color:var(--ink2)}
 .ev .parado{color:var(--ink)} .ev .parado .ampulheta{vertical-align:-1px;margin-right:6px}
 /* os quites antigos, recolhidos no fim como os itens apagados */
 .evs details.antigos>summary{display:block;list-style:none;cursor:pointer;text-align:center;text-transform:none;font-size:17px;color:var(--muted);margin:10px 0 2px}
@@ -771,7 +807,6 @@ button.qrbtn{display:inline-flex;align-items:center;gap:8px;margin-top:16px;box-
 #overlayBox .pessoa.nova.digitando{border-style:solid;border-color:var(--cor);box-shadow:2px 2px 0 var(--cor);background:var(--card)}
 #overlayBox .pessoa.nova.digitando .bola{border:0}
 /* a chegada: quem veio pelo link do grupo escolhe o nome no topo da nota */
-#chegada h2{margin-top:0}
 #chegada .linkpras{margin:4px 0 10px}
 #chegada .c{text-transform:none;font-size:17px}
 #chegada .hr{margin-top:14px}
@@ -904,7 +939,7 @@ html[data-tema=neon] .paper{box-shadow:0 14px 40px rgba(0,0,0,.8),0 0 60px rgba(
 html[data-tema=neon] h1,html[data-tema=neon] h2{text-shadow:0 0 2px rgba(255,255,255,.6),0 0 10px rgba(214,0,106,.55),0 0 22px rgba(214,0,106,.3)}
 html[data-tema=neon] .pos,html[data-tema=neon] .pos *{text-shadow:0 0 8px rgba(46,242,160,.55)}
 html[data-tema=neon] .neg,html[data-tema=neon] .neg *{text-shadow:0 0 8px rgba(255,77,109,.55)}
-html[data-tema=neon] .hr{border-top-color:#8a3f8f;box-shadow:0 0 6px rgba(214,0,106,.35)}
+html[data-tema=neon] .hr,html[data-tema=neon] h2.corte:before,html[data-tema=neon] h2.corte:after{border-top-color:#8a3f8f;box-shadow:0 0 6px rgba(214,0,106,.35)}
 /* grafite: boteco de madrugada, papel grafite quente e tinta creme; o neon fica só no quite */
 html[data-tema=grafite]{--acento:#ff8a2a;--card:#29221f;--afundado:#1c1715;--sombra:#463b33;--amber:#d9782a;--wood:#160f0b;--paper:#1f1a1c;--ink:#eee3cf;--ink2:#c4b49a;--rule:#6f6259;--muted:#9a8b7c;--red:#ff6b6b;--green:#46d98a;
   --cobra:#5cc4b3;--recebi:#7db8e0;--perdoa:#e8936c;
@@ -918,7 +953,7 @@ html[data-tema=natal]{--wood:#123a2a;--natal:#b3121f;--pinho:#1d5c3a}
 /* o fundo é o do html: o body fica transparente pra neve que cai (no fim) passar por baixo da nota */
 html[data-tema=natal] body{background:transparent}
 html[data-tema=natal] h1{color:var(--natal)}
-html[data-tema=natal] .hr{border-top:0;height:2px;background:repeating-linear-gradient(90deg,var(--natal) 0 9px,transparent 9px 14px,var(--pinho) 14px 23px,transparent 23px 28px)}
+html[data-tema=natal] .hr,html[data-tema=natal] h2.corte:before,html[data-tema=natal] h2.corte:after{border-top:0;height:2px;background:repeating-linear-gradient(90deg,var(--natal) 0 9px,transparent 9px 14px,var(--pinho) 14px 23px,transparent 23px 28px)}
 html[data-tema=natal] :is(#mine,#itemsSec)>.hr{background:none}
 html[data-tema=natal] #overlay,html[data-tema=natal] #sheet{background:rgba(6,28,18,.74)}
 /* o compartilhar vazado deixava o ícone escuro em cima do pinheiro: no natal o vidro é de papel */

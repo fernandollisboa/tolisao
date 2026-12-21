@@ -345,6 +345,17 @@ async function decide(env, id, sala, pessoa, agora) {
   return { tipo: 'lembrete', marcas: [marca] };
 }
 
+/** o evento sumiu do banco: apaga as inscrições dele e, de quem ficou sem nenhuma, o tok. A inscrição de menos de um
+ * dia fica: o evento novo pode ainda não ter chegado no banco. Gasta uma remoção do KV por chave, nenhum fetch
+ * @param {Env} env @param {string} id @param {Map<string, { name: string, metadata?: any }[]>} gente @param {number} agora */
+async function esquece(env, id, gente, agora) {
+  for (const [pessoa, subs] of gente) {
+    const velhas = subs.filter((k) => agora - (+k.metadata?.em || 0) > DIA);
+    for (const k of velhas) await env.KV.delete(k.name);
+    if (velhas.length === subs.length) await env.KV.delete(`tok:${id}:${pessoa}`);
+  }
+}
+
 /** a diva cobra sozinha: quem tem a receber ganha um push no mêsversário de cada dívida (15 dias, depois todo
  * mês), e, sem aniversário, num evento parado, no máximo um por semana.
  * o texto quem escreve é o sw.js, que relê o evento. Devolve quantos pushes chegaram
@@ -371,7 +382,9 @@ export async function lembra(env, agora = Date.now()) {
     resta--;
     try {
       const r = await fetch(`${env.FIREBASE_DB}/rooms/${id}.json`, { cache: 'no-store' });
-      const sala = r.ok ? await r.json() : null;
+      const sala = r.ok ? await r.json() : undefined;
+      // o banco respondeu que o evento não existe (a limpeza dos 2 anos, ou apagado na mão): a inscrição sai
+      if (sala === null) await esquece(env, id, gente, agora);
       if (!sala) continue;
       for (const [pessoa, subs] of gente) {
         if (subs.length > resta) continue;

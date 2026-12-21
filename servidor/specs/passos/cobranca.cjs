@@ -24,6 +24,28 @@ Given('{int} eventos em que a Ana está inscrita em {int} aparelhos', async func
       await this.inscreve('ana', k * 100 + i, tokDe('ana'), i.toString(16).padStart(64, '0'));
 });
 
+// ---------- o evento que sumiu ----------
+Given(/^que (?:a|o) (\w+) se inscreveu com o aparelho (\d+) há (\d+) dias$/, async function (nome, n, dias) {
+  const id = pessoaId(nome);
+  await this.inscreve(id, +n);
+  // a inscrição guarda quando foi feita: o cenário volta o relógio dela
+  for (const [k, x] of this.env.KV.m)
+    if (k.startsWith(`sub:${SALA}:${id}:`) && x.metadata?.endpoint?.endsWith(`/${n}`))
+      x.metadata = { ...x.metadata, em: this.agora - dias * DIA };
+});
+Given('que o evento foi apagado do banco', function () {
+  this.sala = null;
+});
+Given('que o banco está fora do ar', function () {
+  this.bancoFora = true;
+});
+Then(/^o tok d[ao] (\w+) não fica mais guardado$/, async function (nome) {
+  assert.equal(await this.env.KV.get(`tok:${SALA}:${pessoaId(nome)}`), null);
+});
+Then(/^o tok d[ao] (\w+) continua guardado$/, async function (nome) {
+  assert.ok(await this.env.KV.get(`tok:${SALA}:${pessoaId(nome)}`));
+});
+
 // ---------- o cron ----------
 /** roda o cron como a Cloudflare roda (o trabalho vem pelo waitUntil); com "hoje é …" escolhido, chama direto com o relógio dele */
 async function cron(mundo) {

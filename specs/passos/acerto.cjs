@@ -58,11 +58,6 @@ When('eu toco duas vezes no carimbo do pagamento {string}', async ({ mundo }, tx
 Then('nenhum cartão abre', async ({ mundo }) => { await expect(mundo.p.locator('#overlay')).toBeHidden(); });
 When('eu desfaço o pagamento {string}', async ({ mundo }, txt) => { await desfaz(mundo.p, txt); await mundo.p.click('#okBtn'); });
 Then('o pagamento {string} está carimbado {string}', async ({ mundo }, txt, selo) => { await expect(pago(mundo.p, txt).locator('.stamp', { hasText: selo })).toHaveCount(1); });
-Then('o pagamento {string} está carimbado {string} por {word}', async ({ mundo }, txt, selo, quem) => {
-  const l = pago(mundo.p, txt).filter({ has: mundo.p.locator('.stamp', { hasText: selo }) });
-  await expect(l.locator('.stamp')).toHaveText(selo);
-  await expect(l.locator('xpath=following-sibling::*[1]')).toHaveText(`por ${quem}`);
-});
 Then('o pagamento {string} continua carimbado', async ({ mundo }, txt) => {
   const selo = pago(mundo.p, txt).locator('.stamp');
   await expect(selo).toBeVisible(); await expect(selo).toHaveText('PAGO');
@@ -156,11 +151,14 @@ const pagaNoBanco = async (mundo, pagos, extra = {}) => {
   await expect.poll(() => mundo.p.evaluate(([k, ids]) => { const v = JSON.parse(localStorage.getItem(k) || '{}').paysSeen || [];
     return ids.every(i => v.includes(i)); }, [`tolisa:${mundo.sala}`, ids])).toBe(true);
 };
-// a minha nota fica velha: o pagamento entra no banco e ninguém avisa esta aba
+// a minha nota fica velha: o pagamento entra no banco com o cartão do recebi já aberto, e ninguém avisa esta aba.
+// Gravar antes do clique deixava o poll (a cada 6 s, em tempo real) trazer o pagamento primeiro: a linha sumia e o clique esperava à toa
 When('o/a {word} paga R$ {num} pro/pra {word} em outro aparelho, antes da minha nota atualizar', async ({ mundo }, quem, valor, pra) => {
-  const sala = mundo.banco.arvore.rooms[mundo.sala];
-  sala.expenses = [...(sala.expenses || []), { id: 'pgfora', kind: 'payment', desc: 'Pagamento', amount: valor,
-    payer: mundo.pessoa(quem).id, among: [mundo.pessoa(pra).id], at: Date.now(), by: quem }];
+  mundo.comCartaoAberto = () => {
+    const sala = mundo.banco.arvore.rooms[mundo.sala];
+    sala.expenses = [...(sala.expenses || []), { id: 'pgfora', kind: 'payment', desc: 'Pagamento', amount: valor,
+      payer: mundo.pessoa(quem).id, among: [mundo.pessoa(pra).id], at: Date.now(), by: quem }];
+  };
 });
 Then('o banco tem {int} pagamento(s) da/do {word} pro/pra {word}', async ({ mundo }, n, quem, pra) => {
   const de = mundo.pessoa(quem).id, para = mundo.pessoa(pra).id;
@@ -180,9 +178,12 @@ Then('não aparece aviso de pagamento', async ({ mundo }) => { await expect(mund
 
 // quem recebe age na própria linha de Minha conta: o recebi, e no cartão dele o perdoar (dívida pequena e de ontem)
 const linhaDe = (p, nome) => p.locator('#mineRows .row.sub').filter({ has: p.locator('.nm', { hasText: nome }) });
-const perdoa = async (p, nome) => {
+const perdoa = async (mundo, nome) => {
+  const p = mundo.p;
   await p.evaluate(() => { window.__aberto = null; });
-  await linhaDe(p, nome).locator('[data-recebi]').click(); await p.click('#perdoaBtn');
+  await linhaDe(p, nome).locator('[data-recebi]').click();
+  if (mundo.comCartaoAberto) { await p.waitForSelector('#perdoaBtn'); mundo.comCartaoAberto(); mundo.comCartaoAberto = null; }
+  await p.click('#perdoaBtn');
 };
 When('eu marco que recebi da/do {word}', async ({ mundo }, nome) => {
   await linhaDe(mundo.p, nome).locator('[data-recebi]').click(); await mundo.p.click('#okBtn');
@@ -200,11 +201,11 @@ const perdoaveis = async (p) => {
 };
 // o cartão do "Perdoado!" fecha sem avisar; se a nota já estava quitada, ele nem abre
 When('eu perdoo a/o {word}', async ({ mundo }, nome) => {
-  await perdoa(mundo.p, nome);
+  await perdoa(mundo, nome);
   await mundo.p.waitForFunction(() => document.querySelector('#quitOk') || /quitado/i.test(document.querySelector('#toast')?.textContent || ''));
   if (await mundo.p.locator('#quitOk').count()) await mundo.p.click('#quitOk');
 });
-When('eu perdoo a/o {word} e aviso no zap', async ({ mundo }, nome) => { await perdoa(mundo.p, nome); await mundo.p.click('#waAviso'); });
+When('eu perdoo a/o {word} e aviso no zap', async ({ mundo }, nome) => { await perdoa(mundo, nome); await mundo.p.click('#waAviso'); });
 Then('o zap abre com o perdão dos R$ {num} da/do {word}', async ({ mundo }, valor, nome) => {
   await expect.poll(() => mundo.p.evaluate(() => window.__aberto)).not.toBeNull();
   const msg = await mundo.p.evaluate(() => decodeURIComponent(window.__aberto.split('text=')[1]).replace(/\u00a0/g, ' '));

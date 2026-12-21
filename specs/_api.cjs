@@ -49,7 +49,8 @@ class Api {
 }
 
 // um celular que aceita aviso: permissão concedida no toque e uma inscrição de push de mentira.
-// O headless não fala com serviço de push nenhum, então o navigator.serviceWorker também é de mentira
+// O headless não fala com serviço de push nenhum, então o navigator.serviceWorker também é de mentira.
+// window.__jaInscrito: o celular já estava inscrito de uma visita antes (a inscrição de verdade sobrevive à página)
 function celularComAviso() {
   const w = /** @type {any} */ (window);
   let permissao = 'default';
@@ -58,7 +59,7 @@ function celularComAviso() {
   w.PushManager ||= function PushManager() {};
   let sub = null;
   const nova = () => ({ endpoint: 'https://push.exemplo/celular-de-teste', toJSON() { return { endpoint: this.endpoint, keys: { p256dh: 'BFalsa', auth: 'falsa' } }; }, unsubscribe: async () => { sub = null; return true; } });
-  const reg = { pushManager: { getSubscription: async () => sub, subscribe: async () => (sub = nova()) } };
+  const reg = { pushManager: { getSubscription: async () => sub || (w.__jaInscrito ? (sub = nova()) : null), subscribe: async () => (sub = nova()) } };
   Object.defineProperty(navigator, 'serviceWorker', { value: { register: async () => reg, ready: Promise.resolve(reg) } });
 }
 

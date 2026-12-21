@@ -42,6 +42,9 @@ jobs:
       - name: Tira as fotos de conta
         # as contas de verdade, a base pra testar a foto da conta: uns MB por foto que ninguém abre no site
         run: rm -rf specs/contas
+      - name: Tira o estúdio da térmica
+        # ferramenta local que puxa script de CDN sem integrity: no mesmo domínio do app, leria o localStorage dele
+        run: rm -rf docs/termica
       # um artefato por tentativa: no re-run (o Pages às vezes dá 500) o da tentativa anterior
       # continua no mesmo run, e com dois de mesmo nome o deploy-pages se recusa
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

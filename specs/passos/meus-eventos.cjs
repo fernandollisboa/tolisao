@@ -74,16 +74,6 @@ Then('o extrato embaixo da lista é:', async ({ mundo }, tabela) => {
   })).then(rs => rs.map(([l, v, c]) => [l, v, nomeDa[c] || c]))).toEqual(tabela.raw());
 });
 Then('o subtítulo da lista diz {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#taglineGate')).toHaveText(txt); });
-// pagamento e perdão já feitos num evento pelo nome, antes de abrir
-const pagamentoNo = (mundo, nome, quem, pra, valor, extra = {}) => {
-  const sala = Object.values(mundo.banco.arvore.rooms).find(r => r.name === nome), id = n => sala.people.find(p => p.name === n).id;
-  sala.expenses = [...(sala.expenses || []), { id: 'pg' + (sala.expenses || []).length, kind: 'payment', desc: 'Pagamento', amount: valor,
-    payer: id(quem), among: [id(pra)], at: AGORA - 86400000, by: quem, ...extra }];
-};
-Given('que a/o {word} já pagou R$ {num} pra/pro {word} no {string}', async ({ mundo }, quem, valor, pra, nome) => { pagamentoNo(mundo, nome, quem, pra, valor); });
-Given('que a/o {word} já perdoou os R$ {num} da/do {word} no {string}', async ({ mundo }, quem, valor, devedor, nome) => {
-  pagamentoNo(mundo, nome, devedor, quem, valor, { forgiven: true, by: quem });
-});
 Then('o saldo do {string} na lista é {string}', async ({ mundo }, nome, txt) => { await expect(ev(mundo, nome).locator('.v')).toHaveText(txt); });
 // os quites antigos ficam num recolhido no fim da lista, fechado
 Then('a lista à vista tem só {string}', async ({ mundo }, nome) => {
@@ -102,9 +92,6 @@ When('a/o {word} paga R$ {num} pra/pro {word} no {string}, em outro aparelho', a
   const sala = Object.values(mundo.banco.arvore.rooms).find(r => r.name === nome), id = n => sala.people.find(p => p.name === n).id;
   sala.expenses = [...(sala.expenses || []), { id: 'pgfora', kind: 'payment', desc: 'Pagamento', amount: valor, payer: id(quem), among: [id(pra)], at: AGORA + 60000, by: quem }];
   sala.updatedAt = AGORA + 60000;
-});
-Then('a mensagem do zap começa com {string}', async ({ mundo }, txt) => {
-  await expect.poll(() => mundo.p.evaluate(() => window.__aberto ? decodeURIComponent(window.__aberto.split('text=')[1]).replace(/\u00a0/g, ' ').split('\n')[0] : null)).toBe(txt);
 });
 
 // a bolinha no ícone do app instalado

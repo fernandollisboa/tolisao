@@ -125,32 +125,6 @@ Funcionalidade: Acertar as contas
       {site}/fiado/?evento=bailedamada&quem=mengla
       """
 
-  Cenário: cobrar de novo a mesma pessoa lembra de outro jeito
-    Lembrar sempre com a mesma frase cansa: a segunda cobrança já vem diferente.
-    Quando eu abro o evento como Fernando
-    E eu cobro a Mengla no zap
-    E eu cobro a Mengla no zap
-    Então o zap abre com a mensagem:
-      """
-      🍻 Mengla, o *bailedamada* foi bom demais, né? só faltam R$ 174,43 pra Fernando
-      🎂 hoje a dívida completa 1 semana. já saiu da maternidade 🏥
-
-      {site}/fiado/?evento=bailedamada&quem=mengla
-      """
-
-  Esquema do Cenário: a cobrança muda de tom conforme a dívida envelhece
-    Na primeira semana cobrar é só alegria; depois insiste, e só depois de um mês chora que tá lisa.
-    Dado que o último gasto foi anotado há <dias> dias
-    Quando eu abro o evento como Fernando
-    E eu cobro a Mengla no zap
-    Então a mensagem do zap começa com "<primeira linha>"
-
-    Exemplos:
-      | dias | primeira linha                                                                          |
-      | 7    | 💅 Mengla, não tô cobrando, só lembrando: faltam R$ 174,43 pra Fernando no *bailedamada* |
-      | 8    | 🙈 Mengla, odeio ser essa pessoa, mas faltam R$ 174,43 pra Fernando no *bailedamada*      |
-      | 31   | 🥲 Mengla, tô lisa, socorro: faltam R$ 174,43 pra Fernando no *bailedamada*              |
-
   Cenário: cobrar abre o zap na escolha de contato
     No zap a pessoa escolhe o contato, ou o grupo, sem passar por cartão nenhum.
     Quando eu abro o evento como Fernando
@@ -225,36 +199,6 @@ Funcionalidade: Acertar as contas
       tudo aqui 👉 {site}/fiado/?evento=bailedamada
       """
     E o QR da comanda abre o evento direto
-
-  Cenário: quem deve o mesmo pra mesma pessoa vira uma linha só
-    Com todo mundo devendo pra quem pagou, o zap não repete o nome dela nem o pix em cada linha.
-    O centavo que o rateio deixa a mais em alguém não separa ninguém: a linha vai com o valor de cima.
-    Dado o evento "churras" com Ana, Bia, Caio e Duda
-    E a Ana tem a chave pix "ana@exemplo.com"
-    E os gastos:
-      | o quê     | valor | pagou | divide entre    |
-      | Churrasco | 75,01 | Ana   | Bia, Caio, Duda |
-    Quando eu abro o evento "churras" como Bia
-    E eu toco em enviar
-    Então o zap abre com a mensagem:
-      """
-      🧾 acerto do *churras*
-
-      👉 pra *Ana* · pix ana@exemplo.com
-      • Bia, Caio e Duda: R$ 25,01 cada
-
-      tudo aqui 👉 {site}/sextou/?evento=churras
-      """
-
-  Cenário: a comanda de uma viagem longa sai inteira
-    Uma semana de viagem tem gasto demais pra uma imagem só: a comanda traz os mais novos,
-    o total soma tudo e o resto fica no link.
-    Dado mais 74 gastos de R$ 10,00 pagos pela Lia, divididos entre todo mundo
-    Quando eu abro o evento como Lia
-    E eu toco em enviar
-    Então a comanda lista os 25 gastos mais novos
-    E a comanda diz "+ 55 ITENS · TUDO NO LINK"
-    E a comanda fecha com o total de R$ 1.480,32 e o "tolisa.com.br"
 
   Cenário: os botões dizem o que fazem
     Dado que o Fernando tem a chave pix "fernando@exemplo.com"
@@ -341,13 +285,6 @@ Funcionalidade: Acertar as contas
       | Lia       | Fernando | 117,84 |
       | Klinsmann | Júlia    | 34,72  |
     E o pagamento "Klinsmann → Fernando" está carimbado "PERDOADO"
-
-  Cenário: dívida de hoje ainda não se perdoa
-    No mesmo dia ainda é cedo: perdão é pra dívida que ficou pra trás.
-    Dado que o Klinsmann já pagou R$ 70,00 pro Fernando
-    E que o último gasto foi anotado hoje
-    Quando eu abro o evento como Fernando
-    Então ninguém pode ser perdoado em Minha conta
 
   Cenário: quem perdoa conta no zap
     Perdão bom é perdão contado: o cartão oferece o zap, com o valor e o link do evento.

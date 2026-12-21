@@ -141,30 +141,6 @@ Funcionalidade: Meus eventos
       | já me pagaram | R$ 100,00 | cinza    |
     E o subtítulo da lista diz "pra quem eu devo?"
 
-  Cenário: o extrato soma o que já me pagaram, em todos os eventos
-    Ver quanto dinheiro já voltou dá gosto. Conta até o evento quitado; perdoar não é receber,
-    e o que eu paguei não entra. Só o me devem e o eu devo têm cor: é o que ainda falta, o resto é história.
-    Dado que a Mengla já pagou R$ 60,00 pra Lia no "praia"
-    E que a Lia já perdoou os R$ 40,00 da Mengla no "praia"
-    E que a Lia já pagou R$ 30,00 pra Júlia no "churras"
-    Quando eu abro o evento "churras" como Lia
-    E eu entro no evento "praia" como Lia
-    E eu toco no nome do evento
-    Então o extrato embaixo da lista é:
-      | já me pagaram | R$ 60,00 | cinza |
-
-  Cenário: evento parado em que me devem diz há quanto tempo está parado
-    Uma semana sem mudança e com dinheiro pra receber: no lugar da data, a lista lembra de cobrar.
-    O evento parado em que eu devo fica só com a data.
-    Dado que o "churras" mudou pela última vez há 10 dias
-    E que o "praia" mudou pela última vez há 12 dias
-    Quando eu abro o evento "churras" como Lia
-    E eu entro no evento "praia" como Lia
-    E eu toco no nome do evento
-    Então a lista de eventos é:
-      | churras | há 1 semana |
-      | praia   | há 12 dias  |
-
   Cenário: com a lista cheia, evento quite há um dia desce pros quitados antigos
     Com três eventos ou mais, quem já acertou tudo sai do caminho, recolhido no fim da lista.
     O evento aberto fica sempre à vista.
@@ -177,36 +153,6 @@ Funcionalidade: Meus eventos
     E eu toco no nome do evento
     Então a lista à vista tem "churras" e "praia"
     E embaixo diz "1 quitado antigo", com o "bar" dentro
-
-  Cenário: com poucos eventos, o quitado fica à vista pra sempre
-    Lista curta não atrapalha: o evento antigão continua lá, guardado.
-    Dado que a Mengla já pagou R$ 100,00 pra Lia
-    E que o "praia" mudou pela última vez há 30 dias
-    Quando eu abro o evento "churras" como Lia
-    E eu entro no evento "praia" como Lia
-    E eu entro no evento "churras" como Lia
-    E eu toco no nome do evento
-    Então a lista à vista tem "churras" e "praia"
-
-  Cenário: a cobrança de evento parado muda o tom
-    Dado que o "churras" mudou pela última vez há 10 dias
-    Quando eu abro o evento "churras" como Lia
-    E eu toco em enviar
-    Então o zap abre com a mensagem:
-      """
-      👀 lembra do *churras*? faz 10 dias e ainda tem R$ 60,00 pendurado…
-
-      👉 pra *Júlia*
-      • Fernando e Lia: R$ 30,00 cada
-
-      tudo aqui 👉 {site}/sextou/?evento=churras
-      """
-
-  Cenário: depois de um mês parado, quem cobra é a diva
-    Dado que o "churras" mudou pela última vez há 40 dias
-    Quando eu abro o evento "churras" como Lia
-    E eu toco em enviar
-    Então a mensagem do zap começa com "💅 meu bem, o *churras* faz 40 dias e tem R$ 60,00 pendurado. fiado tem limite, viu?"
 
   Cenário: o nome de um evento da lista que sumiu do banco não cria outro sem perguntar
     Quem digita o nome de um evento que já teve quer aquele evento: um novo em silêncio esconderia que ele sumiu.

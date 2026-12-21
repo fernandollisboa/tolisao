@@ -23,6 +23,8 @@ class Banco {
   pega(partes) { return pega(this.arvore, partes); }
   // o PUT que as regras deixaram: grava (ou apaga, se null) no caminho
   poe(partes, v) {
+    // a árvore é objeto comum: __proto__ no caminho mexeria no protótipo de todo objeto do processo
+    if (partes.some(p => p === '__proto__' || p === 'constructor' || p === 'prototype')) return;
     const pai = partes.slice(0, -1).reduce((n, p) => (n[p] ||= {}), this.arvore), k = partes.at(-1);
     if (v == null) delete pai[k]; else pai[k] = v;
   }
@@ -36,6 +38,8 @@ class Banco {
     const partes = rota.replace(/\.json$/, '').split('/').filter(Boolean);
     const json = (status, v) => ({ status, corpo: v });
     const nega = () => json(401, { error: 'Permission denied' });
+    // nenhuma regra nossa deixa gravar nessas chaves, e aqui elas viram o protótipo (o Firebase só as guardaria)
+    if (partes.some(p => p === '__proto__' || p === 'constructor' || p === 'prototype')) return nega();
     if (partes[0] === 'pix') {
       if (this.atrasoPix) await new Promise(ok => setTimeout(ok, this.atrasoPix));
       if (this.pixPreso?.m === m) await this.pixPreso.p;

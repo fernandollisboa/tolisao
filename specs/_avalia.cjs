@@ -61,7 +61,7 @@ function acha(regras, partes) {
   let no = regras.rules, vars = {};
   const nos = [{ no, vars }];
   for (const p of partes) {
-    const k = no && (p in no ? p : Object.keys(no).find((c) => c.startsWith('$')));
+    const k = no && (Object.hasOwn(no, p) ? p : Object.keys(no).find((c) => c.startsWith('$')));
     no = k ? no[k] : null;
     if (k && k !== p) vars = { ...vars, [k]: p };
     nos.push({ no, vars });

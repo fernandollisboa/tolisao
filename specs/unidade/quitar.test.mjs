@@ -31,7 +31,7 @@ const PAGINA = `
   const fetch = (...a) => aba.rede(...a);
   const room = () => gaveta, setRoom = (k, v) => { gaveta[k] = structuredClone(v); };
   const cacheSave = () => setRoom('snapshot', state), render = () => {}, avisaPagos = () => {}, sincronizou = () => {};
-  const setStatus = () => {}, cutucaApi = () => aAvisar.clear(), showLost = () => {}, toast = (t) => avisos.push(t);
+  const setStatus = () => {}, cutucaApi = () => aAvisar.clear(), showLost = () => { aba.sumiu = true; }, toast = (t) => avisos.push(t);
   const semCartao = () => true, fechaPorFora = () => {}, $ = () => null;
   const aba = { avisos, gaveta, get state() { return state; }, get parado() { return !saving; },
     entra(sala, quem, s) { groupId = sala; me = quem; state = s; porSubir = lePorSubir(gaveta.unsentPays); } };
@@ -267,4 +267,87 @@ test('o que está estragado na gaveta não trava o sync', () => {
   });
   assert.deepEqual(lePorSubir(undefined), {});
   assert.deepEqual(lePorSubir('oi'), {});
+});
+
+// trocar de evento sem recarregar, com o sync do evento de antes em voo: a resposta que chega é da sala velha, e não
+// pode entrar na nota nova (#479). O fim do sync roda de novo, pro evento novo
+const PRAIA = { v: 2, name: 'praia', updatedAt: 1, people: [{ id: 'zeca', name: 'Zeca', at: 1 }], expenses: [] };
+const duda = { id: 'duda', name: 'Duda', at: 2 };
+
+test('trocou de evento no meio do sync: um evento não entra no outro', async (t) => {
+  /** abre a praia no aparelho, com a Duda anotada aqui e ainda não no banco */
+  const troca = (ev, x, praia) => x.aba.entra(praia, 'zeca', x.clean({ ...PRAIA, people: [...PRAIA.people, duda] }));
+  const confere = (ev, x, praia) => {
+    const sala = x.clean(ev.banco.arvore.rooms[praia]);
+    assert.deepEqual(
+      sala.people.map((p) => p.id),
+      ['zeca', 'duda'],
+    );
+    assert.deepEqual(sala.expenses, []);
+    assert.deepEqual(
+      x.aba.state.people.map((p) => p.id),
+      ['zeca', 'duda'],
+    );
+    assert.equal(x.aba.sumiu, undefined);
+  };
+  for (const ms of [0, 5, 15, 25, 35])
+    await t.test(`troca ${ms} ms depois do poll sair`, async () => {
+      const ev = evento(),
+        praia = ev.banco.sala(structuredClone(PRAIA)),
+        bia = ev.aparelho('bia', 40);
+      const antes = structuredClone(ev.banco.arvore.rooms[ev.id]);
+      bia.sync();
+      await espera(ms);
+      troca(ev, bia, praia);
+      while (!bia.aba.parado) await espera(1);
+      confere(ev, bia, praia);
+      assert.deepEqual(ev.banco.arvore.rooms[ev.id], antes);
+    });
+  await t.test('troca com a gravação levando 412', async () => {
+    const ev = evento(),
+      praia = ev.banco.sala(structuredClone(PRAIA)),
+      bia = ev.aparelho('bia', 4);
+    bia.aba.state.expenses.push(gasto('g2', 30, 'bia', ['ana', 'bia']));
+    // a Ana anota no churras enquanto a Bia grava, e a Bia vai pra praia antes da resposta
+    ev.banco.noMeio = () => {
+      ev.anota(gasto('g3', 20, 'ana', ['ana', 'caio']));
+      troca(ev, bia, praia);
+      return true;
+    };
+    await bia.sync();
+    while (!bia.aba.parado) await espera(1);
+    confere(ev, bia, praia);
+    assert.deepEqual(
+      ev.banco.arvore.rooms[ev.id].expenses.map((e) => e.id),
+      ['g1', 'g3'],
+    );
+  });
+  await t.test('o evento de antes sumiu do banco: a nota nova não diz que sumiu', async () => {
+    const ev = evento(),
+      praia = ev.banco.sala(structuredClone(PRAIA)),
+      bia = ev.aparelho('bia', 40);
+    delete ev.banco.arvore.rooms[ev.id];
+    bia.sync();
+    await espera(5);
+    troca(ev, bia, praia);
+    while (!bia.aba.parado) await espera(1);
+    confere(ev, bia, praia);
+  });
+});
+
+test('trocou de evento enquanto o quitei conferia: o pagamento não cai no outro', async () => {
+  // a mesma turma nos dois eventos (o trazer a turma): a Bia deve pra Ana nos dois
+  const ev = evento(),
+    praia = ev.banco.sala(structuredClone({ ...CHURRAS, name: 'praia' })),
+    bia = ev.aparelho('bia', 40);
+  const pago = bia.marcaPago('bia', 'ana', 5000, false);
+  await espera(5);
+  bia.aba.entra(praia, 'bia', bia.clean({ ...CHURRAS, name: 'praia' }));
+  assert.equal(await pago, false);
+  while (!bia.aba.parado) await espera(1);
+  assert.deepEqual(
+    bia.aba.state.expenses.map((e) => e.id),
+    ['g1'],
+  );
+  assert.deepEqual(ev.pagos(), []);
 });

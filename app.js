@@ -680,10 +680,15 @@
     /** @type {() => void} */ let terminou = () => {};
     emCurso = new Promise((ok) => (terminou = ok));
     let deuCerto = false;
+    // trocou de evento sem recarregar (openGroup) com este em voo: o que volta do banco é da sala velha, e mesclado
+    // na nota nova punha a gente e os gastos de um evento no outro, e gravava (#479). Desiste e roda de novo, pro novo
+    const sala = groupId,
+      trocou = () => groupId !== sala;
     try {
       // outro aparelho gravou no meio: baixa de novo e mescla por cima do que ele gravou
       for (let vez = 1; ; vez++) {
-        const { data: remote, etag } = await baixa(groupId);
+        const { data: remote, etag } = await baixa(sala);
+        if (trocou()) break;
         const avisa = junta(remote);
         const agora = canon(state),
           changed = agora !== canon(remote);
@@ -697,16 +702,26 @@
         avisa();
         if (!changed) break;
         try {
-          await apiPut(groupId, state, etag);
+          await apiPut(sala, state, etag);
           break;
         } catch (e) {
+          if (trocou()) break;
           if (!e.mudou || vez === 3) throw e;
         }
+      }
+      if (trocou()) {
+        deNovo = deuCerto = true;
+        return;
       }
       cutucaApi(); // o banco já tem o pagamento: agora a API acha ele lá
       deuCerto = true;
       sincronizou();
     } catch (e) {
+      // o erro é da sala velha: o sumiu e o offline seriam ditos na nota nova
+      if (trocou()) {
+        deNovo = deuCerto = true;
+        return;
+      }
       if (e.notFound) return showLost();
       setStatus('Offline · ' + SEM_REDE, true);
     } finally {
@@ -1198,6 +1213,7 @@
     noBanco(pixUrl(pid, '', sala), { method: 'PUT', body: JSON.stringify({ key, tok }) });
   async function loadPixKeys() {
     /** @type {Record<string, string>} */ const out = {};
+    const sala = groupId;
     await Promise.all(
       state.people.map(async (p) => {
         // rede engasgou ou o banco falhou: fica a chave que já tinha. Só some quando o banco diz que não tem
@@ -1213,6 +1229,7 @@
         } catch {}
       }),
     );
+    if (groupId !== sala) return; // trocou de evento no meio: as chaves são do outro (#479)
     const changed = JSON.stringify(out) !== JSON.stringify(pixKeys) || !pixReady,
       primeira = !pixReady;
     pixKeys = out;
@@ -3789,7 +3806,7 @@
     // a sala que acabou de vir vai junto: baixar de novo no openGroup era mais uma ida e volta antes da nota
     await openGroup(code, id, criou ? null : existing);
     // evento recém-criado já abre na lista de gente; fechou, cai na nota pedindo o "quem é você?"
-    if (criou && !state.people.length) {
+    if (criou && groupId === id && !state.people.length) {
       const de = turma && meusEventos().find((e) => e.id === turma && e.snap && e.snap.people.length);
       if (de) showTurma(de);
       else showSetup();
@@ -3849,7 +3866,9 @@
     // aí o sync roda já; senão a sala acabou de chegar e o primeiro sync é o do poll
     let sobe = true;
     try {
-      const remote = baixada || (await apiGet(groupId));
+      const remote = baixada || (await apiGet(id));
+      // abriu outro evento enquanto este baixava: quem termina é o openGroup dele (#479)
+      if (groupId !== id) return;
       const avisa = junta(remote);
       if (!state.name && code) {
         state.name = code;
@@ -3861,6 +3880,7 @@
       avisa();
       sincronizou(); // com a hora já aqui: o primeiro sync é o do poll, e o rodapé ficava 6 s sem ela
     } catch (e) {
+      if (groupId !== id) return;
       if (e.notFound) return showLost();
       if (!state) {
         state = fresh(code);
@@ -4712,11 +4732,13 @@
       conferindo = true;
       botao.disabled = true;
       botao.textContent = 'conferindo…';
+      const sala = groupId;
       await Promise.race([syncFresco(), new Promise((r) => setTimeout(r, 1500))]);
       conferindo = false;
       botao.disabled = false;
       botao.textContent = 'Anotar';
       if ($('#sheet').classList.contains('hidden')) return; // fechou o anotar enquanto conferia: desistiu
+      if (groupId !== sala) return; // trocou de evento enquanto conferia: o gasto era do outro (#479)
       const ja = jaAnotado(exp);
       if (ja) {
         const autor = autorNome(ja) ? `, anotado por ${autorHtml(ja)}` : '';
@@ -4854,11 +4876,14 @@
   }
   /** põe o pagamento na nota, sem subir (quem chama dá o commit): até `cents`, e só o que ainda falta desta dupla
    *  @param {string} from @param {string} to @param {number} cents @param {boolean} perdoa
-   *  @returns {Promise<{ cents: number, parcial: boolean } | null>} null quando já não falta nada */
+   *  @returns {Promise<{ cents: number, parcial: boolean } | null | false>} null quando já não falta nada, false
+   *  quando trocou de evento no meio (o pagamento era do outro, #479) */
   async function marcaPago(from, to, cents, perdoa) {
     // a nota pode estar velha: o outro lado pode já ter marcado do aparelho dele. Baixa o banco
     // e grava só o que ainda falta, senão o pagamento entra duas vezes e a dívida vira ao contrário
+    const sala = groupId;
     await syncFresco();
+    if (groupId !== sala) return false;
     // o que falta é o desta dupla, não o saldo de cada um: quem deve pra duas pessoas segue
     // devendo pra outra depois de pagar esta
     const t = settlements(balances()).find((x) => x.from === from && x.to === to);
@@ -4941,6 +4966,7 @@
     const modo = el.dataset.recebi ? await perguntaRecebi(from, valor, cents) : (await pergunta()) ? 'paguei' : null;
     if (!modo) return;
     const pago = await marcaPago(from, to, cents, modo === 'perdoa');
+    if (pago === false) return;
     if (!pago) return toast('Já tá quitado');
     cents = pago.cents;
     if (modo === 'recebi') {

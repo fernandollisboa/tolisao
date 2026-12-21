@@ -2,7 +2,7 @@
 // o arquivo com ?v= nunca muda (o ?v= vira o SHA no deploy): com cópia, abre com ela sem perguntar pra rede.
 // imagem e fonte sem ?v=: abre com a cópia na hora e a rede atualiza o cache por trás, pra próxima vez.
 // a página continua rede primeiro (é ela que traz o ?v= novo), com prazo curto: com sinal ruim, cada arquivo
-// esperando o prazo em série (página, tema.js, css, app.js) fazia o app instalado levar 12 s pra abrir do cache
+// esperando o prazo em série (página, css, app.js) fazia o app instalado levar 12 s pra abrir do cache
 const CACHE = 'tolisa-v8';
 const PRAZO_MS = 3000;
 const PRAZO_PAGINA_MS = 1500;

@@ -6,7 +6,6 @@ index.html
 app.js
 style.css
 qr.js
-tema.js
 vai.js
 sw.js
 manifest.json

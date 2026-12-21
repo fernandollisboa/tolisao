@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <!-- o que a página pode carregar: só o próprio site, e fetch só pro Firebase, a API do aviso e o Cloudflare Web Analytics. Se um texto do banco
      escapasse do esc(), um <script> ou <img onerror> injetado não roda, e o tok do pix não sai pra fora.
-     o sha256 é o do <script> do fim da página: mexeu nele, recalcule (o teste avisa) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com 'sha256-oxbEjb+xxby40MEJoNHmRKshdtbnpLu077ybyDW74OA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.firebaseio.com https://tolisa-api.fernando-costa-fd0.workers.dev https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+     os sha256 são os dos dois <script> em linha (o do tema, no <head>, e o do fim da página): mexeu num, recalcule (o npm run regras avisa) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com 'sha256-yCCJd/inkjzZGJFosAS5FyEQ+QxPZV6jcycmqZPCzV0=' 'sha256-oxbEjb+xxby40MEJoNHmRKshdtbnpLu077ybyDW74OA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.firebaseio.com https://tolisa-api.fernando-costa-fd0.workers.dev https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>tô lisa · quem me deve?</title>
@@ -13,7 +13,31 @@
 <link rel="icon" type="image/png" href="ficha-192.png">
 <link rel="apple-touch-icon" href="ficha-maskable.png">
 <meta name="theme-color" content="#6b4a2b">
-<script src="tema.js?v=20261108a"></script>
+<script>
+// o tema antes da primeira pintura: aqui no <head>, antes do style.css desenhar, põe o data-tema (e o data-escuro)
+// no <html>. Sem isso a página pintava no papel e trocava quando o app.js chegava: um piscar de tema. Em linha e não
+// num tema.js: o arquivo era 1 ida e volta inteira antes do CSS, no 3G de quem abre pelo link do zap (#437).
+// É a mesma conta do tema() do app.js, que depois reaplica (e cuida da troca): mudou lá o NATAL, o ESCUROS ou o BARRA,
+// mude aqui também. Mexeu em qualquer letra daqui, recalcule o sha256 da CSP (o npm run regras dá o novo)
+(function () {
+  const NATAL = [new Date(2026, 10, 1).getTime(), new Date(2027, 0, 7).getTime()];
+  const BARRA = { '': '#6b4a2b', natal: '#123a2a', neon: '#0c0912', grafite: '#160f0b' };
+  let t = '';
+  try {
+    t = (JSON.parse(localStorage.getItem('tolisa') || '{}') || {}).tema || '';
+  } catch (e) {}
+  if (!t) t = Date.now() >= NATAL[0] && Date.now() < NATAL[1] ? 'natal' : '';
+  if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'neon' : '';
+  if (!Object.prototype.hasOwnProperty.call(BARRA, t)) t = ''; // o 'papel' gravado, e o que não for tema
+  const html = document.documentElement;
+  if (t) html.setAttribute('data-tema', t);
+  if (t === 'neon' || t === 'grafite') html.setAttribute('data-escuro', '');
+  const barra = document.querySelector('meta[name="theme-color"]');
+  if (barra) barra.setAttribute('content', BARRA[t]);
+})();
+</script>
+<script defer src="qr.js?v=20261019b"></script>
+<script defer src="app.js?v=20261221d"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -96,8 +120,6 @@
 </div></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="qr.js?v=20261019b"></script>
-<script src="app.js?v=20261221c"></script>
 <!-- Cloudflare Web Analytics: conta visitas, sem cookie. Manda o endereço inteiro, ?evento= junto (decisão do dono). Os testes tiram (_serve.cjs) -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3514c3d7f5b04f8281f536d90597445e"}'></script>
 <script>setTimeout(function(){var a=document.getElementById("app");if(a&&!a.classList.contains("nospin"))a.classList.remove("loading")},8000)</script>

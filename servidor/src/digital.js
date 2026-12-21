@@ -191,6 +191,7 @@ export async function entra(b, env, json) {
   const recusa = await confereAssinatura(b, guardado, c);
   if (recusa) return json(403, { erro: recusa });
   // só grava se o contador andou: o KV grátis conta gravação, e passkey sincronizada fica no 0
-  if (c.contador !== guardado.contador) await env.KV.put(chaveKv, JSON.stringify({ ...guardado, contador: c.contador }));
+  if (c.contador !== guardado.contador)
+    await env.KV.put(chaveKv, JSON.stringify({ ...guardado, contador: c.contador }));
   return json(200, { eventos: guardado.eventos });
 }

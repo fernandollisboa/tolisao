@@ -16,7 +16,7 @@ salvou, recarregou, tá valendo. o `python3 -m http.server` também roda, mas fa
 ```sh
 npm ci && npx playwright install chromium   # uma vez (se já tiver um chromium, o teste acha)
 npm ci --prefix servidor                    # uma vez: os testes da API (servidor/)
-npm run formata                             # prettier no app.js
+npm run formata                             # prettier no JS do site, no servidor/src e no .github/scripts
 npm run confere                             # sem navegador, em segundos: sintaxe, formato, lint, tipos, regras e unidade
 npm run qualidade                           # o confere mais os testes (API e site): verde
 ```

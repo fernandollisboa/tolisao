@@ -40,6 +40,7 @@ for (const [nome, linhas] of Object.entries(conta)) {
   if (nome === 'dia') linhas.sort((a, b) => a.dimensions.date.localeCompare(b.dimensions.date));
   const cols = Object.keys(linhas[0]?.dimensions || { [nome]: 0 });
   console.log(`### ${nome}\n\n| ${cols.join(' | ')} | views | visitas |\n|${' --- |'.repeat(cols.length + 2)}`);
-  for (const l of linhas) console.log(`| ${cols.map((c) => l.dimensions[c] || '—').join(' | ')} | ${l.count} | ${l.sum.visits} |`);
+  for (const l of linhas)
+    console.log(`| ${cols.map((c) => l.dimensions[c] || '—').join(' | ')} | ${l.count} | ${l.sum.visits} |`);
   console.log();
 }

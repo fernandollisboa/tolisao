@@ -34,7 +34,15 @@ const { access_token } = await t.json();
 
 const url = `${db}/.settings/rules.json?access_token=${encodeURIComponent(access_token)}`;
 const ordena = (v) =>
-  Array.isArray(v) ? v.map(ordena) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, ordena(v[k])])) : v;
+  Array.isArray(v)
+    ? v.map(ordena)
+    : v && typeof v === 'object'
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map((k) => [k, ordena(v[k])]),
+        )
+      : v;
 const iguais = (a) => JSON.stringify(ordena(a)) === JSON.stringify(ordena(esperado));
 const antes = await fetch(url);
 if (!antes.ok) throw new Error(`ler: HTTP ${antes.status} ${await antes.text()}`);

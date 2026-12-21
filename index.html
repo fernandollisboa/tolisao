@@ -33,14 +33,14 @@
 <link rel="stylesheet" href="style.css?v=20261221b">
 </head>
 <body>
-<div id="overlay" class="hidden"><div class="paper" id="overlayBox" role="dialog" aria-modal="true"></div></div>
+<div id="overlay" class="hidden"><div class="paper" id="overlayBox" role="dialog" aria-label="cartão" aria-modal="true"></div></div>
 
 <div class="paper loading" id="app">
   <div class="cordao" aria-hidden="true"></div>
   <img class="stain" src="diva.png" alt="">
   <h1><span id="titulo">tô lisa</span></h1>
   <div class="c muted" id="tagline" style="margin:-2px 0 6px;text-transform:none">quem me deve?</div>
-  <div class="c"><button class="ico amb hidden" id="instalar"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M4 20h16"/></svg> instalar</button></div>
+  <div class="c"><button type="button" class="ico amb hidden" id="instalar"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M4 20h16"/></svg> instalar</button></div>
   <div id="boot" class="c"><span class="spin"></span></div>
   <div class="c" id="eventLine"><span>Evento <a class="link" id="roomLabel" role="button" tabindex="0">—</a></span><span class="sep"> · </span><span id="whoLine"></span></div>
 
@@ -76,22 +76,22 @@
   <div class="c tema"><a class="link" id="temaBtn" role="button" tabindex="0"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span>tema: papel</span></a><span class="sep" aria-hidden="true">·</span><a class="link" id="privLink" href="admin/privacidade/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></svg><span>privacidade</span></a></div>
 </div>
 
-<button id="waBtn" class="fab wafab" title="Mandar no zap" aria-label="mandar no zap"><span class="wa-lbl"><svg class="wa" viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.6 13.4 15.4 17.4M15.4 6.6 8.6 10.6"/></svg></span></button>
-<button id="fab" class="fab" title="Anotar" aria-label="anotar um gasto"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.4 3.9a2 2 0 0 1 2.8 2.8L8.1 17.8l-3.6.9.9-3.6L16.4 3.9Z"/><path d="M16 18h6M19 15v6"/></svg></button>
+<button type="button" id="waBtn" class="fab wafab" title="Mandar no zap" aria-label="mandar no zap"><span class="wa-lbl"><svg class="wa" viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.6 13.4 15.4 17.4M15.4 6.6 8.6 10.6"/></svg></span></button>
+<button type="button" id="fab" class="fab" title="Anotar" aria-label="anotar um gasto"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.4 3.9a2 2 0 0 1 2.8 2.8L8.1 17.8l-3.6.9.9-3.6L16.4 3.9Z"/><path d="M16 18h6M19 15v6"/></svg></button>
 <div id="sheet" class="hidden"><div class="paper" role="dialog" aria-modal="true" aria-labelledby="sheetTitulo">
   <h2 style="margin-top:0" id="sheetTitulo">Anotar</h2>
   <div id="fotoConta" class="fotoConta hidden"></div>
   <form id="expenseForm">
-    <div class="two"><input id="amount" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0,00" required><input id="desc" placeholder="O quê?" required maxlength="60" enterkeyhint="done" autocomplete="off" autocapitalize="sentences"></div>
+    <div class="two"><input id="amount" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0,00" required><input type="text" id="desc" placeholder="O quê?" required maxlength="60" enterkeyhint="done" autocomplete="off" autocapitalize="sentences"></div>
     <select id="payer" required></select>
     <div class="muted" id="splitHint"></div>
     <div class="seg" id="splitSeg" role="tablist" aria-label="jeito de dividir"><button type="button" role="tab" data-modo="equal">igual</button><button type="button" role="tab" data-modo="custom">partes diferentes</button></div>
     <div id="splitArea"><div class="chips" id="splitChips"></div>
     <div id="sharesBox" class="shares hidden"></div>
     <div id="falta" class="falta hidden" aria-live="polite"></div></div>
-    <button class="big">Anotar</button>
+    <button type="submit" class="big">Anotar</button>
   </form>
-  <div class="c" style="margin-top:12px"><button id="sheetClose" class="ghost">voltar</button></div>
+  <div class="c" style="margin-top:12px"><button type="button" id="sheetClose" class="ghost">voltar</button></div>
 </div></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 

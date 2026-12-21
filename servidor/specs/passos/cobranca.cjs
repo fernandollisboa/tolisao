@@ -103,7 +103,7 @@ Then(
     const n = ultimoNiver(this.instante(comecou), this.instante(hoje));
     if (esperado === 'nenhum') return assert.equal(n, null);
     const [, dia, resto] = esperado.match(/^(\S+) \((.+)\)$/);
-    const meses = /15 dias/.test(resto) ? 0 : parseInt(resto);
+    const meses = /15 dias/.test(resto) ? 0 : parseInt(resto, 10);
     assert.deepEqual(n, { dia: diaUtc(dia), meses });
   },
 );

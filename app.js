@@ -1796,6 +1796,7 @@
         ? `<a class="link amb" id="whoBtn" role="button" tabindex="0">Quem é você?</a>`
         : '';
     if (wl.dataset.k !== html) {
+      // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
       wl.innerHTML = html;
       wl.dataset.k = html;
     }
@@ -1836,6 +1837,7 @@
       : '';
     el.classList.toggle('hidden', !quer);
     if (el.dataset.k === html) return;
+    // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
     el.innerHTML = html;
     el.dataset.k = html;
     for (const b of inputs('#chegada [data-chegou]'))
@@ -1953,6 +1955,7 @@
     } else {
       pl.classList.remove('gone');
       if (pl.dataset.k !== html) {
+        // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
         pl.innerHTML = html;
         pl.dataset.k = html;
         requestAnimationFrame(() => pl.classList.add('cheio'));
@@ -2068,6 +2071,7 @@
           );
     // quite vira um recado só: o subtítulo lá em cima já diz que você não deve nada. Com a turma
     // ainda devendo, o recado leva o nome: quite é a pessoa, não o evento
+    // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
     $('#mineRows').innerHTML =
       (bal === 0
         ? `<div class="empty vazio quite" style="${neonEstilo()}">${acerto.length ? `${nomeHtml(me)}, tudo quite!` : 'tudo quite!'} 💅${queima()}</div>`
@@ -2226,6 +2230,7 @@
   function renderForm() {
     const payerSel = $('#payer'),
       prevPayer = payerSel.value || me;
+    // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
     payerSel.innerHTML = state.people.map((p) => `<option value="${p.id}">${esc(p.name)} pagou</option>`).join('');
     if (state.people.some((p) => p.id === prevPayer)) payerSel.value = prevPayer;
     carregaFoto();
@@ -2244,8 +2249,12 @@
       casa = document.getElementById('novaPessoa');
     if (casa && casa.parentElement === box) {
       for (const el of [...box.children]) if (el !== casa) el.remove();
+      // eslint-disable-next-line no-unsanitized/method -- html do app; o que vem do banco passou por esc()
       casa.insertAdjacentHTML('beforebegin', chips);
-    } else box.innerHTML = chips + '<button type="button" class="chip mais" data-mais-pessoa>+ pessoa</button>';
+    } else {
+      // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
+      box.innerHTML = chips + '<button type="button" class="chip mais" data-mais-pessoa>+ pessoa</button>';
+    }
     updateHint();
   }
   /** faltou alguém no gasto: o "+ pessoa" do fim dos chips vira uma casinha ali mesmo, e quem entra
@@ -2345,6 +2354,7 @@
         );
       })
       .join('');
+    // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
     $('#settle').innerHTML = (deve || nada) + pagos;
   }
   // os formatadores são feitos uma vez: o toLocaleDateString com opções monta um a cada chamada, e com muitos itens
@@ -2374,6 +2384,7 @@
     let lastDay = null;
     // editar troca o item por outro: o que saiu fica no `gone` com `to`, e vale a última edição
     const editou = new Map(state.gone.filter((g) => g.to).map((g) => [g.to, g]));
+    // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
     $('#expenses').innerHTML =
       list
         .map((e) => {
@@ -2446,6 +2457,7 @@
     ]
       .filter(Boolean)
       .join(' · ');
+    // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
     $('#gone').innerHTML = gone.length
       ? `<div class="c small"><a class="link" id="goneToggle" role="button" tabindex="0">${showGone ? '▾' : '▸'} ${resumo}</a></div>` +
         (showGone
@@ -2522,6 +2534,7 @@
     // o mesmo desenho não se refaz a cada sync: refazer devolveria a conta rolada pro começo
     if (box.dataset.url !== undefined && box.dataset.url === (url || '')) return;
     box.dataset.url = url || '';
+    // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
     box.innerHTML = url
       ? `<button type="button" class="fotoMini" id="fotoVer" aria-label="ampliar a foto da conta"><img src="${url}" alt=""></button>`
       : `<button type="button" class="ico amb fotoCam" id="fotoTira" aria-label="tirar a foto da conta">${CAMERA}</button>`;
@@ -2612,6 +2625,7 @@
       if (box.dataset.k !== k) {
         box.dataset.k = k;
         const prev = customShares();
+        // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
         box.innerHTML = state.people
           .map((p) => {
             const on = among.includes(p.id);
@@ -2626,6 +2640,7 @@
           .join('');
       }
       // a frase fica nas duas abas, pra nada sumir do nada quando se troca
+      // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
       h.innerHTML = !among.length ? 'Quem divide esse?' : 'Dividido <u>em partes diferentes</u>.';
       atualizaFalta();
       return;
@@ -2639,6 +2654,7 @@
       h.textContent = `Empréstimo: ${among.map(nameOf).join(', ')} deve${among.length === 1 ? '' : 'm'} ${total > 0 ? quinhao(total, among) : 'o valor todo'} a ${nameOf(payer)}.`;
     // a frase fica em cima das abas e só conta como está dividido: quem troca são as abas
     else
+      // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
       h.innerHTML =
         among.length === 1
           ? `Gasto só de <u>${esc(nameOf(among[0]))}</u>.`
@@ -2694,6 +2710,7 @@
     if (!total) f.innerHTML = 'põe o valor lá em cima primeiro.';
     else if (resta === 0) f.innerHTML = `✔ fechou ${comSifrao(total)}.`;
     else if (resta > 0)
+      // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
       f.innerHTML = `faltam <b>${comSifrao(resta)}</b> pra fechar ${comSifrao(total)}.${dividirResto}`;
     else f.innerHTML = `sobram <b>${comSifrao(-resta)}</b> além de ${comSifrao(total)}.`;
     for (const b of inputs('#sharesBox [data-resto]'))
@@ -2745,7 +2762,13 @@
     if (semCartao()) overlayDeQuem = /** @type {HTMLElement | null} */ (document.activeElement);
     overlayCancel = null;
     overlaySticky = sticky;
-    $('#overlayBox').innerHTML = html;
+    const box = $('#overlayBox');
+    // eslint-disable-next-line no-unsanitized/property -- o html de cada cartão é montado pelo app, com esc() no que vem do banco
+    box.innerHTML = html;
+    // o leitor de tela anuncia o cartão pelo título dele; sem título, fica o aria-label="cartão" do index.html
+    const titulo = box.querySelector('h2');
+    if (titulo) box.setAttribute('aria-labelledby', (titulo.id ||= 'overlayTitulo'));
+    else box.removeAttribute('aria-labelledby');
     $('#overlay').classList.remove('hidden');
   };
   const closeOverlay = () => {
@@ -3039,6 +3062,7 @@
   function chove() {
     const enche = () => {
       const c = $('#overlayBox .chuva');
+      // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
       if (c && !c.childElementCount) c.innerHTML = fichasDaChuva();
     };
     if ('requestIdleCallback' in window) requestIdleCallback(enche, { timeout: 1500 });
@@ -3070,6 +3094,7 @@
     if (!t.isConnected) return;
     // sem medir nada: absoluta e sem left/top, a ficha fica onde o texto acaba (o zoom do desktop não desalinha)
     if (entrou)
+      // eslint-disable-next-line no-unsanitized/method -- img com a ficha do próprio site
       t.insertAdjacentHTML('afterend', `<img class="fichinha ponto" src="${diva()}" alt="" aria-hidden="true">`);
     else {
       const f = t.parentElement?.querySelector('.fichinha.ponto');
@@ -3599,7 +3624,7 @@
     try {
       existing = await apiGet(id);
     } catch (e) {
-      if (!e.notFound) throw new Error(ENGASGOU);
+      if (!e.notFound) throw new Error(ENGASGOU, { cause: e });
     }
     let criou = false;
     // nome digitado sem código sorteado que já existe é de outra turma (evento de antes do sorteio, ou gravado
@@ -3886,8 +3911,10 @@
       if (!mudou || !caixa) return;
       const novos = meusEventos(),
         aberto = !!caixa.querySelector('details.antigos[open]');
+      // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
       caixa.outerHTML = listaEventos(novos, comX);
       const extrato = $('#overlayBox .evtotal');
+      // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
       if (extrato) extrato.outerHTML = extratoEventos(novos);
       const sub = $('#taglineGate');
       if (sub) sub.textContent = subtituloEventos(novos);
@@ -4635,7 +4662,8 @@
     // no Quitar? o cartão fica aberto: sem clipboard, o código aparece ali embaixo do botão
     const noQuitar =
       el.id === 'quitaPix' || paguei
-        ? () => $('#quitaPix')?.insertAdjacentHTML('afterend', pixNaMao(texto))
+        ? // eslint-disable-next-line no-unsanitized/method -- html do app; o que vem do banco passou por esc()
+          () => $('#quitaPix')?.insertAdjacentHTML('afterend', pixNaMao(texto))
         : undefined;
     copia(texto, 'Pix copiado. Cola no app do banco.', 'Pix copia e cola', noQuitar);
   }
@@ -5202,7 +5230,6 @@
         ctx.fillText(t, LARGURA / 2, y);
         y += ENTRELINHA;
       };
-      const traco = () => escreve('-'.repeat(COLUNAS), TINTA_CLARA);
       /** o título no meio da linha de corte, como os da tela: "------ FALTA PAGAR ------" */
       const corte = (t) => {
         const lado = Math.max(3, Math.floor((COLUNAS - t.length - 2) / 2)),
@@ -6037,6 +6064,7 @@
       if (i % 2 === 0) rects += `<rect x="${x}" y="0" width="${w}" height="40"/>`;
       x += w;
     }
+    // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
     $('#bars').innerHTML =
       `<svg viewBox="0 0 ${x} 40" preserveAspectRatio="none" fill="#222" aria-hidden="true">${rects}</svg>`;
   })();

@@ -1,6 +1,6 @@
 const { Given, When, Then } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
-const { ORIGEM, PUSH, contaDeServicoJson } = require('./_mundo.cjs');
+const { PUSH, contaDeServicoJson } = require('./_mundo.cjs');
 
 const CHAVE = 'uma-chave-comprida-de-verdade-123';
 

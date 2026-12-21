@@ -74,4 +74,6 @@ firebase no plano gratuito, por REST direto do navegador. as regras tão no `dat
 
 mudou o `database.rules.json` na `main`, o `.github/workflows/regras.yml` publica sozinho com a conta de serviço do secret `FIREBASE_SA` (nunca no repositório). regra nova tem que aceitar o app que já está no ar: as duas sobem juntas.
 
+campo novo na sala é opcional e o app vive sem ele. o `clean()` é lista branca: uma aba aberta com o app velho não conhece o campo, tira ele e regrava a sala no próximo sync. ele some até todo aparelho recarregar.
+
 o `visitas/<dia>` conta aparelhos por dia: só aceita um `.sv increment` de +1, não tem `.read` e não deixa apagar. o número se lê no `tolisa.com.br/admin`, o painel do dono (o resumo e uma busca de eventos por nome ou participante, com o link quando o código é recuperável), que abre com a chave do secret `VISITAS_CHAVE` e lê o banco com uma conta de serviço só de leitura (`VISITAS_SA`, papel "Firebase Realtime Database Viewer"; nunca a `FIREBASE_SA` de admin); sem os dois secrets ela fica desligada. ou no console do firebase. o `npm run regras` confere ("visitas só se soma"). o aparelho em que o último nome escolhido foi Fernando (o dono, `souFernando()`) não entra na conta.

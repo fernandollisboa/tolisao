@@ -21,9 +21,9 @@ jobs:
       run:
         shell: bash
         working-directory: servidor
+    # o token da Cloudflare não fica no env do job: só os passos que chamam o wrangler na conta recebem (#429).
+    # assim o npm ci e o npm test, que rodam código de terceiro, não enxergam ele
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,9 +32,14 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: servidor/package-lock.json
-      - run: npm ci
+      # --ignore-scripts: nenhum script de instalação de dependência roda (o esbuild e o workerd do wrangler
+      # já vêm prontos pelos pacotes opcionais de cada plataforma)
+      - run: npm ci --ignore-scripts
       - run: npm test
       - name: Acha (ou cria) o KV `tolisa` e põe o id no wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           # o wrangler 3 criava com o nome do worker na frente; o 4 usa o nome puro: aceita os dois
           acha() {
@@ -53,6 +58,9 @@ jobs:
           sed -i "s/__KV_ID__/$ID/" wrangler.toml
           echo "KV tolisa: $ID"
       - name: Sobe o Worker (na primeira vez, com as chaves VAPID)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           # trocar a chave derruba todas as inscrições: só gera se o worker não existe ou não tem a chave.
           # qualquer outro erro do `secret list` (token, rede) para aqui
@@ -80,6 +88,8 @@ jobs:
         # Viewer"; nunca a FIREBASE_SA de admin, que publica as regras) e abre com a chave VISITAS_CHAVE (20+ letras).
         # sem os dois secrets, a página fica desligada e o deploy segue
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           VISITAS_SA: ${{ secrets.VISITAS_SA }}
           VISITAS_CHAVE: ${{ secrets.VISITAS_CHAVE }}
         run: |

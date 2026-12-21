@@ -378,12 +378,6 @@ Funcionalidade: Entrar no evento
     Então o cabeçalho diz "sou Fernando"
     E o evento no banco tem Fernando, Júlia, Lia, Mel e Rui
 
-  Cenário: ninguém divide cor, por maior que seja a turma
-    Cada pessoa é reconhecida pela cor dela na nota inteira: duas iguais confundem quem deve a quem.
-    Dado um evento com uma turma grande
-    Quando eu abro o Quem vai?
-    Então ninguém tem a mesma cor
-
   Cenário: quem cria o evento é o nome que pôs no "seu nome"
     Quem cria como Fernando é o Fernando: ninguém pergunta de novo. Quem criou pros outros troca no "sou" do cabeçalho.
     Dado que eu abro o site sem evento

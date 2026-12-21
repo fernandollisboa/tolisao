@@ -27,7 +27,7 @@ dúvida → unidade. subir pra cenário depois é fácil; tirar é o que a gente
 - `pix.feature` "tento gravar … direto no banco / o banco recusa": regra do banco → `npm run regras` (já confere).
 - o `service-worker.feature` rodava o `sw.js` num `vm`, sem navegador: virou `specs/unidade/sw.test.mjs`.
 - "pelo teclado" e "o leitor de tela lê o ✕": é `tabindex`, keydown e `aria-label` no arquivo → `_regras.cjs`.
-- `tema.feature` "no natal, a diva deseja boas festas no dia": data → frase → unidade.
+- `tema.feature` "no natal, a diva deseja boas festas no dia": data → frase → virou `specs/unidade/tema.test.mjs`.
 
 ## sempre
 

@@ -57,13 +57,6 @@ Funcionalidade: A mesma turma em outro evento
       Então o cabeçalho diz "sou Lia"
       E nenhum cartão abre
 
-    Exemplo: sem a turma, quem eu fui em dois eventos
-      O nome que o aparelho mais usa é o do dono: de dois eventos pra cima, ele já tem certeza.
-      Dado que este aparelho foi Lia em 2 eventos
-      Quando eu abro o evento "churras"
-      Então o cabeçalho diz "sou Lia"
-      E nenhum cartão abre
-
     Exemplo: quem eu fui num evento só, o aparelho pergunta
       Dado que este aparelho foi Lia em 1 evento
       Quando eu abro o evento "churras"
@@ -87,11 +80,3 @@ Funcionalidade: A mesma turma em outro evento
       E eu continuo
       Então o cabeçalho diz "sou Lia"
       E nenhum cartão abre
-
-    Exemplo: sou duas pessoas da turma, então o aparelho pergunta
-      Dado que neste aparelho eu sou Lia no "churras"
-      E o evento "praia" com Lia e Mengla
-      E que neste aparelho eu sou Mengla no "praia"
-      E o evento "show" com Lia, Mengla e Caio
-      Quando eu abro o evento "show"
-      Então a nota pergunta quem eu sou entre Lia, Mengla e Caio

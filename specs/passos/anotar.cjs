@@ -57,12 +57,7 @@ Then('o formulário diz que fechou', async ({ mundo }) => { await expect(mundo.p
 Then('ainda não dá pra anotar', async ({ mundo }) => { await expect(mundo.p.locator('#expenseForm button.big')).toBeDisabled(); });
 Then('já dá pra anotar', async ({ mundo }) => { await expect(mundo.p.locator('#expenseForm button.big')).toBeEnabled(); });
 
-When('eu digito no valor, tecla por tecla:', async ({ mundo }, tabela) => {
-  for (const { tecla, fica } of tabela.hashes()) { await mundo.p.type('#amount', tecla); await expect(mundo.p.locator('#amount')).toHaveValue(fica); }
-});
-When('eu apago o último dígito', async ({ mundo }) => { await mundo.p.press('#amount', 'Backspace'); });
 When('eu digito {string} no valor', async ({ mundo }, txt) => { await mundo.p.type('#amount', txt); });
-Then('o valor fica {string}', async ({ mundo }, v) => { await expect(mundo.p.locator('#amount')).toHaveValue(v); });
 
 Then('a frase de como está dividido vem antes das abas', async ({ mundo }) => {
   expect(await mundo.p.$eval('#splitHint', h => !!(h.compareDocumentPosition(document.querySelector('#splitSeg')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
@@ -83,22 +78,6 @@ When('eu anoto {string} e depois {string}, os dois de R$ {num} divididos igualme
   }
   // banco lerdo (o "demora pra gravar"): a primeira gravação só volta agora, com os dois já anotados
   if (mundo.banco.solta) expect(mundo.banco.solta(), 'o primeiro gasto nem chegou a ir pro banco').toBeGreaterThan(0);
-});
-const quemLeva = (mundo, desc) => {
-  const e = (mundo.banco.arvore.rooms[mundo.sala]?.expenses || []).find(x => x.desc === desc);
-  if (!e) return undefined;
-  // sem partes gravadas, a divisão igual põe o centavo no primeiro da turma
-  if (!e.shares) return e.among[0];
-  const max = Math.max(...Object.values(e.shares)); return Object.keys(e.shares).find(id => e.shares[id] === max);
-};
-// guarda quem levava o centavo antes da edição, pro Então comparar
-When('eu troco a descrição do {string} pra {string} e salvo', async ({ mundo }, velha, nova) => {
-  await expect.poll(() => quemLeva(mundo, velha)).toBeTruthy();
-  mundo.centavoAntes = quemLeva(mundo, velha);
-  await mundo.p.fill('#desc', nova); await mundo.p.click('#expenseForm button.big'); await mundo.p.waitForSelector('#sheet', { state: 'hidden' });
-});
-Then('no banco, o centavo a mais do {string} continua com a mesma pessoa', async ({ mundo }, desc) => {
-  await expect.poll(() => quemLeva(mundo, desc)).toBe(mundo.centavoAntes);
 });
 Then('a aba igual fica marcada', async ({ mundo }) => {
   const aba = mundo.p.locator('#splitSeg [data-modo="equal"]'); await expect(aba).toHaveClass(/\bon\b/); await expect(aba).toHaveAttribute('aria-selected', 'true');

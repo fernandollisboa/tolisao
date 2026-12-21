@@ -10,35 +10,15 @@ Funcionalidade: Cadastrar a chave pix
       | Airbnb       | 510,00 | Fernando | Mengla, Lia, Fernando, Júlia, Klinsmann |
       | Gasolina ida | 136,00 | Júlia    | Mengla, Lia, Fernando, Júlia            |
 
-  Esquema do Cenário: <tipo> não passa
+  # o que passa e o que não passa (fixo, e-mail sem o ponto, CPF que não fecha) está no specs/unidade/pix.test.mjs
+  Cenário: chave torta fica vermelha até corrigir
     Quando eu abro o evento como Fernando
-    E eu cadastro a chave pix "<chave>"
+    E eu cadastro a chave pix "(83) 3222-1234"
     Então o cartão barra a chave em vermelho
     Quando eu volto a digitar
     Então o vermelho sai
     Quando eu troco a chave por "fernando@exemplo.com"
     Então o cartão fecha
-
-    Exemplos:
-      | tipo               | chave            |
-      | telefone fixo      | (83) 3222-1234   |
-      | e-mail sem o ponto | fernando@exemplo |
-      | CPF que não fecha  | 123.456.789-00   |
-
-  Esquema do Cenário: <tipo> passa
-    Quando eu abro o evento como Fernando
-    E eu cadastro a chave pix "<chave>"
-    Então aparece o aviso "Pix salvo. Agora é só esperar cair."
-    E o cartão fecha
-    E o banco guarda a chave do Fernando "<fica>"
-    E o cabeçalho diz "sou Fernando"
-
-    Exemplos:
-      | tipo            | chave                                | fica                                 |
-      | chave aleatória | 7D9F2A1C-3B4E-4F5A-8C6D-0E1F2A3B4C5D | 7d9f2a1c-3b4e-4f5a-8c6d-0e1f2a3b4c5d |
-      | e-mail          | Fernando@Exemplo.com                 | fernando@exemplo.com                 |
-      | celular         | (83) 99999-8888                      | +5583999998888                       |
-      | celular com +55 | +55 83 99999-8888                    | +5583999998888                       |
 
   Esquema do Cenário: CPF passa depois do aviso
     O CPF é um dado que a pessoa nem sempre quer mostrar: o aviso diz que todo mundo com o link vai ver.

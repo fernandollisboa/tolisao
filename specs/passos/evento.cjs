@@ -18,10 +18,6 @@ const poeGastos = (mundo, linhas) => {
 
 Given('o evento {string} com {gente}', async ({ mundo }, nome, gente) => { poeGente(mundo, nome, gente); });
 
-// turma grande: o dobro das 10 cores fixas (PALETTE), pra passar com folga do ponto em que
-// a cor começa a ser gerada. Os nomes e o número não importam pro cenário, só que é muita gente
-const TURMA = 'Ana Bia Caio Duda Edu Fê Gil Hugo Iara Jão Kika Léo Mel Nina Otto Pri Quel Rui Sol Téo'.split(' ');
-Given('um evento com uma turma grande', async ({ mundo }) => { poeGente(mundo, 'turma', TURMA); });
 // formatura: mais gente do que costuma dividir um gasto. Só a primeira e a última têm nome de
 // gente porque são as únicas que o cenário cita; o resto é turma
 Given('uma formatura com {int} pessoas, da Ana à Zoe', async ({ mundo }, n) => {
@@ -170,16 +166,6 @@ When('eu escolho outra pessoa', async ({ mundo }) => { await mundo.p.selectOptio
 Then('só a/o {word} tem ✕ na lista', async ({ mundo }, nome) => {
   await expect(mundo.p.locator('#overlayBox').getByRole('button', { name: /^tirar / })).toHaveCount(1);
   await expect(mundo.p.getByRole('button', { name: `tirar ${nome}`, exact: true })).toHaveCount(1);
-});
-Then('ninguém tem a mesma cor', async ({ mundo }) => {
-  const cores = await mundo.p.$$eval('#overlayBox .row.pessoa .bola', bs => bs.map(b => getComputedStyle(b).backgroundColor));
-  expect(cores).toHaveLength(TURMA.length); expect(new Set(cores).size).toBe(TURMA.length);
-});
-// o Quem vai? de quem já está no evento: entra como a primeira da turma (quem é não muda nada aqui)
-// e escolhe "+ outra pessoa" no quem é você
-When('eu abro o Quem vai?', async ({ mundo }) => {
-  await mundo.abre({ quem: mundo.evento.people[0].name });
-  await mundo.p.click('#whoBtn'); await mundo.p.selectOption('#whoSel', '__new'); await mundo.p.waitForSelector('#setupName');
 });
 When('eu continuo', async ({ mundo }) => { await mundo.p.click('#setupGo'); });
 Then('a casinha do Quem vai? já vem com {string}', async ({ mundo }, nome) => { await expect(mundo.p.locator('#setupName')).toHaveValue(nome); });

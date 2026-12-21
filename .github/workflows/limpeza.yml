@@ -1,0 +1,31 @@
+name: Apaga evento parado
+# todo mês, apaga o evento sem mudança há mais de 2 anos (sala, chave pix e foto), o prazo do aviso de privacidade
+# (admin/privacidade). Usa a conta de serviço de admin (secret FIREBASE_SA), a mesma do regras.yml.
+# Na mão (workflow_dispatch) só conta, a não ser que marque "apagar"
+on:
+  schedule:
+    - cron: '17 9 3 * *'
+  workflow_dispatch:
+    inputs:
+      apagar:
+        description: 'apagar de verdade (sem marcar, só conta)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: limpeza
+  cancel-in-progress: false
+jobs:
+  limpa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: node .github/scripts/limpeza.mjs
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          APAGAR: ${{ (github.event_name == 'schedule' || inputs.apagar) && '1' || '0' }}

@@ -86,3 +86,10 @@ test('visitas só se soma de 1 em 1, e o .validate do dia vale pra quem grava em
   assert.equal((await put(b, 'visitas/2026-12-21', { '.sv': { increment: 1000 } })).status, 401);
   assert.equal(podeGravar(REGRAS, b.arvore, ['visitas', '2026-12-21', 'x'], 1), false);
 });
+
+test('__proto__ no caminho não mexe no protótipo', async () => {
+  const b = new Banco();
+  assert.equal((await put(b, 'pix/__proto__/toString', null)).status, 401);
+  assert.equal((await put(b, 'rooms/__proto__', null)).status, 401);
+  assert.equal(typeof Object.prototype.toString, 'function');
+});

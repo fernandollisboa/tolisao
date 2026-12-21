@@ -17,7 +17,7 @@
 //   sub:<sala>:<pessoa>:<hash do endpoint>  a inscrição (JSON); o endpoint vai também no metadata, pro list bastar
 //   tok:<sala>:<pessoa>                     sha-256 do tok: quem inscreveu primeiro manda (igual ao tok do pix)
 //   avisado:<sala>:<id>                     esse pagamento (ou gasto) já avisou (some sozinho em 1 dia)
-//   lembrou:<sala>:<pessoa>                 o lembrete do evento parado já foi (some sozinho em 7 dias)
+//   lembrou:<sala>:<pessoa>                 o lembrete do evento parado já foi, ou o mêsversário nele (some em 7 dias)
 //   niver:<sala>:<pessoa>:<devedor>:<dia>    o mêsversário dessa dívida já foi avisado (some sozinho em 8 dias)
 
 import { empurra } from './vapid.js';
@@ -328,21 +328,27 @@ export function mesversarios(sala, pessoa, agora) {
  * @param {Env} env @param {string} id @param {any} sala @param {string} pessoa @param {number} agora
  * @returns {Promise<{ tipo: 'mesversario' | 'lembrete', marcas: string[] } | { tipo: 'nada', motivo: string }>} */
 async function decide(env, id, sala, pessoa, agora) {
-  const marcas = [];
+  const niver = [];
   for (const n of mesversarios(sala, pessoa, agora)) {
     const marca = `niver:${id}:${pessoa}:${n.devedor}:${n.dia}`;
-    if (!(await env.KV.get(marca))) marcas.push(marca);
+    if (!(await env.KV.get(marca))) niver.push(marca);
   }
-  if (marcas.length) return { tipo: 'mesversario', marcas };
-  const em = +sala.updatedAt || 0;
-  if (!em || agora - em < PARADO_MS) {
+  const em = +sala.updatedAt || 0,
+    parado = em > 0 && agora - em >= PARADO_MS,
+    lembrou = `lembrou:${id}:${pessoa}`;
+  // num evento parado o mêsversário vale pelo lembrete da semana: sem a marca dele, o lembrete vinha no dia seguinte
+  // (#469). Custa 1 leitura e, quando falta, 1 gravação a mais, só no dia do mêsversário
+  if (niver.length) {
+    const tambem = parado && saldo(sala, pessoa) > 0 && !(await env.KV.get(lembrou));
+    return { tipo: 'mesversario', marcas: tambem ? [...niver, lembrou] : niver };
+  }
+  if (!parado) {
     const dias = em ? Math.floor((agora - em) / DIA) : 0;
     return { tipo: 'nada', motivo: `mexido há ${dias} dia${dias === 1 ? '' : 's'}: o lembrete espera 7 dias parado` };
   }
   if (saldo(sala, pessoa) <= 0) return { tipo: 'nada', motivo: 'nada a receber aqui' };
-  const marca = `lembrou:${id}:${pessoa}`;
-  if (await env.KV.get(marca)) return { tipo: 'nada', motivo: 'já lembrou nesta semana' };
-  return { tipo: 'lembrete', marcas: [marca] };
+  if (await env.KV.get(lembrou)) return { tipo: 'nada', motivo: 'já lembrou nesta semana' };
+  return { tipo: 'lembrete', marcas: [lembrou] };
 }
 
 /** o evento sumiu do banco: apaga as inscrições dele e, de quem ficou sem nenhuma, o tok. A inscrição de menos de um
@@ -357,7 +363,7 @@ async function esquece(env, id, gente, agora) {
 }
 
 /** a diva cobra sozinha: quem tem a receber ganha um push no mêsversário de cada dívida (15 dias, depois todo
- * mês), e, sem aniversário, num evento parado, no máximo um por semana.
+ * mês), e, sem aniversário, num evento parado, no máximo um por semana (o mêsversário nele conta como o da semana).
  * o texto quem escreve é o sw.js, que relê o evento. Devolve quantos pushes chegaram
  * @param {Env} env @param {number} [agora] */
 export async function lembra(env, agora = Date.now()) {
@@ -393,7 +399,7 @@ export async function lembra(env, agora = Date.now()) {
         // o mêsversário vale um push por dívida e aniversário; dois no mesmo dia vão num push só
         for (const marca of d.marcas)
           await env.KV.put(marca, '1', {
-            expirationTtl: d.tipo === 'mesversario' ? (NIVER_PRAZO + 1) * 86400 : PARADO_MS / 1000,
+            expirationTtl: marca.startsWith('niver:') ? (NIVER_PRAZO + 1) * 86400 : PARADO_MS / 1000,
           });
         resta -= subs.length;
         for (const k of subs) if (await manda(k, env)) lembrados++;

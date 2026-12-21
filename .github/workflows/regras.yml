@@ -1,28 +1,53 @@
 name: Publica as regras do banco
-# o database.rules.json mudou na main: publica no Firebase com a conta de serviço (secret FIREBASE_SA).
+# publica o database.rules.json no Firebase com a conta de serviço (secret FIREBASE_SA), depois que o Testes
+# (tests.yml) passa no push da main. o regras.mjs só troca o que está lá se for diferente do arquivo.
 # roda junto com o pages.yml; mudança de regra tem que ser compatível com o app que já está no ar
 on:
-  push:
+  workflow_run:
+    workflows: [Testes]
+    types: [completed]
     branches: [main]
-    paths:
-      - 'database.rules.json'
-      - '.github/workflows/regras.yml'
-      - '.github/scripts/regras.mjs'
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: regras
-  cancel-in-progress: false
 jobs:
   publica:
+    # o Testes também roda nos PRs: só o push da main, e só verde
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # no job, não no workflow: o run que não publica não toma o lugar na fila de um que publica
+    concurrency:
+      group: regras
+      cancel-in-progress: false
+    env:
+      # no workflow_run, o github.sha é a ponta da main na hora do gatilho; o commit testado é o head_sha
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - id: ponta
+        name: Só publica a ponta da main
+        # dois pushes seguidos: o Testes do mais velho pode terminar depois e publicar regra velha por cima
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          PONTA=$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$PONTA" = "$SHA" ]; then
+            echo "sobe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::${SHA:0:8} não é mais a ponta da main (${PONTA:0:8}): quem publica é o run dela"
+          fi
+      - if: steps.ponta.outputs.sobe == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+      - if: steps.ponta.outputs.sobe == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - run: node .github/scripts/regras.mjs
+      - if: steps.ponta.outputs.sobe == 'true'
+        run: node .github/scripts/regras.mjs
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}

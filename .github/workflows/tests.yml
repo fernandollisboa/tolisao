@@ -1,10 +1,12 @@
+# o nome "Testes" é o gatilho do pages.yml e do regras.yml (workflow_run): renomeou aqui, mude lá
 name: Testes
 on:
   pull_request:
     branches: [main]
   # também roda direto na main: é o único jeito do cache do playwright sobreviver, já
   # que ele fica preso à branch que o salvou e toda PR aqui apaga a própria branch no
-  # merge — sem isso, nenhuma PR nova herda cache de nenhuma outra, só sempre da main
+  # merge — sem isso, nenhuma PR nova herda cache de nenhuma outra, só sempre da main.
+  # e é este run, verde, que libera o deploy do site e das regras
   push:
     branches: [main]
 permissions:

@@ -15,8 +15,9 @@ salvou, recarregou, tá valendo. o `python3 -m http.server` também roda, mas fa
 
 ```sh
 npm ci && npx playwright install chromium   # uma vez (se já tiver um chromium, o teste acha)
+npm ci --prefix servidor                    # uma vez: os testes da API (servidor/)
 npm run formata                             # prettier no app.js
-npm run qualidade                           # sintaxe, formato, tipos, regras e testes: verde
+npm run qualidade                           # sintaxe, formato, tipos, regras e testes (API e site): verde
 ```
 
 os testes são cucumber em português: a especificação fica em `specs/features/*.feature` e os passos em `specs/passos/`. `npm test -- pix` roda só um arquivo. falhou? o erro sai embaixo do passo. pra ver o passo a passo no navegador, rode de novo com trace (`npm test -- pix --trace on`): o fim da saída diz como abrir. ele fica desligado no dia a dia porque deixava a rodada 1/4 mais lenta.
@@ -66,13 +67,13 @@ A ficha tem a cor da sua situação
 
 ## deploy
 
-a `main` é protegida: branch → PR → check `test` verde → merge. PR que resolve issue leva `Closes #N` na descrição (em inglês, uma por linha): é assim que o GitHub fecha a issue no merge; resolveu só parte, `Refs #N`. quem publica é o `.github/workflows/pages.yml`, e só ele (a fonte do Pages é GitHub Actions; mexer nisso em Settings faz o site servir CSS velho por dias). depois do merge, o site tá no ar quando o `pages.yml` termina verde.
+a `main` é protegida: branch → PR → check `test` verde → merge. PR que resolve issue leva `Closes #N` na descrição (em inglês, uma por linha): é assim que o GitHub fecha a issue no merge; resolveu só parte, `Refs #N`. quem publica é o `.github/workflows/pages.yml`, e só ele (a fonte do Pages é GitHub Actions; mexer nisso em Settings faz o site servir CSS velho por dias). depois do merge, o `tests.yml` roda de novo na `main` e, só se passar, o `pages.yml` publica: o site tá no ar quando ele termina verde.
 
 ## banco
 
 firebase no plano gratuito, por REST direto do navegador. as regras tão no `database.rules.json`, e uma não se negocia: **o `.read` fica dentro do `$room`, nunca em `rooms`**, senão um `GET /rooms.json` baixa o banco inteiro.
 
-mudou o `database.rules.json` na `main`, o `.github/workflows/regras.yml` publica sozinho com a conta de serviço do secret `FIREBASE_SA` (nunca no repositório). regra nova tem que aceitar o app que já está no ar: as duas sobem juntas.
+mudou o `database.rules.json` na `main`, o `.github/workflows/regras.yml` publica sozinho, depois que o teste da `main` passa, com a conta de serviço do secret `FIREBASE_SA` (nunca no repositório). regra nova tem que aceitar o app que já está no ar: as duas sobem juntas.
 
 campo novo na sala é opcional e o app vive sem ele. o `clean()` é lista branca: uma aba aberta com o app velho não conhece o campo, tira ele e regrava a sala no próximo sync. ele some até todo aparelho recarregar.
 

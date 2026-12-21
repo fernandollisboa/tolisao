@@ -1,5 +1,6 @@
 // publica o database.rules.json no Firebase com a conta de serviço (secret FIREBASE_SA) e confere
-// que o que ficou lá é o mesmo do arquivo. O banco sai da linha `const DB` do app.js
+// que o que ficou lá é o mesmo do arquivo. O banco sai da linha `const DB` do app.js.
+// roda em todo push verde da main: se o Firebase já tem as regras do arquivo, não publica de novo
 import { readFileSync } from 'node:fs';
 import { createSign } from 'node:crypto';
 
@@ -32,10 +33,16 @@ if (!t.ok) throw new Error(`token: HTTP ${t.status} ${await t.text()}`);
 const { access_token } = await t.json();
 
 const url = `${db}/.settings/rules.json?access_token=${encodeURIComponent(access_token)}`;
-const put = await fetch(url, { method: 'PUT', body: regras });
-if (!put.ok) throw new Error(`publicar: HTTP ${put.status} ${await put.text()}`);
-const lido = await (await fetch(url)).json();
 const ordena = (v) =>
   Array.isArray(v) ? v.map(ordena) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, ordena(v[k])])) : v;
-if (JSON.stringify(ordena(lido)) !== JSON.stringify(ordena(esperado))) throw new Error('as regras no Firebase não batem com o arquivo');
+const iguais = (a) => JSON.stringify(ordena(a)) === JSON.stringify(ordena(esperado));
+const antes = await fetch(url);
+if (!antes.ok) throw new Error(`ler: HTTP ${antes.status} ${await antes.text()}`);
+if (iguais(await antes.json())) {
+  console.log(`as regras de ${db} já são as do arquivo: nada a publicar`);
+  process.exit(0);
+}
+const put = await fetch(url, { method: 'PUT', body: regras });
+if (!put.ok) throw new Error(`publicar: HTTP ${put.status} ${await put.text()}`);
+if (!iguais(await (await fetch(url)).json())) throw new Error('as regras no Firebase não batem com o arquivo');
 console.log(`regras publicadas em ${db}`);

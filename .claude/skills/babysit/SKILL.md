@@ -26,7 +26,7 @@ Abriu o PR, ele é seu até o site estar no ar. O usuário não quer ser chamado
 
 1. Merge com `merge`, apague a branch.
 2. `git checkout main && git pull origin main`.
-3. Espere o `pages.yml` da `main` terminar verde (mesma ideia do monitor, em `actions/runs?branch=main`). Pushes seguidos cancelam o deploy anterior: confira o último.
+3. Espere o `pages.yml` da `main` terminar verde (mesma ideia do monitor, em `actions/runs?branch=main`). Ele só começa quando o `tests.yml` do push da `main` passa, uns minutos depois do merge. `tests.yml` vermelho na `main` não sobe nada: leia o log como no PR; se for instabilidade, re-rode o run que falhou (não é commit vazio) e o deploy vem atrás. Pushes seguidos cancelam o deploy anterior, e commit que já não é a ponta não sobe: confira o do último.
 4. Confira o ar: `curl -s https://tolisa.com.br/ | grep -o 'app.js?v=[^"]*'` tem que mostrar os 8 primeiros caracteres do SHA da `main`. `?v=__V__` ou a data do `index.html` quer dizer que o Pages voltou a publicar a branch crua (Settings → Pages tem que estar em GitHub Actions).
 5. Só então diga que tá no ar, em uma linha.
 

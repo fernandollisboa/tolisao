@@ -1,28 +1,67 @@
 name: Deploy to GitHub Pages
+# sobe depois que o Testes (tests.yml) passa no push da main, nunca antes: main vermelha não vai pro ar.
+# teste instável? re-rode o Testes que falhou; passando, o deploy vem atrás. na mão: workflow_dispatch
 on:
-  push:
+  workflow_run:
+    workflows: [Testes]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: true
 jobs:
-  deploy:
+  confere:
+    # o Testes também roda nos PRs: só o push da main, e só verde, segue pro deploy
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      sha: ${{ steps.ponta.outputs.sha }}
+      sobe: ${{ steps.ponta.outputs.sobe }}
+    steps:
+      - id: ponta
+        name: Só sobe a ponta da main
+        # dois pushes seguidos: o Testes do mais velho pode terminar depois e publicar código velho por cima.
+        # se não é mais a ponta, quem sobe é o run do commit mais novo, quando o Testes dele passar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          PONTA=$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$PONTA" = "$SHA" ]; then
+            echo "sobe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "sobe=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::${SHA:0:8} não é mais a ponta da main (${PONTA:0:8}): o deploy fica com o run dela"
+          fi
+  deploy:
+    needs: confere
+    if: needs.confere.outputs.sobe == 'true'
+    runs-on: ubuntu-latest
+    # no job, não no workflow: o run que não sobe (Testes vermelho, commit velho) não cancela o deploy em andamento
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      # no workflow_run, o github.sha é a ponta da main na hora do gatilho; o commit testado é o head_sha
+      SHA: ${{ needs.confere.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.SHA }}
           fetch-depth: 2
       - name: Versiona os assets pra furar o cache do navegador
-        env:
-          SHA: ${{ github.sha }}
         run: |
           sed -i "s/?v=[^\"]*/?v=${SHA:0:8}/g" index.html
           grep -o '\(app.js\|style.css\)?v=[^"]*' index.html
@@ -58,7 +97,6 @@ jobs:
       - name: Confere o que ficou no ar
         env:
           URL: ${{ steps.deployment.outputs.page_url }}
-          SHA: ${{ github.sha }}
         run: |
           for i in $(seq 1 12); do
             sleep 10

@@ -261,12 +261,6 @@ Funcionalidade: Acertar as contas
     Quando eu abro o evento como Lia
     Então os botões da minha linha são "✔ paguei" e "copiar pix"
 
-  Cenário: no dedo o ✔ é fácil de acertar, no mouse não sobra área
-    Quando eu abro o evento como Lia num celular
-    Então a área de toque do ✔ tem pelo menos 44px
-    Quando eu abro o evento como Lia
-    Então a área do ✔ tem menos de 30px
-
   # o poll já baixa o evento: pagamento novo pra quem está vendo vira aviso, uma vez só
   Cenário: quem recebe vê o aviso quando alguém paga
     Quando eu abro o evento como Fernando

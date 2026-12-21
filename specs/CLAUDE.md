@@ -25,7 +25,8 @@ dúvida → unidade. subir pra cenário depois é fácil; tirar é o que a gente
 
 - servidor: "o evento apagado leva junto as inscrições e o tok" (9f63e34). ninguém sente, é limpeza do KV: virou tabela no `servidor/test/cobranca.test.mjs`, com apagado / de hoje / fora do ar.
 - `pix.feature` "tento gravar … direto no banco / o banco recusa": regra do banco → `npm run regras` (já confere).
-- `service-worker.feature`: roda o `sw.js` num `vm`, sem navegador → `node --test`.
+- o `service-worker.feature` rodava o `sw.js` num `vm`, sem navegador: virou `specs/unidade/sw.test.mjs`.
+- "pelo teclado" e "o leitor de tela lê o ✕": é `tabindex`, keydown e `aria-label` no arquivo → `_regras.cjs`.
 - `tema.feature` "no natal, a diva deseja boas festas no dia": data → frase → unidade.
 
 ## sempre

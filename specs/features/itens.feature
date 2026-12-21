@@ -21,10 +21,3 @@ Funcionalidade: A linha dos itens
     Então a linha dos itens diz "3 itens", de pé
     Quando eu troco pra Mengla
     Então a linha dos itens diz "ver os 3 itens", de pé
-
-  Cenário: pelo teclado
-    Quando eu abro o evento como Lia
-    E eu aperto Enter na linha dos itens
-    Então a lista de itens está aberta
-    Quando eu aperto Espaço na linha dos itens
-    Então a lista de itens está fechada

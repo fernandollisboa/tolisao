@@ -20,9 +20,14 @@ class Banco {
   // a rede lenta segura o pix (GET ou PUT) até o passo soltar: espera por estado, e não um atraso fixo
   prendePix(m) { let solta; const p = new Promise(ok => { solta = ok; }); this.pixPreso = { m, p, solta }; }
   soltaPix() { const s = this.pixPreso?.solta; this.pixPreso = null; s?.(); }
+  // a leitura da sala sai do banco na hora e só chega quando o passo soltar: o poll em voo no 3G do bar,
+  // trazendo a sala de antes do que o outro aparelho gravar no meio. Só a próxima leitura fica presa
+  prendeLeitura() { this.lidasPresas = 0; this.leituraPresa = new Promise(ok => { this.soltaLeitura = () => { this.leituraPresa = null; ok(); }; }); }
   pega(partes) { return pega(this.arvore, partes); }
   // o PUT que as regras deixaram: grava (ou apaga, se null) no caminho
   poe(partes, v) {
+    // a árvore é objeto comum: __proto__ no caminho mexeria no protótipo de todo objeto do processo
+    if (partes.some(p => p === '__proto__' || p === 'constructor' || p === 'prototype')) return;
     const pai = partes.slice(0, -1).reduce((n, p) => (n[p] ||= {}), this.arvore), k = partes.at(-1);
     if (v == null) delete pai[k]; else pai[k] = v;
   }
@@ -36,6 +41,8 @@ class Banco {
     const partes = rota.replace(/\.json$/, '').split('/').filter(Boolean);
     const json = (status, v) => ({ status, corpo: v });
     const nega = () => json(401, { error: 'Permission denied' });
+    // nenhuma regra nossa deixa gravar nessas chaves, e aqui elas viram o protótipo (o Firebase só as guardaria)
+    if (partes.some(p => p === '__proto__' || p === 'constructor' || p === 'prototype')) return nega();
     if (partes[0] === 'pix') {
       if (this.atrasoPix) await new Promise(ok => setTimeout(ok, this.atrasoPix));
       if (this.pixPreso?.m === m) await this.pixPreso.p;
@@ -71,7 +78,10 @@ class Banco {
     const tag = () => { const v = this.pega(partes); return v == null ? 'null_etag' : sha256(JSON.stringify(v)); };
     const comTag = (status, v) => ({ status, corpo: v,
       cabecalhos: { etag: tag(), 'access-control-allow-origin': '*', 'access-control-expose-headers': 'ETag' } });
-    if (m === 'GET') { this.leiturasDaSala++; return cab['x-firebase-etag'] === 'true' ? comTag(200, this.pega(partes)) : json(200, this.pega(partes)); }
+    if (m === 'GET') { this.leiturasDaSala++;
+      const r = cab['x-firebase-etag'] === 'true' ? comTag(200, structuredClone(this.pega(partes))) : json(200, structuredClone(this.pega(partes)));
+      const presa = this.leituraPresa; if (presa && !this.lidasPresas++) await presa;
+      return r; }
     // banco lerdo pra gravar (rede ruim no bar): a gravação fica presa até alguém soltar (segura/solta)
     if (m === 'PUT' && this.presa) { this.presas++; await this.presa; }
     if (m === 'PUT' && partes.length === 2) { const v = comoFirebase(JSON.parse(texto || 'null')) ?? null;

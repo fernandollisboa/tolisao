@@ -301,6 +301,16 @@ Funcionalidade: Acertar as contas
     Então aparece o aviso "Já tá quitado"
     E o banco tem 2 pagamentos do Klinsmann pro Fernando
 
+  Cenário: o quitei no meio de uma sincronização lenta não paga de novo
+    No 3G do bar a nota pode estar trazendo o banco de antes do recebi do outro lado: o quitei espera o banco de agora.
+    Quando eu abro o evento como Lia
+    E a rede fica lenta no meio de uma sincronização
+    E o Fernando marca em outro aparelho que recebeu R$ 117,84 da Lia
+    E eu toco em quitei na primeira linha de Minha conta
+    E a rede volta
+    Então aparece o aviso "Já tá quitado"
+    E o banco tem 1 pagamento da Lia pro Fernando
+
   Cenário: quem recebe dá baixa no que recebeu por fora
     Quem pagou em dinheiro ou esqueceu de marcar não precisa abrir o evento: quem recebeu marca por ele.
     Quando eu abro o evento como Fernando

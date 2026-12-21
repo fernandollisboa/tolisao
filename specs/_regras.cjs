@@ -11,7 +11,6 @@ const falhas = [];
 const regra = (nome, erro) => { if (erro) falhas.push(`✗ ${nome}\n    ${erro}`); else console.log(`✓ ${nome}`); };
 
 // ---------- CSP: script só do próprio site e do Cloudflare Web Analytics, conexão só com o firebase, a API do aviso e o Cloudflare ----------
-// o hash do <script> do fim não mora aqui: se ele quebrar, todo cenário falha (_mundo.cjs)
 {
   const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)?.[1] || '';
   const dir = Object.fromEntries(csp.split(';').map(d => d.trim().split(/\s+/)).filter(d => d[0]).map(([k, ...v]) => [k, v]));
@@ -19,6 +18,22 @@ const regra = (nome, erro) => { if (erro) falhas.push(`✗ ${nome}\n    ${erro}`
   const errados = Object.entries(pode).flatMap(([k, ok]) => !dir[k] ? [`falta ${k}`]
     : dir[k].filter(v => !ok.some(o => typeof o === 'string' ? o === v : o.test(v))).map(v => `${k} ${v}`));
   regra('a CSP só roda script do site e do Cloudflare e só fala com o firebase, a API e o Cloudflare', !csp ? 'não achei o <meta> da CSP no index.html' : errados.join('; '));
+}
+
+// ---------- CSP: cada <script> em linha do index.html roda pelo sha256 dele, e a CSP não libera hash de script que saiu ----------
+// o do tema (no <head>) e o do fim. O deploy (pages.yml) troca todo ?v= do index.html pelo SHA: em linha, quebraria o hash
+{
+  const { createHash } = require('crypto');
+  const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)?.[1] || '';
+  const liberados = [...csp.matchAll(/'(sha256-[^']+)'/g)].map(m => m[1]);
+  const emLinha = [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  const hashes = emLinha.map(t => 'sha256-' + createHash('sha256').update(t, 'utf8').digest('base64'));
+  const erros = [
+    ...hashes.filter(h => !liberados.includes(h)).map(h => `script em linha sem o hash na CSP: ponha '${h}'`),
+    ...liberados.filter(h => !hashes.includes(h)).map(h => `a CSP libera '${h}', que não é de nenhum script em linha`),
+    ...emLinha.filter(t => t.includes('?v=')).map(() => 'script em linha com ?v=: o deploy troca e o hash quebra'),
+  ];
+  regra('os <script> em linha rodam pelo sha256 deles na CSP', erros.join('; '));
 }
 
 // ---------- banco: .read/.write só abaixo de um $curinga ----------

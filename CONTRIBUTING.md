@@ -27,7 +27,7 @@ os testes são cucumber em português: a especificação fica em `specs/features
 
 `npm run unidade` (`node --test`, menos de 2 s) testa a lógica pura sem navegador: a conta (e as três cópias dela, no `app.js`, no `sw.js` e no `servidor/`, dando o mesmo acerto), o `clean()` contra as regras do banco, o `merge()` e o pix. as funções saem do `app.js` pelo nome (`specs/unidade/_recorte.mjs`), então ele continua um script só. conta, dinheiro, pix ou data nova ganha teste ali, não cenário.
 
-`npm run lint` é o ESLint (só regra de bug; estilo é do prettier), o html-validate nas páginas e o stylelint no `style.css`, tudo bloqueando. todo `innerHTML` novo no site quebra o lint até ganhar um `// eslint-disable-next-line no-unsanitized/property -- motivo` dizendo por que é seguro (o que vem do banco passou por `esc()`). o stylelint ainda deixa passar seletor duplicado: juntá-los mexe na cascata (#440).
+`npm run lint` é o ESLint (só regra de bug; estilo é do prettier), o html-validate nas páginas e o stylelint no `style.css`, tudo bloqueando. todo `innerHTML` novo no site quebra o lint até ganhar um `// eslint-disable-next-line no-unsanitized/property -- motivo` dizendo por que é seguro (o que vem do banco passou por `esc()`). o stylelint também barra seletor repetido: junte as declarações numa regra só, no lugar onde a de baixo vencia, e confira que nada do meio muda de ordem com ela.
 
 `npm run lighthouse` roda o Lighthouse nas páginas do `npm run dev -- --festa` (precisa de um chrome na máquina; `CHROME_PATH` escolhe): acessibilidade, boas práticas, peso da página, CLS e TBT têm limite no `lighthouserc.json`. a nota de performance não entra, porque varia sozinha. o CI roda os dois.
 

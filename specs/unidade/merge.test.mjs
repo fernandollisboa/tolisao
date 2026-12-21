@@ -36,7 +36,7 @@ function mexe(s, semente) {
     else if (o < 0.85) {
       s.expenses.push({ ...e, ...novo, at: e.at });
       apaga(e, novo.id, 6000 + semente * 10 + k);
-    } else {
+    } else if (s.people.length > 1) {
       // o ✕ numa pessoa: sai da turma aqui e vai pro deleted, mesmo se outro aparelho pôr ela num gasto
       const p = um(s.people);
       s.people = s.people.filter((x) => x.id !== p.id);

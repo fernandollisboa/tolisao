@@ -21,9 +21,11 @@ const NOMES = ['Ana', 'Bia', 'Caio', 'Duda', 'Edu', 'Fê', 'Gabi', 'Hugo', 'Iara
  *  gente que saiu e continua nos gastos, partes que não fecham, itens apagados */
 export function sala(semente) {
   const { n, int, um, alguns } = sorteio(semente);
-  // o id começa com letra: id só de números muda a ordem do acerto no app (#452), e o diferencial pegaria isso
+  // metade das salas tem id só de números, que o objeto do JS põe na frente das outras chaves (#452): a conta anda
+  // na ordem da turma, e o diferencial confere isso
+  const numeros = n() < 0.5;
   const id = (k = 8) =>
-    um([...'abcdefghijklmnopqrstuvwxyz']) + Array.from({ length: k - 1 }, () => um([...letras])).join('');
+    numeros && n() < 0.5 ? String(int(1, 10 ** k - 1)) : Array.from({ length: k }, () => um([...letras])).join('');
   const people = Array.from({ length: int(2, 7) }, (_, i) => ({ id: id(), name: NOMES[i], at: 1000 + i }));
   // quem saiu da turma e ficou nos gastos antigos (o banco aceita: o id é válido)
   const fora = n() < 0.2 ? [id()] : [];

@@ -277,6 +277,18 @@ When('a rede volta', async ({ mundo }) => {
   mundo.banco.mudo = false;
   await mundo.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 });
+// a nota aberta sem ninguém mexer: o relógio anda dois polls depois do primeiro sync. Uma leitura nova só começa
+// quando o sync anterior terminou, então a gravação do primeiro poll, se houvesse, já chegou ao banco
+When('a nota fica um tempo parada na tela', async ({ mundo }) => {
+  await expect(mundo.p.locator('#status')).toHaveText(/Sincronizado \d/);
+  mundo.banco.gravacoesDaSala = 0;
+  for (let i = 0; i < 2; i++) {
+    const antes = mundo.banco.leiturasDaSala;
+    await mundo.p.context().clock.runFor(6000);
+    await expect.poll(() => mundo.banco.leiturasDaSala).toBeGreaterThan(antes);
+  }
+});
+Then('o evento não é regravado no banco', async ({ mundo }) => { expect(mundo.banco.gravacoesDaSala).toBe(0); });
 Then('o rodapé diz {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#status')).toHaveText(txt); });
 Then('o rodapé diz que sincronizou', async ({ mundo }) => { await expect(mundo.p.locator('#status')).toHaveText(/Sincronizado \d/); });
 When('eu abro o site de novo', async ({ mundo }) => { await mundo.p.reload(); await mundo.p.waitForSelector('#overlayBox h2'); });

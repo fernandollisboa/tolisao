@@ -1,4 +1,6 @@
 // o gorro de natal da diva: desenha o diva-natal.png a partir do diva.png (node specs/gorro.cjs).
+// os PNG de 512 são o original; o site usa as WebP de 288 px (3x da maior ficha da chuva, 96 px de rosto) que saem
+// daqui no fim, as duas: mexeu na diva.png, rode de novo (#438)
 // a ficha é redonda e o border-radius corta o que sai do círculo, então o gorro mora dentro dele, torto na cabeça
 const { chromium } = require('./_pw.cjs');
 const fs = require('fs'), path = require('path');
@@ -40,5 +42,16 @@ const face = 'data:image/png;base64,' + fs.readFileSync(path.join(raiz, 'diva.pn
   }, face);
   fs.writeFileSync(path.join(raiz, 'diva-natal.png'), Buffer.from(url.split(',')[1], 'base64'));
   console.log('diva-natal.png');
+  for (const [nome, png] of [['diva', face], ['diva-natal', url]]) {
+    const webp = await p.evaluate(async (png) => {
+      const img = new Image(); img.src = png; await img.decode();
+      const L = 288, bm = await createImageBitmap(img, { resizeWidth: L, resizeHeight: L, resizeQuality: 'high' });
+      const c = document.createElement('canvas'); c.width = c.height = L; c.getContext('2d').drawImage(bm, 0, 0);
+      return c.toDataURL('image/webp', 0.9);
+    }, png);
+    if (!webp.startsWith('data:image/webp')) throw new Error('o chromium não gerou WebP');
+    fs.writeFileSync(path.join(raiz, nome + '.webp'), Buffer.from(webp.split(',')[1], 'base64'));
+    console.log(nome + '.webp');
+  }
   await b.close();
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

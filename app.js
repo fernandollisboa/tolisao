@@ -365,17 +365,26 @@
       gone,
     };
   }
-  // Firebase devolve chaves em ordem alfabética; compara sem depender da ordem
-  const canon = (o) =>
-    JSON.stringify(o, (k, v) =>
-      v && typeof v === 'object' && !Array.isArray(v)
-        ? Object.fromEntries(
-            Object.keys(v)
-              .sort()
-              .map((x) => [x, v[x]]),
-          )
-        : v,
+  // a sala como o Firebase guarda: ele devolve as chaves em ordem alfabética e não grava null, lista vazia nem
+  // objeto vazio. O merge() devolve deleted: [] e gone: [], e o GET volta sem eles: sem podar, a sala parecia
+  // sempre mudada e todo aparelho regravava ela inteira a cada poll (#427)
+  /** @param {any} v @returns {any} */
+  const poda = (v) => {
+    if (v === null || typeof v !== 'object') return v ?? undefined;
+    if (Array.isArray(v)) {
+      const lista = v.map(poda);
+      return lista.some((x) => x !== undefined) ? lista : undefined;
+    }
+    const o = Object.fromEntries(
+      Object.keys(v)
+        .sort()
+        .map((k) => [k, poda(v[k])])
+        .filter(([, x]) => x !== undefined),
     );
+    return Object.keys(o).length ? o : undefined;
+  };
+  // compara duas salas sem depender da ordem das chaves nem do que o Firebase joga fora
+  const canon = (o) => JSON.stringify(poda(o));
   /** @param {Room|null} a @param {Room|null} b @returns {Room|null} */
   function merge(a, b) {
     a = clean(a);
@@ -492,8 +501,9 @@
   };
   /** o ano que a virada traz: no 31 é o que vem, no 1º é o que chegou */
   const anoNovo = () => new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0);
-  /** a foto da diva das fichas: no natal ela vem de gorro */
-  const diva = () => (natal() ? 'diva-natal.png' : 'diva.png');
+  /** a foto da diva das fichas: no natal ela vem de gorro. É a WebP de 288 px (3x da maior ficha da chuva), feita do
+   * PNG de 512 pelo specs/gorro.cjs; o HTML não põe src na diva do recibo, senão no natal baixavam as duas (#438) */
+  const diva = () => (natal() ? 'diva-natal.webp' : 'diva.webp');
   /** liga o tema no html, na barra do navegador e no botão do pé da nota; vale já, antes do primeiro render */
   const aplicaTema = () => {
     const t = tema(),
@@ -502,7 +512,9 @@
     if (t) html.dataset.tema = t;
     else delete html.dataset.tema;
     html.toggleAttribute('data-escuro', temEscuro());
-    for (const f of /** @type {NodeListOf<HTMLImageElement>} */ (document.querySelectorAll('img[src^="diva"]')))
+    for (const f of /** @type {NodeListOf<HTMLImageElement>} */ (
+      document.querySelectorAll('img.stain, img[src^="diva"]')
+    ))
       f.src = diva();
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BARRA[t]);
     const rotulo = document.querySelector('#temaBtn span');
@@ -560,7 +572,8 @@
   async function apiPut(id, data, etag) {
     // passa pelo clean() na ida também: as regras do banco só aceitam a sala nesse formato
     // (nome até 40, pessoa até 30, item até 60…), e um campo a mais recusaria a gravação inteira
-    const r = await noBanco(roomUrl(id), {
+    // ?print=silent: o banco responde 204 sem corpo, em vez de devolver a sala inteira que acabou de receber
+    const r = await noBanco(`${roomUrl(id)}?print=silent`, {
       method: 'PUT',
       headers: etag ? { 'if-match': etag } : {},
       body: JSON.stringify(clean(data)),

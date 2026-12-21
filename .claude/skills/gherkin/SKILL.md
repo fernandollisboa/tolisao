@@ -1,11 +1,15 @@
 ---
 name: gherkin
-description: Escreve e revisa cenários cucumber do tô lisa (specs/features/*.feature, em português). Use SEMPRE que for criar, mudar ou revisar um Cenário, um Contexto ou um passo em specs/passos/; quando uma mudança de comportamento no app.js pedir cenário novo; e quando o usuário pedir "testa isso", "põe um teste", "cobre esse bug", "escreve o cenário" ou perguntar se um teste "é de feature" ou "tá bem escrito".
+description: Escreve e revisa cenários cucumber do tô lisa (specs/features/*.feature e servidor/specs/features/*.feature, em português), e decide quando o teste nem é cenário. Use SEMPRE que for criar, mudar ou revisar um Cenário, um Contexto ou um passo em specs/passos/; quando uma mudança de comportamento no app.js pedir cenário novo; e quando o usuário pedir "testa isso", "põe um teste", "cobre esse bug", "escreve o cenário" ou perguntar se um teste "é de feature" ou "tá bem escrito".
 ---
 
 # Cenário no tô lisa
 
 O app é pequeno e a spec também. O `.feature` diz o que o app faz, pra quem só usa ele; o passo em `specs/passos/*.cjs` guarda o como. Tudo aqui é ideia pra ajudar, não lei: se o cenário fica mais claro quebrando uma, quebre.
+
+## Primeiro: isto é cenário?
+
+Passe pelo checklist do [`specs/CLAUDE.md`](../../../specs/CLAUDE.md) antes de escrever. Pedido de cenário pra algo que reprova nele (banco, armazenamento, protocolo, cota, conta pura, regra de arquivo): **recuse** em uma linha dizendo por quê, e escreva o teste na camada certa (`specs/unidade/`, `servidor/test/` ou `_regras.cjs`). Na dúvida, unidade.
 
 Base: a doc oficial do Cucumber ([referência](https://cucumber.io/docs/gherkin/reference/), [better Gherkin](https://cucumber.io/docs/bdd/better-gherkin/), [BRIEF](https://cucumber.io/blog/bdd/keep-your-scenarios-brief/), [antipadrões](https://cucumber.io/docs/guides/anti-patterns/)).
 
@@ -18,7 +22,7 @@ Base: a doc oficial do Cucumber ([referência](https://cucumber.io/docs/gherkin/
 - **Só o dado que muda o resultado.** Concreto onde a conta é conferida (valores, datas, quem paga quem: deixe na tabela). Abstrato onde o número é só "muitos": "uma turma grande", e o 20 fica dentro do passo, com um comentário dizendo por quê. Pergunta de bolso: trocando esse dado por outro, a regra muda? Se não muda, é ruído.
 - **Fala como a tela.** "eu", e os nomes das seções como aparecem: Minha conta, Falta pagar, Quem vai?, Quem é você?. A mesma ação, sempre com a mesma frase.
 - **O porquê vai na descrição**, embaixo do título, em uma ou duas frases de produto. `#` é pra nota de quem mantém ("tabela repetida de propósito").
-- **Banco no `Então` é exceção nossa.** A doc prefere o que a pessoa vê; aqui vale conferir o banco quando ele é o resultado combinado ("o evento no banco tem…"), nunca no `Dado` ou `Quando`.
+- **`Então` é o que a pessoa vê**, ou o que outro aparelho vê. Nunca o banco nem o localStorage: se só dá pra conferir lá, o teste é de unidade.
 
 ## Ferramentas, quando caírem bem
 
@@ -38,19 +42,27 @@ Base: a doc oficial do Cucumber ([referência](https://cucumber.io/docs/gherkin/
 
 - Animação: confere no vídeo (`specs/video.cjs`), não em cenário.
 - Validação do banco: `npm run regras`.
+- Conta, data, formato, KV, cache, migração, flag, protocolo (CORS, código HTTP, VAPID), cota e layout: unidade (`node --test`) ou `npm run regras`. O `npm run regras` barra essas palavras nos `.feature` do servidor (e nos do site quando a limpeza deles terminar).
 - Esperar tempo: o relógio é falso (`AGORA` em `_mundo.cjs`); o passo avança o relógio.
 
 ## Exemplo
 
 ```gherkin
-  Cenário: ninguém divide cor, por maior que seja a turma
-    Cada pessoa é reconhecida pela cor dela na nota inteira: duas iguais confundem quem deve a quem.
-    Dado um evento com uma turma grande
-    Quando eu abro o Quem vai?
-    Então ninguém tem a mesma cor
+  Cenário: o mesmo gasto anotado duas vezes pede confirmação
+    No rolê, quem pagou e quem tava com o celular na mão anotam o mesmo Uber, e a conta dobra sem ninguém ver.
+    Quando eu abro o evento como Lia
+    E a Júlia anota em outro aparelho um "Uber" de R$ 32,50 que a Lia pagou, há 3 minutos
+    E eu tento anotar "Uber" de R$ 32,50 que eu paguei
+    Então o cartão mostra:
+      """
+      JÁ ANOTARAM?
+      Uber · R$ 32,50 · Lia pagou, anotado por Júlia há 3 min
+      ANOTAR MESMO ASSIM
+      VOLTAR
+      """
 ```
 
-A primeira versão dizia "Dado que eu abro o site sem evento / digito o código / crio o evento / ponho Ana, Bia, Caio… (12 nomes)" e "a paleta tem 10 cores": caminho no lugar de estado, nomes e número que não mudam a regra, e implementação na descrição.
+Regra de produto, vista na tela (o cartão inteiro aqui é a regra: a pergunta com os dados do gasto), com o dado que muda o resultado (o mesmo valor, poucos minutos). O contraexemplo é o 9f63e34: "o evento apagado leva junto as inscrições e o tok" era limpeza do KV que ninguém vê, com `Então` lendo o KV. Virou uma tabela no `servidor/test/cobranca.test.mjs`.
 
 ## Antes de entregar
 

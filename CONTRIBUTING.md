@@ -21,9 +21,9 @@ npm run confere                             # sem navegador, em segundos: sintax
 npm run qualidade                           # o confere mais os testes (API e site): verde
 ```
 
-os testes são cucumber em português: a especificação fica em `specs/features/*.feature` e os passos em `specs/passos/`. `npm test -- pix` roda só um arquivo. falhou? o erro sai embaixo do passo. pra ver o passo a passo no navegador, rode de novo com trace (`npm test -- pix --trace on`): o fim da saída diz como abrir. ele fica desligado no dia a dia porque deixava a rodada 1/4 mais lenta.
+os testes são cucumber em português: a especificação fica em `specs/features/*.feature` e os passos em `specs/passos/`. só vira cenário o que a pessoa vê, toca ou recebe; o resto é unidade (o checklist está no `specs/CLAUDE.md`). `npm test -- pix` roda só um arquivo. falhou? o erro sai embaixo do passo. pra ver o passo a passo no navegador, rode de novo com trace (`npm test -- pix --trace on`): o fim da saída diz como abrir. ele fica desligado no dia a dia porque deixava a rodada 1/4 mais lenta.
 
-`npm run regras` confere, sem navegador, o que nenhum cenário pega: a CSP só roda script do site e do Cloudflare Web Analytics e só fala com o firebase, a API do aviso (`servidor/`) e o Cloudflare, o banco não deixa listar salas nem ler o `tok` do pix, o pix aceita o que o app grava (tok velho e chave apagada inclusive) e recusa o resto, o `clean()` corta no tamanho que o banco valida e as imagens do link (`og/`) cabem no WhatsApp. falhou, ele diz o que trocar.
+`npm run regras` confere, sem navegador, o que nenhum cenário pega: a CSP só roda script do site e do Cloudflare Web Analytics e só fala com o firebase, a API do aviso (`servidor/`) e o Cloudflare, o banco não deixa listar salas nem ler o `tok` do pix, o pix aceita o que o app grava (tok velho e chave apagada inclusive) e recusa o resto, o `clean()` corta no tamanho que o banco valida, as imagens do link (`og/`) cabem no WhatsApp e os cenários do servidor não falam de banco, KV nem protocolo. falhou, ele diz o que trocar.
 
 `npm run unidade` (`node --test`, menos de 2 s) testa a lógica pura sem navegador: a conta (e as três cópias dela, no `app.js`, no `sw.js` e no `servidor/`, dando o mesmo acerto), o `clean()` contra as regras do banco, o `merge()` e o pix. as funções saem do `app.js` pelo nome (`specs/unidade/_recorte.mjs`), então ele continua um script só. conta, dinheiro, pix ou data nova ganha teste ali, não cenário.
 
@@ -36,7 +36,7 @@ os testes são cucumber em português: a especificação fica em `specs/features
 ## não rola
 
 - **dependência nova no site.** o navegador não tem? a gente escreve (por isso existem `crc16`, `code128Widths` e o recibo em canvas). ferramenta de desenvolvimento pode.
-- **dependência na API além do `wrangler` e do cucumber (só pra testar).** o `servidor/` é um Worker da Cloudflare em JS puro, testado em cucumber (`cd servidor && npm ci && npm test`, features em português como as do site); sobe sozinho pelo `servidor.yml` quando muda na `main`. o que ele faz está em `servidor/README.md`.
+- **dependência na API além do `wrangler` e do cucumber (só pra testar).** o `servidor/` é um Worker da Cloudflare em JS puro, testado em `node --test` (`servidor/test/`: protocolo, KV, cota, passkey, conta) e em cucumber só pro que quem recebe o aviso ou o dono sente (`cd servidor && npm ci && npm test` roda os dois); sobe sozinho pelo `servidor.yml` quando muda na `main`. o que ele faz está em `servidor/README.md`.
 - **build, bundler, framework.** tipo é JSDoc com `// @ts-check`.
 - **reescrita grande.** edição pequena em `app.js`/`style.css`. o formato é do prettier (`npm run formata`), não se discute.
 - **inglês na tela.** o rodapé fala como dona de boteco baiana.

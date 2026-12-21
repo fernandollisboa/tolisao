@@ -1,10 +1,12 @@
 {
   "name": "tolisa-api",
   "private": true,
-  "description": "A API do tô lisa (Worker da Cloudflare). O Worker não tem dependência: o wrangler sobe e o cucumber testa, os dois só em desenvolvimento.",
+  "description": "A API do tô lisa (Worker da Cloudflare). O Worker não tem dependência: o wrangler sobe e o cucumber testa o que a pessoa sente, os dois só em desenvolvimento. O resto é node --test, sem dependência.",
   "type": "module",
   "scripts": {
-    "test": "cucumber-js",
+    "test": "npm run unidade && cucumber-js",
+    "unidade": "node --test --test-reporter=spec \"test/*.test.mjs\"",
+    "cenarios": "cucumber-js",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {

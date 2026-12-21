@@ -1,109 +1,58 @@
 const { Given, When, Then } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
-const { SALA, PUSH, OUTRO_TOK, pessoaId, tokDe, sub } = require('./_mundo.cjs');
+const { SALA, PUSH, OUTRO_TOK, pessoaId, tokDe } = require('./_mundo.cjs');
 
 Given('a API no ar', function () {}); // o Before já subiu ela: o passo só deixa a feature dizer isso
-
-// ---------- CORS e rotas ----------
-When('eu peço a chave vindo de {string}', async function (origem) {
-  await this.pede('/chave', { metodo: 'GET', origem });
-});
-When('eu peço a chave sem origem', async function () {
-  await this.pede('/chave', { metodo: 'GET', origem: null });
-});
-When('eu pergunto de {string} o que a API aceita', async function (origem) {
-  await this.pede('/chave', { metodo: 'OPTIONS', origem });
-});
-When(/^eu faço um GET em \/inscreve$/, async function () {
-  await this.pede('/inscreve', { metodo: 'GET' });
-});
-When(/^eu mando um POST vazio em \/nada$/, async function () {
-  await this.pede('/nada', { corpo: {} });
-});
-Then('a API responde {int}', function (status) {
-  assert.equal(this.resposta.status, status, this.resposta.texto);
-});
-Then('a resposta libera a origem {string}', function (origem) {
-  assert.equal(this.resposta.headers.get('Access-Control-Allow-Origin'), origem);
-});
-Then('a resposta não libera nenhuma origem', function () {
-  assert.equal(this.resposta.headers.get('Access-Control-Allow-Origin'), null);
-});
-Then('a resposta permite POST', function () {
-  assert.match(this.resposta.headers.get('Access-Control-Allow-Methods'), /POST/);
-});
-Then('a resposta traz a chave pública do aviso', function () {
-  assert.deepEqual(this.resposta.corpo, { chave: this.env.VAPID_PUBLIC });
-});
-
-// ---------- pedidos tortos ----------
-const VALIDO = { sala: SALA, pessoa: 'ana', tok: tokDe('ana'), push: `${PUSH}1` };
-When(
-  'eu me inscrevo com sala {string}, pessoa {string}, tok {string}, push {string} e chaves {string}',
-  async function (sala, pessoa, tok, push, chaves) {
-    const s = { endpoint: push === 'válido' ? VALIDO.push : push, keys: chaves === 'completas' ? sub().keys : undefined };
-    await this.pede('/inscreve', {
-      corpo: {
-        sala: sala === 'válida' ? VALIDO.sala : sala,
-        pessoa: pessoa === 'válida' ? VALIDO.pessoa : pessoa,
-        tok: tok === 'válido' ? VALIDO.tok : tok,
-        sub: s,
-      },
-    });
-  },
-);
-When(/^eu mando em \/inscreve o texto "(.*)"$/, async function (texto) {
-  await this.pede('/inscreve', { corpo: texto });
-});
-When(/^eu mando em \/inscreve um pedido de (\d+) letras$/, async function (n) {
-  await this.pede('/inscreve', { corpo: { sala: SALA, lixo: 'x'.repeat(+n) } });
-});
-When('eu peço o aviso do lançamento {string}', async function (id) {
-  await this.pede('/avisa', { corpo: { sala: SALA, id } });
-});
-Then('nada foi guardado no KV', function () {
-  assert.equal(this.env.KV.m.size, 0);
-});
 
 // ---------- inscrever e sair ----------
 When(/^(?:a|o) (\w+) se inscreve com o aparelho (\d+)$/, async function (nome, n) {
   await this.inscreve(pessoaId(nome), +n);
 });
-Given(/^que (?:a|o) (\w+) (?:já )?se inscreveu com o aparelho (\d+)$/, async function (nome, n) {
-  await this.inscreve(pessoaId(nome), +n);
-});
-When(/^(?:a|o) (\w+) se inscreve com o aparelho (\d+) usando outro tok$/, async function (nome, n) {
-  await this.inscreve(pessoaId(nome), +n, OUTRO_TOK);
-});
-When(/^(?:a|o) (\w+) se inscreve de novo com o aparelho (\d+)$/, async function (nome, n) {
-  this.gravacoesAntes = this.env.KV.gravacoes;
+Given(/^que (?:a|o) (\w+) se inscreveu com o aparelho (\d+)$/, async function (nome, n) {
   await this.inscreve(pessoaId(nome), +n);
 });
 When(/^(?:a|o) (\w+) se inscreve com os aparelhos de (\d+) a (\d+)$/, async function (nome, de, ate) {
   for (let n = +de; n <= +ate; n++) await this.inscreve(pessoaId(nome), n);
 });
-When(/^(?:a|o) (\w+) pede pra sair do aparelho (\d+) com (outro tok|o tok dela|o tok dele)$/, async function (nome, n, qual) {
-  const id = pessoaId(nome);
-  await this.pede('/desinscreve', {
-    corpo: { sala: SALA, pessoa: id, endpoint: `${PUSH}${n}`, tok: qual === 'outro tok' ? OUTRO_TOK : tokDe(id) },
-  });
+When(/^alguém sem o segredo d[ao] (\w+) tenta inscrever o aparelho (\d+) no aviso del[ae]$/, async function (nome, n) {
+  await this.inscreve(pessoaId(nome), +n, OUTRO_TOK);
+});
+/** sair do aviso: com o segredo de quem inscreveu, ou com outro */
+const sai = (mundo, nome, n, tok) =>
+  mundo.pede('/desinscreve', { corpo: { sala: SALA, pessoa: pessoaId(nome), endpoint: `${PUSH}${n}`, tok } });
+When(/^alguém sem o segredo d[ao] (\w+) tenta tirar o aparelho (\d+) do aviso del[ae]$/, async function (nome, n) {
+  await sai(this, nome, n, OUTRO_TOK);
+});
+When(/^(?:a|o) (\w+) tira o aparelho (\d+) do aviso$/, async function (nome, n) {
+  await sai(this, nome, n, tokDe(pessoaId(nome)));
 });
 
-const aparelhos = async (mundo, nome) =>
-  (await mundo.env.KV.list({ prefix: `sub:${SALA}:${pessoaId(nome)}:` })).keys.map((k) => k.metadata?.endpoint);
-Then(/^(?:a|o) (\w+) tem (\d+) aparelhos? inscritos?$/, async function (nome, n) {
-  assert.equal((await aparelhos(this, nome)).length, +n);
+// ---------- pra onde o aviso da pessoa vai: um pagamento pra ela, agora, e quem recebe o push ----------
+/** "1 e 2", "de 3 a 7", "1", "nenhum" → os números dos aparelhos */
+function lista(t) {
+  const de = t.match(/^de (\d+) a (\d+)$/);
+  if (de) return Array.from({ length: de[2] - de[1] + 1 }, (_, i) => +de[1] + i);
+  return t === 'nenhum' ? [] : t.split(/\s*,\s*|\s+e\s+/).map(Number);
+}
+async function avisoDe(mundo, nome) {
+  const id = pessoaId(nome),
+    pg = `pgteste${(mundo.testes = (mundo.testes || 0) + 1)}`; // cada pagamento avisa uma vez só
+  mundo.sala = {
+    name: 'churras',
+    updatedAt: mundo.agora,
+    people: [
+      { id, name: nome },
+      { id: 'zeca', name: 'Zeca' },
+    ],
+    expenses: [{ id: pg, kind: 'payment', amount: 1, payer: 'zeca', among: [id], byId: 'zeca', at: mundo.agora }],
+  };
+  mundo.enviados = [];
+  await mundo.pede('/avisa', { corpo: { sala: SALA, id: pg } });
+  return mundo.avisados();
+}
+Then(/^o aviso d[ao] (\w+) chega (?:nos aparelhos|no aparelho) (.+)$/, async function (nome, t) {
+  assert.deepEqual(await avisoDe(this, nome), lista(t));
 });
-Then(/^o aparelho (\d+) está entre eles$/, async function (n) {
-  assert.ok((await aparelhos(this, 'ana')).includes(`${PUSH}${n}`));
-});
-Then(/^o aparelho (\d+) não está mais$/, async function (n) {
-  assert.ok(!(await aparelhos(this, 'ana')).includes(`${PUSH}${n}`));
-});
-Then(/^o tok d[ao] (\w+) não fica guardado como foi enviado$/, function (nome) {
-  const tok = tokDe(pessoaId(nome));
-  assert.ok(![...this.env.KV.m.values()].some((x) => x.v.includes(tok)));
-});
-Then('nada foi gravado desde então', function () {
-  assert.equal(this.env.KV.gravacoes, this.gravacoesAntes);
+Then(/^o aviso d[ao] (\w+) não chega em aparelho nenhum$/, async function (nome) {
+  assert.deepEqual(await avisoDe(this, nome), []);
 });

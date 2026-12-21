@@ -7,7 +7,8 @@ resto do projeto (pt-BR em tudo, resposta curta, issues proativas); aqui fica s�
 ## regras que não se quebram
 
 - **sem dependência no Worker.** `src/` só usa API web padrão (fetch, WebCrypto, KV). `package.json` é só
-  ferramenta: `wrangler` (sobe) e `@cucumber/cucumber` (testa), os dois em `devDependencies`.
+  ferramenta: `wrangler` (sobe) e `@cucumber/cucumber` (os cenários), os dois em `devDependencies`. A unidade
+  é `node --test`, sem dependência.
 - **o corpo do pedido nunca é confiável além dos ids.** O `/avisa` relê o lançamento no Firebase; id passa por
   regex (`SALA`, `ID`, `TOK`) antes de virar chave de KV.
 - **o push vai vazio.** A API nunca manda valor nem nome: quem escreve o texto é o `sw.js` do site.
@@ -25,34 +26,41 @@ resto do projeto (pt-BR em tudo, resposta curta, issues proativas); aqui fica s�
   a chave do painel e a assinatura da passkey.
 - **`wrangler.toml` com `__KV_ID__` literal**: o `servidor.yml` troca na hora de subir. Não ponha o id real.
 
-## testes: cucumber, como o site
+## testes: unidade pro que é de dentro, cenário pro que a pessoa sente
 
-`npm test` (`cucumber-js`, config em `cucumber.cjs`). Mesma ideia do `specs/` da raiz: **a `.feature` em
-português é a especificação, os passos são `.cjs`**, e nenhum teste fala com a rede.
+@../specs/CLAUDE.md
 
-- `specs/features/*.feature` (`# language: pt`): `inscricao` (CORS, pedido torto, tok, limite de aparelhos),
-  `aviso` (pagamento, perdão, gasto, VAPID), `cobranca` (o cron, o saldo, o mêsversário), `digital` (a passkey)
-  e `admin` (o painel e o resumo das visitas).
-- `specs/passos/_mundo.cjs`: o mundo de cada cenário, recriado no `Before`: KV em memória (conta gravações), o
-  `fetch` de mentira (Firebase, serviço de push, Google), as chaves VAPID e a conta de serviço de verdade (geradas
-  uma vez), o `pede()` que chama `api.fetch` e guarda `this.resposta`, e o `instante("há 8 dias" | "2026-03-01")`.
-  O `fetch` de verdade volta no `After`: um `fetch` não previsto lança erro de propósito.
-- `specs/passos/{inscricao,aviso,cobranca,digital,admin}.cjs`: os passos. Vocabulário compartilhado: `a API responde N`,
-  `a API recusa com N "erro"`, `a Ana se inscreveu com o aparelho N`, `o aviso vai só para o aparelho N`, e a tabela
-  `os lançamentos do evento são:` (`id | tipo | valor | pagou | para | por | quando`, com `partes` opcional).
-  Reaproveite antes de criar passo.
-- Passos que importam o `src/` usam `import()` dinâmico (o `.cjs` não importa módulo ES direto).
-- **cenário é especificação, não roteiro de requisição.** Diga o comportamento ("quem marcou que recebeu não é
-  avisado do próprio clique"), não "POST /avisa com id rc1". O detalhe de implementação mora no passo.
-  Uma regra nova da API entra como cenário na feature dela; bug corrigido ganha o cenário que o pegaria.
+Aqui quem sente é quem recebe o aviso (ou não recebe) e o dono no painel. CORS, código HTTP, VAPID, DER, KV, TTL,
+cota de fetch, secrets e a conta pura são teste de unidade. Bug corrigido ganha teste na camada mais baixa que
+pegaria ele, quase sempre a unidade.
+
+- `test/*.test.mjs` (`node --test`, sem dependência, uns 2 s): `inscricao` (CORS, pedido torto, o tok, a cota),
+  `aviso` (o push vazio, a marca de 1 dia, o 404, a inscrição morta, o JWT VAPID), `cobranca` (as marcas do cron,
+  os 50 fetch, o evento apagado, o saldo, o mêsversário), `digital` (a segurança da passkey) e `admin` (secrets,
+  token, janela de leitura, resumo das visitas). Tabela de casos onde der.
+- `test/_mundo.cjs`: o mundo de mentira dos dois tipos de teste: KV em memória (conta gravações), o `fetch` de
+  mentira (Firebase, serviço de push, Google), as chaves VAPID e a conta de serviço de verdade (geradas uma vez),
+  o `pede()` que chama `api.fetch` e guarda `this.resposta`, o `cron()`, o `instante("há 8 dias" | "2026-03-01")`
+  e o celular com digital (uma passkey de mentira que assina com o WebCrypto). O `fetch` de verdade volta no fim:
+  um `fetch` não previsto lança erro de propósito.
+- `specs/features/*.feature` (`# language: pt`): só o que quem recebe o aviso ou o dono vê. `inscricao` (ninguém de
+  fora liga o aviso, 5 aparelhos), `aviso` (quem é avisado), `cobranca` (quem a diva cobra e quando), `digital` (a
+  lista volta) e `admin` (o painel e o botão de testar). O `npm run regras` da raiz barra palavra de implementação
+  nelas (banco, tok, KV, cron, código HTTP…): precisou dela, o teste é de unidade.
+- `specs/passos/*.cjs`: os passos. Vocabulário: `a Ana se inscreveu com o aparelho N`, `o aviso vai só para o
+  aparelho N`, `o aviso da Ana chega nos aparelhos …`, `dá 19h`, e a tabela `os lançamentos do evento são:`
+  (`id | tipo | valor | pagou | para | por | quando`). Reaproveite antes de criar passo. Passos que importam o
+  `src/` usam `import()` dinâmico (o `.cjs` não importa módulo ES direto).
 - Pra ver um teste de verdade falhar, quebre o `src/` de propósito (a TTL de uma marca, o limite de aparelhos) e
-  confira que o cenário certo cai. Sem isso o cenário pode estar passando por engano.
+  confira que o teste certo cai. Sem isso ele pode estar passando por engano.
 
 ## comandos
 
 ```sh
 npm ci                # cucumber e wrangler
-npm test              # tudo
+npm test              # tudo: a unidade, depois o cucumber
+npm run unidade       # só a unidade (test/*.test.mjs)
+node --test test/cobranca.test.mjs                # um arquivo de unidade
 npx cucumber-js specs/features/cobranca.feature   # uma feature
 npx cucumber-js --name "mêsversário"              # cenários pelo nome
 npx wrangler deploy   # NÃO: quem sobe é o servidor.yml

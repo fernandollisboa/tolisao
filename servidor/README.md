@@ -100,12 +100,15 @@ deploy segue.
 ```sh
 cd servidor
 npm ci
-npm test            # cucumber: specs/features/*.feature, em português
-npx cucumber-js specs/features/aviso.feature   # um arquivo só
+npm test            # os dois: a unidade, depois o cucumber
+npm run unidade     # node --test: test/*.test.mjs (protocolo, KV, cota, passkey, conta), uns 2 s
+npm run cenarios    # cucumber: specs/features/*.feature, em português (o que a pessoa sente)
+node --test test/aviso.test.mjs                 # um arquivo de unidade
+npx cucumber-js specs/features/aviso.feature    # uma feature
 ```
 
 Os testes não falam com rede nenhuma: o KV, o Firebase, o serviço de push e o Google são de mentira
-(`specs/passos/_mundo.cjs`). Como cada feature é escrita e o que fica nos passos: veja o `CLAUDE.md` desta pasta.
+(`test/_mundo.cjs`, o mesmo pros dois). O que vira cenário e o que vira unidade: veja o `CLAUDE.md` desta pasta.
 
 **Subir**: é automático. Mudou algo em `servidor/**` na `main`, o `.github/workflows/servidor.yml` roda
 `npm ci` e `npm test`, acha ou cria o KV, sobe o Worker (gerando as chaves VAPID se for a primeira vez), liga o
@@ -118,4 +121,5 @@ painel do dono e confere `GET /chave`. O `pages.yml` não publica esta pasta.
 - `src/digital.js`: a passkey. `src/visitas.js`: o painel do dono.
 - `chaves.mjs`: gera as chaves VAPID (só o `servidor.yml` usa).
 - `wrangler.toml`: nome, KV, variáveis e o cron.
-- `specs/`: features, passos e o mundo de mentira. `cucumber.cjs`: a configuração.
+- `test/`: os testes de unidade (`node --test`) e o mundo de mentira (`_mundo.cjs`).
+- `specs/`: features e passos do cucumber. `cucumber.cjs`: a configuração.

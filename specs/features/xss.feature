@@ -1,10 +1,10 @@
 # language: pt
-Funcionalidade: Tudo que vem do banco é hostil
-  Id fora de [a-z0-9] é descartado e texto é escapado: nada que alguém grave
-  no banco vira HTML na tela de outra pessoa.
+Funcionalidade: Tudo que os outros escrevem é hostil
+  Nome, item ou chave com HTML aparece como texto, e o que não é de verdade fica de fora:
+  nada que alguém escreva no evento vira código na tela de outra pessoa.
 
   Cenário: HTML nos nomes, nos itens e na chave pix
-    Dado que alguém gravou no banco o evento:
+    Dado um evento gravado por alguém mal-intencionado:
       """
       { "name": "bailedamada", "updatedAt": 1, "deleted": [],
         "people": [

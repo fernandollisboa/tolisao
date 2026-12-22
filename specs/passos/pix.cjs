@@ -39,7 +39,7 @@ When('este aparelho fica sem espaço', async ({ mundo }) => {
   await mundo.p.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('cheio', 'QuotaExceededError'); }; });
 });
 
-Given('que alguém gravou no banco o evento:', async ({ mundo }, json) => { mundo.criaEvento(JSON.parse(json)); mundo.banco.congelado = true; });
+Given('um evento gravado por alguém mal-intencionado:', async ({ mundo }, json) => { mundo.criaEvento(JSON.parse(json)); mundo.banco.congelado = true; });
 Given('a chave pix da/do {word} é {string}', async ({ mundo }, nome, chave) => { mundo.banco.pix(mundo.sala, idDe(nome), chave); });
 // sem relógio: um onerror dispara quando a imagem falha, e esperar por ele é chutar um prazo.
 // Em vez disso confere que o código não tem onde morar: nenhum atributo on* nem link javascript:

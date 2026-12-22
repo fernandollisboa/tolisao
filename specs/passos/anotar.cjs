@@ -1,8 +1,6 @@
 const { Given, When, Then, expect, idDe, AGORA, sincroniza } = require('./_mundo.cjs');
 
 const dinheiro = v => v.toFixed(2).replace('.', ',');
-// a linha dos itens apertada: a sombra da moldura vai pra dentro (o hover só encolhe a de fora)
-const apertada = p => p.$eval('#itemsHead', e => (getComputedStyle(e, '::before').boxShadow.includes('inset') ? 'afundada' : 'de pé'));
 // a marca de novo/mudou vem colada na frente do nome do item
 const item = (p, nome) => p.locator('#expenses .item[data-item]').filter({ has: p.locator('.row .l', { hasText: new RegExp(`^(?:novo|mudou)?\\s*${nome.replace(/[()]/g, '\\$&')}$`) }) });
 
@@ -116,9 +114,9 @@ When('eu apago a parte do/da {word} e toco em "o resto" nela', async ({ mundo },
 });
 Then('a parte do/da {word} fica {string}', async ({ mundo }, n, v) => { await expect(mundo.p.locator(`#sharesBox input[data-share="${mundo.pessoa(n).id}"]`)).toHaveValue(v); });
 
-Then(/^a linha dos itens diz "([^"]*)", (afundada|de pé)$/, async ({ mundo }, txt, jeito) => {
-  await expect(mundo.p.locator('#itemsCount')).toHaveText(txt); await expect.poll(() => apertada(mundo.p)).toBe(jeito);
-});
+Then('a linha dos itens diz {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#itemsCount')).toHaveText(txt); });
+Then('os itens aparecem', async ({ mundo }) => { await expect(mundo.p.locator('#expenses .item').first()).toBeVisible(); });
+Then('os itens somem', async ({ mundo }) => { await expect(mundo.p.locator('#expenses .item').first()).toBeHidden(); });
 When('eu toco na linha dos itens', async ({ mundo }) => { await mundo.p.click('#itemsHead'); });
 When('eu salvo', async ({ mundo }) => { await mundo.p.click('#expenseForm button.big'); });
 Then('embaixo dele está escrito {string}', async ({ mundo }, txt) => {

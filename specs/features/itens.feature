@@ -1,7 +1,6 @@
 # language: pt
 Funcionalidade: A linha dos itens
-  Fechada, ela é um botão com moldura que convida: "ver os 3 itens".
-  Aberta, ela fica afundada, como botão apertado: é o cabeçalho da lista, e dá pra fechar no mesmo lugar.
+  Fechada, ela convida: "ver os 3 itens". Aberta, é o cabeçalho da lista, e fecha no mesmo lugar.
   Depois que a pessoa abre uma vez, vira só a contagem.
 
   Contexto:
@@ -14,10 +13,12 @@ Funcionalidade: A linha dos itens
 
   Cenário: convida até abrir uma vez
     Quando eu abro o evento como Lia
-    Então a linha dos itens diz "ver os 3 itens", de pé
+    Então a linha dos itens diz "ver os 3 itens"
     Quando eu toco na linha dos itens
-    Então a linha dos itens diz "3 itens", afundada
+    Então os itens aparecem
+    E a linha dos itens diz "3 itens"
     Quando eu toco na linha dos itens
-    Então a linha dos itens diz "3 itens", de pé
+    Então os itens somem
+    E a linha dos itens diz "3 itens"
     Quando eu troco pra Mengla
-    Então a linha dos itens diz "ver os 3 itens", de pé
+    Então a linha dos itens diz "ver os 3 itens"

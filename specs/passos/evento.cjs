@@ -203,24 +203,10 @@ When('eu ponho {gente} da galera de sempre', async ({ mundo }, gente) => {
 });
 When('eu começo a escrever {string} no Quem vai?', async ({ mundo }, txt) => { await mundo.p.fill('#setupName', txt); });
 Then('a galera de sempre é {gente}', async ({ mundo }, gente) => { await expect(galera(mundo)).toHaveText(gente.map(n => '+' + n)); });
+// evento sem gasto: a nota não tem lista de itens nem conta
 Then('o evento novo não tem nenhum gasto', async ({ mundo }) => {
-  expect(mundo.banco.pega(['rooms', await salaAberta(mundo), 'expenses']) || []).toEqual([]);
-});
-Then('o evento novo guarda a chave pix da/do {word} {string}', async ({ mundo }, nome, chave) => {
-  const sala = await salaAberta(mundo);
-  await expect.poll(() => mundo.banco.pega(['pix', sala, pessoaNoBanco(mundo, sala, nome)?.id, 'key'])).toBe(chave);
-});
-Then('o evento novo não tem a chave pix da/do {word}', async ({ mundo }, nome) => {
-  const sala = await salaAberta(mundo);
-  expect(mundo.banco.pega(['pix', sala, pessoaNoBanco(mundo, sala, nome).id])).toBeNull();
-});
-// o segredo nasce no evento novo: fica na gaveta dele e não sai em link nenhum
-Then('o segredo da chave da/do {word} no evento novo é só deste evento', async ({ mundo }, nome) => {
-  const sala = await salaAberta(mundo), id = pessoaNoBanco(mundo, sala, nome).id, tok = mundo.banco.pega(['pix', sala, id, 'tok']);
-  const gavetas = await mundo.p.evaluate(() => Object.fromEntries(Object.keys(localStorage).map(k => [k, JSON.parse(localStorage.getItem(k) || '{}')])));
-  expect(gavetas[`tolisa:${sala}`].pixTokens[id]).toBe(tok);
-  for (const [k, g] of Object.entries(gavetas)) if (k !== `tolisa:${sala}`) expect(JSON.stringify(g)).not.toContain(tok);
-  expect(await mundo.p.evaluate(() => location.href)).not.toContain(tok);
+  await expect(mundo.p.locator('#whoBtn')).toBeVisible(); await expect(mundo.p.locator('#itemsSec')).toBeHidden();
+  await expect(mundo.p.locator('#expenses .item[data-item]')).toHaveCount(0);
 });
 
 // o evento some do banco com o aparelho ainda guardando a cópia

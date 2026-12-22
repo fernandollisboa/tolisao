@@ -14,9 +14,6 @@ Then('o cartão barra a chave em vermelho', async ({ mundo }) => {
 });
 When('eu volto a digitar', async ({ mundo }) => { await mundo.p.type('#askInput', 'x'); });
 Then('o vermelho sai', async ({ mundo }) => { await expect(mundo.p.locator('#askInput')).not.toHaveClass(/\berro\b/); });
-Then('o banco guarda a chave do/da {word} {string}', async ({ mundo }, nome, chave) => {
-  await expect.poll(() => mundo.banco.pega(['pix', mundo.sala, mundo.pessoa(nome).id, 'key'])).toBe(chave);
-});
 Then('o cabeçalho diz {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#whoLine')).toHaveText(new RegExp(`^\\s*${txt}\\s*$`, 'i')); });
 Then('não aparece o botão de cadastrar pix', async ({ mundo }) => { await expect(mundo.p.locator('#pixBtn')).toHaveCount(0); });
 Then('o cartão de quem é você mostra a chave, cadastrada em outro aparelho', async ({ mundo }) => {
@@ -24,10 +21,10 @@ Then('o cartão de quem é você mostra a chave, cadastrada em outro aparelho', 
   await expect(mundo.p.locator('#pixOutro')).toBeVisible();
   await expect(mundo.p.locator('#pixTroca, #pixApaga')).toHaveCount(0); await mundo.fechaCartao();
 });
-// a chave é minha: aparece no cartão e eu posso trocar
+// a chave é minha: aparece no cartão, do jeito que o banco aceitou, e eu posso trocar
 Then('o cartão de quem é você mostra a minha chave {string}', async ({ mundo }, chave) => {
   await mundo.p.click('#whoBtn'); await mundo.p.waitForSelector('#whoSel');
-  await expect(mundo.p.locator('#whoPix')).toContainText(chave); await expect(mundo.p.locator('#pixTroca')).toBeVisible();
+  await expect(mundo.p.locator('#whoPix .row .v')).toHaveText(chave); await expect(mundo.p.locator('#pixTroca')).toBeVisible();
   await mundo.fechaCartao();
 });
 Then('o cartão de quem é você só oferece cadastrar uma chave', async ({ mundo }) => {
@@ -37,16 +34,10 @@ Then('o cartão de quem é você só oferece cadastrar uma chave', async ({ mund
 When('eu cadastro a chave pix {string} pelo cartão de quem é você', async ({ mundo }, chave) => {
   const p = mundo.p; await p.click('#whoBtn'); await p.click('#pixNova'); await p.fill('#askInput', chave); await p.click('#askForm button.big');
 });
-When('eu tento gravar a chave do/da {word} {string} direto no banco', async ({ mundo }, nome, chave) => {
-  mundo.nota.status = await mundo.p.evaluate(async ([url, chave]) => (await fetch(url, { method: 'PUT', body: JSON.stringify({ key: chave, tok: 'tok-deste-aparelho' }) })).status,
-    [`https://fake-db.firebaseio.com/pix/${mundo.sala}/${mundo.pessoa(nome).id}.json`, chave]);
-});
-Then('o banco recusa', async ({ mundo }) => { expect(mundo.nota.status).toBe(401); });
 // o navegador recusa gravar qualquer coisa a partir daqui, como com o armazenamento cheio
 When('este aparelho fica sem espaço', async ({ mundo }) => {
   await mundo.p.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('cheio', 'QuotaExceededError'); }; });
 });
-Then('o banco não tem chave do/da {word}', async ({ mundo }, nome) => { expect(mundo.banco.pega(['pix', mundo.sala, mundo.pessoa(nome).id])).toBeNull(); });
 
 Given('que alguém gravou no banco o evento:', async ({ mundo }, json) => { mundo.criaEvento(JSON.parse(json)); mundo.banco.congelado = true; });
 Given('a chave pix da/do {word} é {string}', async ({ mundo }, nome, chave) => { mundo.banco.pix(mundo.sala, idDe(nome), chave); });
@@ -66,10 +57,10 @@ Then('a lista tem {int} item, com o {string} escrito como texto', async ({ mundo
 Then('não aparece nenhum botão de copiar pix', async ({ mundo }) => { await expect(mundo.p.locator('[data-pix]')).toHaveCount(0); });
 Then('não aparece nenhuma imagem além da ficha', async ({ mundo }) => { await expect(mundo.p.locator('img:not(.stain):not(.fichinha)')).toHaveCount(0); });
 // rede lenta: as chaves pix chegam bem depois da nota
-Given('que o banco demora pra mandar as chaves pix', async ({ mundo }) => { mundo.banco.atrasoPix = 1500; });
+Given('que a rede tá lenta pra trazer as chaves pix', async ({ mundo }) => { mundo.banco.atrasoPix = 1500; });
 Given('que as chaves pix ainda não chegaram', async ({ mundo }) => { mundo.banco.prendePix('GET'); });
 When('as chaves pix chegam', async ({ mundo }) => { mundo.banco.soltaPix(); });
-Given('que o banco demora pra gravar a chave pix', async ({ mundo }) => { mundo.banco.prendePix('PUT'); });
+Given('que a rede tá lenta pra salvar a chave pix', async ({ mundo }) => { mundo.banco.prendePix('PUT'); });
 When('a chave pix termina de salvar', async ({ mundo }) => { mundo.banco.soltaPix(); });
 Then('aparece o botão de cadastrar pix', async ({ mundo }) => { await expect(mundo.p.locator('#pixBtn')).toBeVisible(); });
 Then('o cartão aberto mostra a minha chave, com trocar e apagar', async ({ mundo }) => {

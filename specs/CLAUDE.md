@@ -33,4 +33,6 @@ dúvida → unidade. subir pra cenário depois é fácil; tirar é o que a gente
 
 - `Então` não lê o banco nem o localStorage: diz o que a pessoa vê, ou o que outro aparelho vê.
 - bug corrigido ganha teste na camada mais baixa que pegaria ele, não necessariamente cenário.
-- o `npm run regras` barra palavra de implementação nos `.feature` (os do servidor já; os do site entram quando terminar a limpeza deles, #432). não contorne trocando a palavra: se precisou dela, o teste é de unidade.
+- o `npm run regras` barra palavra de implementação no título e nos passos dos `.feature` (site e servidor), sem lista de exceção. não contorne trocando a palavra: se precisou dela, o teste é de unidade.
+- ele também barra passo do site que nenhum cenário usa (`bddgen export --unused-steps`): apagou cenário, apague o passo que sobrou.
+- o hook do `.claude/settings.json` roda o `_regras.cjs` a cada edição num `.feature` ou em `specs/passos/`.

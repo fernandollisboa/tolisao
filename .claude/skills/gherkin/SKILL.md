@@ -16,7 +16,7 @@ Base: a doc oficial do Cucumber ([referência](https://cucumber.io/docs/gherkin/
 ## O jeito
 
 - **O quê, não o como.** A pergunta da doc: "essa frase muda se a implementação mudar?" Se muda, ela tá no lugar errado. Nada de `PALETTE`, seletor, `localStorage`, "gera".
-- **Uma regra por cenário, com título de gente.** "ninguém divide cor, por maior que seja a turma", não "teste de cores". Vários `Então` sobre a mesma tela tudo bem: cada cenário abre um navegador, e CI lento é pior.
+- **Uma regra por cenário, com título de gente.** "o mesmo gasto anotado duas vezes pede confirmação", não "teste de duplicado". Vários `Então` sobre a mesma tela tudo bem: cada cenário abre um navegador, e CI lento é pior.
 - **Curto.** A doc sugere uns 3 a 5 passos e Contexto de até 4 linhas. Passou muito, talvez caiba um passo de nível mais alto.
 - **`Dado` é estado, `Quando` é a ação da pessoa, `Então` é o que ela vê.** Monte o mundo direto ("Dado um evento com uma turma grande"), sem clicar até ele, a não ser que o caminho seja o próprio teste (o "evento de uma pessoa só" cria pela tela de propósito).
 - **Só o dado que muda o resultado.** Concreto onde a conta é conferida (valores, datas, quem paga quem: deixe na tabela). Abstrato onde o número é só "muitos": "uma turma grande", e o 20 fica dentro do passo, com um comentário dizendo por quê. Pergunta de bolso: trocando esse dado por outro, a regra muda? Se não muda, é ruído.
@@ -34,6 +34,7 @@ Base: a doc oficial do Cucumber ([referência](https://cucumber.io/docs/gherkin/
 ## Passos
 
 - **Procure antes de criar**: `grep -n "Given\|When\|Then" specs/passos/*.cjs`. Achou um quase igual, use ou junte. Os passos são por assunto (evento, gasto, pix, aparelho), não por feature.
+- **Passo sem uso sai.** Apagou ou reescreveu cenário, apague o passo que sobrou: o `npm run regras` barra (é o `bddgen export --unused-steps`).
 - **Um passo faz uma coisa.** "eu confirmo, e a página recarrega" são dois `E`.
 - **Parâmetros:** `{word}`, `{string}`, `{int}`, `{num}` (valor em reais) e `{gente}` (só lista de nomes com maiúscula: "Ana, Bia e Caio"). Rode o cenário e confira que ele caiu no passo que você quis.
 - **O `mundo` é por cenário.** Se um passo troca de evento, a frase diz ("eu entro no evento \"praia\"").
@@ -42,7 +43,7 @@ Base: a doc oficial do Cucumber ([referência](https://cucumber.io/docs/gherkin/
 
 - Animação: confere no vídeo (`specs/video.cjs`), não em cenário.
 - Validação do banco: `npm run regras`.
-- Conta, data, formato, KV, cache, migração, flag, protocolo (CORS, código HTTP, VAPID), cota e layout: unidade (`node --test`) ou `npm run regras`. O `npm run regras` barra essas palavras nos `.feature` do servidor (e nos do site quando a limpeza deles terminar).
+- Conta, data, formato, KV, cache, migração, flag, protocolo (CORS, código HTTP, VAPID), cota e layout: unidade (`node --test`) ou `npm run regras`. O `npm run regras` barra essas palavras no título e nos passos de todo `.feature`, sem exceção: casou, o cenário muda ou vira unidade.
 - Esperar tempo: o relógio é falso (`AGORA` em `_mundo.cjs`); o passo avança o relógio.
 
 ## Exemplo

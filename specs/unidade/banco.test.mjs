@@ -74,6 +74,8 @@ test('o pix só troca com o tok de quem cadastrou', async () => {
   const b = new Banco();
   b.pix(HASH, 'ana', 'ana@exemplo.com');
   assert.equal((await put(b, `pix/${HASH}/ana`, { key: 'golpe@exemplo.com', tok: 'outro' })).status, 401);
+  // nem apaga: a chave vazia também precisa do tok de quem cadastrou
+  assert.equal((await put(b, `pix/${HASH}/ana`, { key: '', tok: 'outro' })).status, 401);
   assert.equal((await put(b, `pix/${HASH}/ana`, { key: '', tok: 'tokdeoutroaparelho' })).status, 200);
   assert.equal((await put(b, `pix/${HASH}/ana`, { key: 'x@y.z', tok: 'meu' })).status, 200);
 });

@@ -150,7 +150,7 @@
   // as chaves antigas (racha:visitas, racha:<sala>:pixtok:<pessoa>…) mudam pras gavetas uma vez.
   // O tok do pix não pode se perder: sem ele a pessoa nunca mais troca a chave, então
   // o velho só sai depois que o novo gravou
-  (() => {
+  const migraChavesVelhas = () => {
     let velhas = [];
     try {
       velhas = Object.keys(localStorage).filter((k) => k.startsWith('racha:'));
@@ -184,10 +184,11 @@
       ls.set(k, JSON.stringify(o)),
     );
     if (ok) velhas.forEach(ls.del);
-  })();
+  };
+  migraChavesVelhas();
   // o último evento aberto morava na gaveta do aparelho; agora cada evento guarda o próprio
   // código, que é o que a lista de eventos precisa pra reabrir. Sem ele o evento não volta
-  (() => {
+  const migraUltimoEvento = () => {
     const r = device().lastRoom;
     if (!r) return;
     if (
@@ -200,7 +201,8 @@
     )
       return;
     setDevice('lastRoom', undefined);
-  })();
+  };
+  migraUltimoEvento();
   // visitas contadas neste aparelho: o convite de instalar e o aperto dos itens leem daqui
   const visitas = (+device().visits || 0) + 1;
   setDevice('visits', visitas);

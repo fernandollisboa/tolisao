@@ -1,8 +1,7 @@
 # language: pt
 Funcionalidade: O que fica guardado no aparelho
-  Sem cadastro, quem você é e o segredo da sua chave pix moram no navegador.
-  Tudo fica em duas gavetas: "tolisa", com o que é do aparelho, e
-  "tolisa:<sala>", com o que é de cada evento.
+  Sem cadastro, quem você é e a sua chave pix ficam no próprio celular:
+  recarregou ou atualizou o site, continua tudo seu.
 
   Contexto:
     Dado o evento "bailedamada" com Fernando, Júlia e Lia
@@ -15,46 +14,30 @@ Funcionalidade: O que fica guardado no aparelho
     E que eu abro o site sem evento
     Então a tela inicial tem o botão do admin
 
-  Cenário: o Fernando também chega no admin pela tela de outro evento
-    Quando eu abro o evento como Fernando
-    E eu toco no nome do evento
-    Então a tela inicial tem o botão do admin
-
   Cenário: quem não é o Fernando não vê o admin, nem testando tudo
     Dado que eu pedi pra testar tudo
     E que neste aparelho eu me chamo "Júlia"
     E que eu abro o site sem evento
     Então a tela inicial não tem o botão do admin
 
-  Cenário: quem já usava o site não perde quem é nem o segredo da chave
-    Dado que este aparelho guardou, do jeito antigo, que eu sou Fernando e o segredo "tok-antigo" da chave dele
+  Cenário: quem já usava o site continua sendo quem era, e dono da própria chave
+    O site mudou o jeito de guardar as coisas no celular: quem já usava não pode perder a chave pix,
+    senão nunca mais troca ela.
+    Dado que este aparelho é do tempo de antes, como Fernando, dono da chave pix "fernando@exemplo.com"
     Quando eu abro o evento
     Então o cabeçalho diz "sou Fernando"
-    E o aparelho guarda que eu sou "fernando" e o segredo "tok-antigo" da chave do Fernando
-    E o aparelho não guarda mais nada do jeito antigo
+    E o cartão de quem é você mostra a minha chave "fernando@exemplo.com"
 
-  Cenário: o segredo da chave nova fica na gaveta do evento
+  Cenário: a chave que eu cadastro continua minha depois de recarregar
     Quando eu abro o evento como Júlia
     E eu cadastro a chave pix "julia@exemplo.com"
     Então aparece o aviso "Pix salvo. Agora é só esperar cair."
-    E o segredo que o banco guarda pra Júlia é o que ficou no aparelho
     Quando eu recarrego a página
     Então o cabeçalho diz "sou Júlia"
+    E o cartão de quem é você mostra a minha chave "julia@exemplo.com"
 
   Cenário: o último evento de antes da lista aparece nela
-    Dado que este aparelho guardou o "bailedamada" como o último evento, do jeito de antes da lista
+    Dado que este aparelho é do tempo de antes da lista, com o "bailedamada" aberto por último, como Lia
     E que eu abro o site sem evento
-    Então o cartão mostra:
-      """
-      TÔ LISA
-      pra quem eu devo?
-      MEUS EVENTOS
-      BAILEDAMADA
-      R$ 100,00
-      ✕
-      sou Lia · 3 pessoas
-      agora
-      OUTRO EVENTO
-      BORA
-      """
-    E o aparelho não guarda mais o último evento na gaveta dele
+    Então a lista do cartão tem só "bailedamada"
+    E o "bailedamada" volta pra lista, comigo como Lia

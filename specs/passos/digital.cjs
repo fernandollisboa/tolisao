@@ -27,10 +27,6 @@ When('eu abro o tô lisa', async ({ mundo }) => {
   else await mundo.abre({ semEvento: true });
   await mundo.p.waitForSelector('#gateCode');
 });
-When('eu abro o tô lisa pelo endereço de testar a digital', async ({ mundo }) => {
-  await mundo.p.goto(mundo.base + '/?digital');
-  await mundo.p.waitForSelector('#gateCode');
-});
 
 // a digital mora no menuzinho do título "Meus eventos"
 // com evento, a digital fica no menuzinho do título; sem evento, o entrar com ela é um link solto
@@ -57,14 +53,6 @@ Then('o {string} volta pra lista, comigo como {word}', async ({ mundo }, nome, q
   await expect(ev).toContainText(`sou ${quem}`);
 });
 
-Then('o cartão não oferece a digital', async ({ mundo }) => {
-  await expect(mundo.p.locator('#gateCode')).toBeVisible();
-  await expect(mundo.p.getByRole('button', { name: /Meus eventos|digital/ })).toHaveCount(0);
-});
-Then('o cartão oferece {string}', async ({ mundo }, txt) => {
-  await abreMenu(mundo.p);
-  await expect(mundo.p.getByRole('button', { name: txt })).toBeVisible();
-});
 
 // limpar o navegador: o aparelho esquece tudo, o tok do pix junto, mas a passkey fica no celular.
 // Volta pelo endereço de testar a digital, que liga ela de novo
@@ -83,7 +71,4 @@ Given('que a digital do meu celular é antiga', async ({ mundo }) => {
 });
 Then('o cartão de quem é você deixa trocar e apagar a minha chave', async ({ mundo }) => {
   await expect(mundo.p.locator('#pixTroca')).toBeVisible(); await expect(mundo.p.locator('#pixApaga')).toBeVisible();
-});
-Then('o cartão de quem é você não oferece liberar com a digital', async ({ mundo }) => {
-  await mundo.p.click('#whoBtn'); await mundo.p.waitForSelector('#pixOutro'); await expect(mundo.p.locator('#pixDigital')).toHaveCount(0);
 });

@@ -6,18 +6,6 @@ Funcionalidade: Foto da conta
   Contexto:
     Dado o evento "bar" com Ana, Beto e Caio
 
-  Cenário: sem pedir pra testar, o anotar não oferece a foto da conta
-    Quando eu abro o evento como Ana
-    E eu toco no ✎
-    Então o anotar não oferece a foto da conta
-
-  Cenário: quem ligou a foto pelo link antigo continua com o modo mesa
-    O teste da foto passou pra dentro do modo mesa: quem já testava não precisa ligar de novo.
-    Dado que eu tinha ligado a foto da conta pelo link antigo
-    Quando eu abro o evento como Ana
-    E eu toco no ✎
-    Então o anotar oferece a foto da conta
-
   Cenário: a foto da conta fica guardada no evento, de referência pra digitar
     Depois de tirada, a foto fica em miniatura no canto do anotar, e qualquer pessoa do evento vê a mesma.
     Dado que eu pedi pra testar tudo

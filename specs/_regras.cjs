@@ -198,6 +198,20 @@ const regra = (nome, erro) => { if (erro) falhas.push(`✗ ${nome}\n    ${erro}`
     [...soltos.map(s => `sem tabindex="0": ${s}`), ...(tecla ? [] : ['o app.js não tem o keydown que faz Enter e Espaço clicarem todo [role="button"]'])].join('; '));
 }
 
+// ---------- flag em teste nasce desligada e liga no ?testes ----------
+// coisa meio pronta (a digital, a galera, o modo mesa) fica desligada pra todo mundo; quem testa liga no aparelho
+// pelo link dela ou por todas de uma vez com o ?testes. Flag ligada pra todo mundo já não é teste: sai do código
+{
+  const flags = [...app.matchAll(/^\s*const ([A-Z]+) = (true|false);/gm)];
+  const testes = /q\.has\('testes'\)/.test(app) && /const emTeste = \(\) => device\(\)\.testesOn === true/.test(app);
+  const erros = [
+    ...(testes ? [] : ['o app.js não liga o testesOn pelo ?testes']),
+    ...flags.filter(([, , v]) => v !== 'false').map(([, n]) => `${n} está ligada pra todo mundo`),
+    ...flags.filter(([, n]) => !new RegExp(`\\b${n} \\|\\| emTeste\\(\\)`).test(app)).map(([, n]) => `${n} não liga com o ?testes (falta o "${n} || emTeste()")`),
+  ];
+  regra('toda flag em teste nasce desligada e liga no ?testes', erros.join('; '));
+}
+
 // ---------- botão só de símbolo diz o que faz pro leitor de tela ----------
 // o ✕ lido em voz alta é "multiplicação x": quem ouve a tela precisa do aria-label. E o ✕ de cada linha (tirar
 // alguém da lista, excluir um gasto, esquecer um evento) diz de quem é: "tirar Lia", não só "tirar"

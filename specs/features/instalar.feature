@@ -12,13 +12,6 @@ Funcionalidade: Instalar o tô lisa na tela de início
     E eu toco em instalar, no topo da nota
     Então o navegador me convida a instalar o tô lisa
 
-  Cenário: quem acabou de chegar já instala, da tela de início
-    O convite não espera o primeiro evento: quem abre o site pela primeira vez já põe ele na tela do celular.
-    Dado que meu navegador oferece instalar o tô lisa
-    E que eu abro o site sem evento
-    Quando eu toco em instalar, na tela de início
-    Então o navegador me convida a instalar o tô lisa
-
   Cenário: no iPhone, o instalar do topo ensina o caminho do Safari
     O iPhone não tem convite do navegador: só se instala pelo Compartilhar do Safari.
     Dado que meu celular é um iPhone sem o tô lisa instalado

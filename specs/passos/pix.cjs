@@ -24,6 +24,12 @@ Then('o cartão de quem é você mostra a chave, cadastrada em outro aparelho', 
   await expect(mundo.p.locator('#pixOutro')).toBeVisible();
   await expect(mundo.p.locator('#pixTroca, #pixApaga')).toHaveCount(0); await mundo.fechaCartao();
 });
+// a chave é minha: aparece no cartão e eu posso trocar
+Then('o cartão de quem é você mostra a minha chave {string}', async ({ mundo }, chave) => {
+  await mundo.p.click('#whoBtn'); await mundo.p.waitForSelector('#whoSel');
+  await expect(mundo.p.locator('#whoPix')).toContainText(chave); await expect(mundo.p.locator('#pixTroca')).toBeVisible();
+  await mundo.fechaCartao();
+});
 Then('o cartão de quem é você só oferece cadastrar uma chave', async ({ mundo }) => {
   await mundo.p.click('#whoBtn'); await mundo.p.waitForSelector('#pixNova');
   await expect(mundo.p.locator('#pixMinha')).toHaveCount(0); await mundo.fechaCartao();

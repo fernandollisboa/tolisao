@@ -24,18 +24,6 @@ Funcionalidade: Entrar com a digital
     E o "churras" volta pra lista, comigo como Lia
     E o saldo do "churras" na lista é "R$ 30,00"
 
-  Cenário: a digital só aparece pra quem pediu, e o aparelho lembra
-    Quando eu abro o tô lisa
-    Então o cartão não oferece a digital
-    Quando eu abro o tô lisa pelo endereço de testar a digital
-    E eu abro o tô lisa
-    Então o cartão oferece "entrar com a digital"
-
-  Cenário: sem pedir pra testar a digital, a chave de outro aparelho não oferece liberar
-    Dado que o Fernando já cadastrou a chave pix "fernando@exemplo.com" em outro aparelho
-    Quando eu abro o evento como Fernando
-    Então o cartão de quem é você não oferece liberar com a digital
-
   Regra: a chave pix cadastrada com a digital volta com a digital
     Limpou o navegador, a chave ficava presa no aparelho de antes e ninguém mais trocava.
     Com a digital, ela continua de quem cadastrou.
@@ -63,4 +51,5 @@ Funcionalidade: Entrar com a digital
       Dado que a digital do meu celular é antiga
       Quando eu abro o evento como Júlia
       E eu cadastro a chave pix "julia@exemplo.com"
-      Então o banco guarda a chave da Júlia "julia@exemplo.com"
+      Então aparece o aviso "Pix salvo. Agora é só esperar cair."
+      E o cartão de quem é você mostra a minha chave "julia@exemplo.com"

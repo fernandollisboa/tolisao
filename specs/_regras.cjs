@@ -286,13 +286,13 @@ const regra = (nome, erro) => { if (erro) falhas.push(`✗ ${nome}\n    ${erro}`
 
 // ---------- cenário fala do que a pessoa vê: palavra de implementação não entra no .feature (specs/CLAUDE.md) ----------
 // olha título e passo; descrição, """ (o texto da tela) e tabela ficam de fora. precisou da palavra? o teste é de unidade.
-// o servidor já passou pela limpeza; o specs/features entra na lista quando terminar a dele (#432)
+// sem lista de exceção: se casou, o cenário é que muda (#432)
 {
   const palavras = /\b(banco|firebase|localstorage|sessionstorage|gavetas?|cache|service worker|tok|token|json|secrets?|cron|fetch|seletor)\b|\d+px\b|\bdata-[a-z]+|#[a-z][a-zA-Z]+\b|\b(responde|recusa com) \d{3}\b/i;
   const siglas = /\b(KV|GET|POST|PUT|PATCH|DELETE|CORS|VAPID|ES256|DER|CBOR|JWT|rpId)\b/; // maiúscula: "se der" não é DER
   const pode = /app do banco/gi; // o app do banco da pessoa, não o nosso
   const achados = [];
-  for (const dir of ['servidor/specs/features'])
+  for (const dir of ['specs/features', 'servidor/specs/features'])
     for (const f of fs.readdirSync(path.join(raiz, dir)).filter(f => f.endsWith('.feature'))) {
       let doc = false;
       le(path.join(dir, f)).split('\n').forEach((l, i) => {
@@ -305,6 +305,20 @@ const regra = (nome, erro) => { if (erro) falhas.push(`✗ ${nome}\n    ${erro}`
     }
   regra('cenário não fala de banco, armazenamento, protocolo nem tela por dentro',
     achados.length && `${achados.join('; ')}: reescreva pelo que a pessoa vê, ou mova pra unidade (specs/CLAUDE.md)`);
+}
+
+// ---------- todo passo do site é usado por algum cenário ----------
+// passo que sobrou de cenário apagado é vocabulário morto: o próximo cenário acha ele, usa, e volta o roteiro velho
+{
+  const { execFileSync } = require('child_process');
+  let saida;
+  try {
+    saida = execFileSync(path.join(raiz, 'node_modules/.bin/bddgen'), ['export', '-c', 'specs/playwright.config.cjs', '--unused-steps'], { cwd: raiz, encoding: 'utf8' });
+  } catch (e) { saida = `erro: ${e.message}`; }
+  const n = saida.match(/Unused steps \((\d+)\)/)?.[1];
+  const sobras = saida.split('\n').filter(l => /│ .*specs\/passos\//.test(l)).map(l => l.split('│').map(c => c.trim()).filter(Boolean).reverse().join(' '));
+  regra('todo passo do site é usado por algum cenário', n === undefined ? `não consegui rodar o bddgen (npm ci?): ${saida.slice(0, 200)}`
+    : +n && `${n} sem uso: ${sobras.join('; ')}. apague (ou use)`);
 }
 
 if (falhas.length) { console.error('\n' + falhas.join('\n')); process.exit(1); }

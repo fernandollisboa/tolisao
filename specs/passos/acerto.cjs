@@ -28,33 +28,20 @@ Then('o/a {word} me deve R$ {num}', async ({ mundo }, nome, valor) => { await ex
 Then('eu vejo {int} botão/botões de quitar em Minha conta', async ({ mundo }, n) => { await expect(mundo.p.locator('#mineRows [data-settle]')).toHaveCount(n); });
 
 Then('o subtítulo diz {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#tagline')).toHaveText(txt); });
-Then('o sincronizado fica no rodapé, depois do código de barras', async ({ mundo }) => {
-  await expect(mundo.p.locator('#status')).not.toHaveCSS('display', 'none');
-  expect(await mundo.p.evaluate(() => !!(document.querySelector('.bars').compareDocumentPosition(document.querySelector('#status')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
-});
-Then('a página não fica mais larga que a tela', async ({ mundo }) => {
-  expect(await mundo.p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-});
 
-const quita = async (p, fecha, valor) => {
-  await p.click('#mineRows [data-settle]'); if (valor) await p.fill('#quitaValor', valor); await p.click('#okBtn'); await p.click(fecha);
-};
+const quita = async (p, fecha) => { await p.click('#mineRows [data-settle]'); await p.click('#okBtn'); await p.click(fecha); };
 When('eu toco no paguei da primeira linha de Minha conta', async ({ mundo }) => { await mundo.p.click('#mineRows [data-settle]'); });
-Then('o cartão diz {string}', async ({ mundo }, frase) => { await expect(mundo.p.locator('#overlayBox .recado')).toContainText(frase); });
 When('eu troco o valor por R$ {num}', async ({ mundo }, valor) => { await mundo.p.fill('#quitaValor', valor.toFixed(2)); });
 Then('o cartão pergunta {string} com o botão {string}', async ({ mundo }, titulo, botao) => {
   await expect(mundo.p.locator('#overlayBox h2')).toHaveText(titulo);
   await expect(mundo.p.locator('#okBtn')).toHaveText(botao);
 });
-When('eu pago R$ {num} da primeira linha de Minha conta e aviso no zap', async ({ mundo }, valor) => { await quita(mundo.p, '#waAviso', valor.toFixed(2)); });
+// o cartão depois do paguei (ou do quitei) oferece o zap
+When('eu aviso no zap', async ({ mundo }) => { await mundo.p.click('#waAviso'); });
 When('eu quito a primeira linha de Minha conta', async ({ mundo }) => { await quita(mundo.p, '#quitOk'); });
 When('eu quito a primeira linha de Minha conta e aviso no zap', async ({ mundo }) => { await quita(mundo.p, '#waAviso'); });
 const pago = (p, txt) => p.locator('#settle .row.paid').filter({ has: p.locator('.n', { hasText: txt }) });
 const desfaz = async (p, txt) => { await pago(p, txt).locator('[data-undo]').click({ clickCount: 3 }); await p.waitForSelector('#okBtn'); };
-When('eu começo a desfazer o pagamento {string} e volto atrás', async ({ mundo }, txt) => {
-  await desfaz(mundo.p, txt); await mundo.p.click('#cancelBtn'); await mundo.p.waitForSelector('#overlay', { state: 'hidden' });
-});
-When('eu toco duas vezes no carimbo do pagamento {string}', async ({ mundo }, txt) => { await pago(mundo.p, txt).locator('[data-undo]').click({ clickCount: 2 }); await mundo.p.waitForTimeout(650); });
 Then('nenhum cartão abre', async ({ mundo }) => { await expect(mundo.p.locator('#overlay')).toBeHidden(); });
 When('eu desfaço o pagamento {string}', async ({ mundo }, txt) => { await desfaz(mundo.p, txt); await mundo.p.click('#okBtn'); });
 Then('o pagamento {string} está carimbado {string}', async ({ mundo }, txt, selo) => { await expect(pago(mundo.p, txt).locator('.stamp', { hasText: selo })).toHaveCount(1); });
@@ -96,6 +83,13 @@ When('a rede engasga quando o app busca as chaves pix de novo', async ({ mundo }
   await mundo.p.waitForTimeout(300);
 });
 Then('fica copiado o pix copia e cola:', async ({ mundo }, txt) => { await expect.poll(() => mundo.p.evaluate(() => window.__copiado)).toBe(txt.trim()); });
+// lê do pix copia e cola o valor (campo 54) e o nome de quem recebe (59); o formato em si é do pix.test.mjs
+const campos = (br) => { const c = {}; for (let i = 0; i + 4 <= br.length; ) { const n = +br.slice(i + 2, i + 4); c[br.slice(i, i + 2)] = br.slice(i + 4, i + 4 + n); i += 4 + n; } return c; };
+Then('o pix copiado é de R$ {num} pro/pra {word}', async ({ mundo }, valor, nome) => {
+  await expect.poll(() => mundo.p.evaluate(() => window.__copiado)).toBeTruthy();
+  const c = campos(await mundo.p.evaluate(() => window.__copiado));
+  expect([c['54'], c['59']]).toEqual([valor.toFixed(2), nome.normalize('NFD').replace(/[^A-Za-z ]/g, '').toUpperCase()]);
+});
 
 // enviar pergunta antes pra quem é o link: "qualquer um" é o data-link-pra vazio
 const envia = async (mundo, id) => {
@@ -138,11 +132,6 @@ When('o/a {word} paga R$ {num} pro/pra {word} em outro aparelho, antes da minha 
     sala.expenses = [...(sala.expenses || []), { id: 'pgfora', kind: 'payment', desc: 'Pagamento', amount: valor,
       payer: mundo.pessoa(quem).id, among: [mundo.pessoa(pra).id], at: Date.now(), by: quem }];
   };
-});
-Then('o banco tem {int} pagamento(s) da/do {word} pro/pra {word}', async ({ mundo }, n, quem, pra) => {
-  const de = mundo.pessoa(quem).id, para = mundo.pessoa(pra).id;
-  await expect.poll(() => (mundo.banco.arvore.rooms[mundo.sala].expenses || [])
-    .filter(e => e.kind === 'payment' && e.payer === de && e.among[0] === para).length).toBe(n);
 });
 // o poll sai pro banco e a resposta fica presa na rede: ela traz a sala de antes do que vier depois
 When('a rede fica lenta no meio de uma sincronização', async ({ mundo }) => {

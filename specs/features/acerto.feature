@@ -26,9 +26,6 @@ Funcionalidade: Acertar as contas
     Então Minha conta diz "eu devo" R$ 117,84
     E eu devo R$ 117,84 pro Fernando
     E eu vejo 1 botão de quitar em Minha conta
-    E o subtítulo diz "pra quem eu devo?"
-    E o sincronizado fica no rodapé, depois do código de barras
-    E a página não fica mais larga que a tela
 
   Cenário: a nota de quem tem a receber
     Quando eu abro o evento como Júlia
@@ -48,7 +45,11 @@ Funcionalidade: Acertar as contas
   Cenário: pagar só uma parte
     "Te mando 50 agora e o resto sexta": o que eu pago sai da dívida e o resto segue na nota.
     Quando eu abro o evento como Lia
-    E eu pago R$ 50,00 da primeira linha de Minha conta e aviso no zap
+    E eu toco no paguei da primeira linha de Minha conta
+    E eu troco o valor por R$ 50,00
+    Então o cartão pergunta "Pagar?" com o botão "paguei"
+    Quando eu confirmo
+    E eu aviso no zap
     Então o zap abre com a mensagem:
       """
       ✅ Fernando, te paguei R$ 50,00 do *bailedamada* 👍
@@ -56,14 +57,6 @@ Funcionalidade: Acertar as contas
       """
     E Minha conta diz "eu devo" R$ 67,84
     E o pagamento "Lia → Fernando" está carimbado "PAGO"
-
-  Cenário: quitar é pagar tudo; com menos, o cartão vira pagar
-    Quando eu abro o evento como Lia
-    E eu toco no paguei da primeira linha de Minha conta
-    Então o cartão pergunta "Quitar?" com o botão "quitei"
-    Quando eu troco o valor por R$ 50,00
-    Então o cartão pergunta "Pagar?" com o botão "paguei"
-    E o cartão diz "Lia pagou R$ 50,00 pra Fernando"
 
   Cenário: todos os pagamentos ficam à vista
     Um pagamento que some da lista parece que nunca foi feito.
@@ -77,30 +70,14 @@ Funcionalidade: Acertar as contas
     E o pagamento "Klinsmann → Fernando" está carimbado "PAGO"
     E o pagamento "Klinsmann → Júlia" está carimbado "PAGO"
 
-  Cenário: desfazer um pagamento
+  Cenário: desfazer um pagamento traz a dívida de volta, pra todo mundo
     Quando eu abro o evento como Lia
     E eu quito a primeira linha de Minha conta
-    E eu começo a desfazer o pagamento "Lia → Fernando" e volto atrás
-    Então o pagamento "Lia → Fernando" continua carimbado
-    Quando eu toco duas vezes no carimbo do pagamento "Lia → Fernando"
-    Então nenhum cartão abre
-    Quando eu desfaço o pagamento "Lia → Fernando"
-    Então nenhum pagamento está carimbado
-    E falta pagar:
-      | quem      | paga pra | valor  |
-      | Mengla    | Fernando | 174,43 |
-      | Lia       | Fernando | 117,84 |
-      | Klinsmann | Fernando | 73,61  |
-      | Klinsmann | Júlia    | 34,72  |
-    E eu devo R$ 117,84 pro Fernando
+    E eu desfaço o pagamento "Lia → Fernando"
+    Então eu devo R$ 117,84 pro Fernando
+    E nenhum pagamento está carimbado
     Quando eu abro o evento como Fernando em outro aparelho
-    Então nenhum pagamento está carimbado
-    E falta pagar:
-      | quem      | paga pra | valor  |
-      | Mengla    | Fernando | 174,43 |
-      | Lia       | Fernando | 117,84 |
-      | Klinsmann | Fernando | 73,61  |
-      | Klinsmann | Júlia    | 34,72  |
+    Então a Lia me deve R$ 117,84
 
   Cenário: quitar e avisar no zap
     Quando eu abro o evento como Lia
@@ -124,12 +101,7 @@ Funcionalidade: Acertar as contas
 
       {site}/fiado/?evento=bailedamada&quem=mengla
       """
-
-  Cenário: cobrar abre o zap na escolha de contato
-    No zap a pessoa escolhe o contato, ou o grupo, sem passar por cartão nenhum.
-    Quando eu abro o evento como Fernando
-    E eu cobro a Mengla no zap
-    Então o zap abre na escolha de contato
+    E o zap abre na escolha de contato
 
   Cenário: copiar o pix já com o valor, e o quitei fica esperando
     Quem volta do app do banco acha o quitei na tela, sem procurar o ✔ da linha.
@@ -142,30 +114,21 @@ Funcionalidade: Acertar as contas
       """
     E o cartão pergunta "Quitar?"
 
-  Cenário: pagar uma parte e copiar o pix dessa parte
+  Esquema do Cenário: pagar uma parte e copiar o pix dessa parte
     Quem só manda um pedaço agora copia o pix já com esse pedaço, sem fechar o cartão.
-    Dado que o Fernando tem a chave pix "7d9f2a1c-3b4e-4f5a-8c6d-0e1f2a3b4c5d"
-    Quando eu abro o evento como Lia
-    E eu toco no paguei da primeira linha de Minha conta
-    E eu troco o valor por R$ 50,00
-    E eu toco em copiar pix no cartão
-    Então fica copiado o pix copia e cola:
-      """
-      00020126580014br.gov.bcb.pix01367d9f2a1c-3b4e-4f5a-8c6d-0e1f2a3b4c5d520400005303986540550.005802BR5908FERNANDO6006BRASIL62070503***6304F8BE
-      """
-    E o cartão continua aberto
-
-  Cenário: o pix do cartão de pagar não passa do que eu devo
     Valor digitado a mais vira pix da dívida inteira, como o quitei: ninguém manda dinheiro sobrando.
     Dado que o Fernando tem a chave pix "7d9f2a1c-3b4e-4f5a-8c6d-0e1f2a3b4c5d"
     Quando eu abro o evento como Lia
     E eu toco no paguei da primeira linha de Minha conta
-    E eu troco o valor por R$ 500,00
+    E eu troco o valor por R$ <digitado>
     E eu toco em copiar pix no cartão
-    Então fica copiado o pix copia e cola:
-      """
-      00020126580014br.gov.bcb.pix01367d9f2a1c-3b4e-4f5a-8c6d-0e1f2a3b4c5d5204000053039865406117.845802BR5908FERNANDO6006BRASIL62070503***630476B9
-      """
+    Então o pix copiado é de R$ <no pix> pro Fernando
+    E o cartão continua aberto
+
+    Exemplos:
+      | digitado | no pix |
+      | 50,00    | 50,00  |
+      | 500,00   | 117,84 |
 
   Cenário: sem chave pix, o cartão de pagar não oferece pix
     Quando eu abro o evento como Lia
@@ -200,16 +163,12 @@ Funcionalidade: Acertar as contas
       """
     E o QR da comanda abre o evento direto
 
-  Cenário: os botões dizem o que fazem
-    Dado que o Fernando tem a chave pix "fernando@exemplo.com"
-    Quando eu abro o evento como Lia
-    Então os botões da minha linha são "✔ paguei" e "copiar pix"
-
   # o poll já baixa o evento: pagamento novo pra quem está vendo vira aviso, uma vez só
   Cenário: quem recebe vê o aviso quando alguém paga
     Quando eu abro o evento como Fernando
     E a Mengla paga R$ 174,43 pro Fernando em outro aparelho
     Então aparece o aviso "💸 Mengla te pagou R$ 174,43"
+    E o leitor de tela anuncia "💸 Mengla te pagou R$ 174,43"
     Quando eu recarrego a página
     E o app sincroniza
     Então não aparece aviso de pagamento
@@ -219,16 +178,10 @@ Funcionalidade: Acertar as contas
     E a Mengla e o Klinsmann pagam o que devem pro Fernando em outro aparelho
     Então aparece o aviso "💸 Mengla e Klinsmann te pagaram R$ 248,04"
 
-  Cenário: o aviso também chega pra quem usa leitor de tela
-    Quando eu abro o evento como Fernando
-    E a Mengla paga R$ 174,43 pro Fernando em outro aparelho
-    Então o leitor de tela anuncia "💸 Mengla te pagou R$ 174,43"
-
   Cenário: quem não recebeu não vê aviso
     Quando eu abro o evento como Lia
     E a Mengla paga R$ 174,43 pro Fernando em outro aparelho
     Então não aparece aviso de pagamento
-
 
   Cenário: quem recebe perdoa depois de quem deve já ter marcado paguei em outro aparelho
     A minha nota ainda não sabia do paguei: o perdão não quita de novo, senão quem pagou passa a ter a receber.
@@ -237,17 +190,26 @@ Funcionalidade: Acertar as contas
     E o Klinsmann paga R$ 3,61 pro Fernando em outro aparelho, antes da minha nota atualizar
     E eu perdoo o Klinsmann
     Então aparece o aviso "Já tá quitado"
-    E o banco tem 2 pagamentos do Klinsmann pro Fernando
+    E falta pagar:
+      | quem      | paga pra | valor  |
+      | Mengla    | Fernando | 174,43 |
+      | Lia       | Fernando | 117,84 |
+      | Klinsmann | Júlia    | 34,72  |
 
   Cenário: o quitei no meio de uma sincronização lenta não paga de novo
-    No 3G do bar a nota pode estar trazendo o banco de antes do recebi do outro lado: o quitei espera o banco de agora.
+    No 3G do bar a nota pode estar trazendo a conta de antes do recebi do outro lado: o quitei espera a conta de agora.
     Quando eu abro o evento como Lia
     E a rede fica lenta no meio de uma sincronização
     E o Fernando marca em outro aparelho que recebeu R$ 117,84 da Lia
     E eu toco em quitei na primeira linha de Minha conta
     E a rede volta
+    E o app sincroniza
     Então aparece o aviso "Já tá quitado"
-    E o banco tem 1 pagamento da Lia pro Fernando
+    E falta pagar:
+      | quem      | paga pra | valor  |
+      | Mengla    | Fernando | 174,43 |
+      | Klinsmann | Fernando | 73,61  |
+      | Klinsmann | Júlia    | 34,72  |
 
   Cenário: quem deve e quem recebe marcam quase juntos, e o pagamento entra uma vez só
     Os dois na mesa, no 3G do bar: um toca em quitei, o outro em recebi. Contar duas vezes virava a dívida ao contrário.

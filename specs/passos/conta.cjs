@@ -1,8 +1,5 @@
 const { When, Then, expect } = require('./_mundo.cjs');
 
-Then('o anotar não oferece a foto da conta', async ({ mundo }) => { await expect(mundo.p.locator('#fotoConta')).toBeHidden(); });
-Then('o anotar oferece a foto da conta', async ({ mundo }) => { await expect(mundo.p.getByRole('button', { name: 'tirar a foto da conta' })).toBeVisible(); });
-
 // a foto da conta: um PNG de 1 pixel serve, o app refaz como JPEG
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', 'base64');
 When('eu tiro a foto da conta', async ({ mundo }) => {

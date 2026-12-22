@@ -161,10 +161,6 @@ Then('a casinha do Quem vai? já vem com {string}', async ({ mundo }, nome) => {
 Then('o site pergunta quem é você entre {gente}', async ({ mundo }, gente) => {
   await expect(mundo.p.locator('#overlayBox [data-sou]')).toHaveText(gente);
 });
-Then('o evento no banco tem {gente}', async ({ mundo }, gente) => {
-  const sala = await salaAberta(mundo);
-  await expect.poll(() => (mundo.banco.pega(['rooms', sala, 'people']) || []).map(p => p.name)).toEqual(gente);
-});
 
 // a turma do evento aberto: quem o anotar oferece pra dividir o gasto
 Then('a turma é {gente}', async ({ mundo }, gente) => {

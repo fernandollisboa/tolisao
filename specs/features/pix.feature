@@ -38,17 +38,17 @@ Funcionalidade: Cadastrar a chave pix
 
   # o banco recusar a troca e o apagar sem o segredo do aparelho: npm run regras e specs/unidade/banco.test.mjs
   Cenário: a chave cadastrada em outro aparelho só se vê, não se troca
-    Dado que o Fernando já cadastrou a chave pix "7d9f2a1c-3b4e-4f5a-8c6d-0e1f2a3b4c5d" em outro aparelho
+    Dado que o Fernando tem a chave pix "7d9f2a1c-3b4e-4f5a-8c6d-0e1f2a3b4c5d"
     Quando eu abro o evento como Fernando
     Então não aparece o botão de cadastrar pix
     E o cartão de quem é você mostra a chave, cadastrada em outro aparelho
 
   Cenário: o quem é você aberto antes da chave chegar mostra ela quando chega
     Com a rede lenta, o cartão abria sem a parte do pix e só mostrava fechando e abrindo de novo.
-    Dado que o Fernando já cadastrou a chave pix "fernando@exemplo.com" em outro aparelho
+    Dado que o Fernando tem a chave pix "fernando@exemplo.com"
     E que a rede tá lenta pra trazer as chaves pix
     Quando eu abro o evento como Fernando
-    E eu toco em quem é você
+    E eu toco no meu nome
     Então o cartão aberto mostra a minha chave, cadastrada em outro aparelho
 
   Cenário: o quem é você que já fechou não volta quando as chaves pix chegam

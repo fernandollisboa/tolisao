@@ -305,7 +305,7 @@ Funcionalidade: Entrar no evento
       | o quê | valor | pagou    | divide entre    |
       | Pizza | 60,00 | Fernando | Fernando, Júlia |
     Quando eu abro o evento como Fernando
-    E eu toco em quem é você
+    E eu toco no meu nome
     Então o cartão de quem é você já vem com Fernando escolhido
     Quando eu escolho outra pessoa
     Então só a Lia tem ✕ na lista
@@ -352,7 +352,7 @@ Funcionalidade: Entrar no evento
     e o que foi anotado sobe quando a rede volta.
     Dado o evento "churras" com Fernando, Júlia e Lia
     Quando eu abro o evento como Lia
-    E a rede engasga e o banco para de responder
+    E a rede para de responder
     Então o rodapé diz "Offline · a rede não respondeu"
     Quando a rede volta
     Então o rodapé diz que sincronizou
@@ -365,23 +365,15 @@ Funcionalidade: Entrar no evento
     E eu recarrego a página
     Então o rodapé já diz o dia e a hora em que sincronizou
 
-  Cenário: a nota parada na tela só lê o evento, não grava de novo
-    Com a nota aberta, o aparelho confere o banco a cada poucos segundos. Sem novidade, regravar o evento igual
-    gasta a internet de todo mundo à toa.
-    Dado o evento "churras" com Fernando, Júlia e Lia
-    E os gastos:
-      | o quê  | valor | pagou | divide entre         |
-      | Carvão | 90,00 | Júlia | Fernando, Júlia, Lia |
-    Quando eu abro o evento como Lia
-    E a nota fica um tempo parada na tela
-    Então o evento não é regravado no banco
-
   Cenário: o evento sumiu e eu desisto dele
-    Ele sai da lista de eventos, mas o aparelho guarda a cópia.
+    Ele sai da lista de eventos, mas o aparelho guarda a cópia: o link dele ainda traz o evento de volta.
     Dado o evento "churras" com Fernando, Júlia e Lia
     Quando eu abro o evento como Lia
     E o evento some
     E eu abro o site de novo
     E eu desisto do evento
     Então aparece o cartão do código
-    E o aparelho esquece o evento
+    E a lista de eventos está vazia
+    Quando eu colo o link "?evento=churras" na mesma aba
+    E eu trago o evento de volta da minha cópia
+    Então o cabeçalho diz "sou Lia"

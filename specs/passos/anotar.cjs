@@ -132,12 +132,6 @@ Then('o {string} aparece riscado, apagado por {word}', async ({ mundo }, nome, q
   await expect(r.locator('.small')).toContainText(`apagado por ${quem}`);
 });
 Then('o fim da lista diz {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#goneToggle')).toHaveText(txt); });
-Then('a {string} de {word} aparece riscada: {string}', async ({ mundo }, nome, v, txt) => {
-  const r = mundo.p.locator('#gone .item.apagado').filter({ hasText: nome });
-  await expect(r.locator('.row .l')).toHaveCSS('text-decoration-line', 'line-through');
-  await expect(r.locator('.row .v')).toHaveText(v);
-  await expect(r.locator('.small')).toContainText(txt);
-});
 When('eu abro os itens apagados', async ({ mundo }) => { await mundo.p.click('#goneToggle'); });
 Then('nenhum item aparece riscado', async ({ mundo }) => { await expect(mundo.p.locator('.item.apagado')).toHaveCount(0); });
 Then('o total dos itens fica {word}', async ({ mundo }, v) => { await expect(mundo.p.locator('#total')).toContainText(v); });
@@ -185,11 +179,6 @@ Then('a lista tem o {string} e o {string}', async ({ mundo }, a, b) => {
 
 // o outro aparelho grava direto no banco; este só fica sabendo no próximo sync, o de quando eu gravo
 const salaNoBanco = mundo => mundo.banco.arvore.rooms[mundo.sala];
-When('outro aparelho anota:', async ({ mundo }, tabela) => {
-  const sala = salaNoBanco(mundo), id = n => mundo.pessoa(n).id;
-  sala.expenses = [...(sala.expenses || []), ...tabela.hashes().map((g, i) => ({ id: 'dooutro' + i, desc: g['o quê'],
-    amount: Number(g.valor.replace(/\./g, '').replace(',', '.')), payer: id(g.pagou), among: g['divide entre'].split(/\s*,\s*/).map(id), at: AGORA }))];
-});
 // a edição do outro aparelho é de um minuto antes da minha (o relógio da página começa em AGORA)
 const trocaValor = async ({ mundo }, quem, desc, valor) => {
   const sala = salaNoBanco(mundo), velho = sala.expenses.find(e => e.desc === desc);
@@ -197,7 +186,6 @@ const trocaValor = async ({ mundo }, quem, desc, valor) => {
   sala.deleted = [...(sala.deleted || []), velho.id];
   sala.gone = [...(sala.gone || []), { id: velho.id, desc, amount: velho.amount, at: velho.at, by: quem, goneAt: AGORA - 60000, to: 'dooutro' }];
 };
-When('a/o {word} troca o valor do/da {string} pra R$ {num} em outro aparelho', trocaValor);
 Given('que a/o {word} trocou o valor do/da {string} pra R$ {num} em outro aparelho', trocaValor);
 Then('o {string} está marcado como mudou', async ({ mundo }, nome) => { await expect(item(mundo.p, nome).locator('.row .tag')).toHaveText('mudou'); });
 Then('o {string} não está marcado', async ({ mundo }, nome) => { await expect(item(mundo.p, nome).locator('.row .tag')).toHaveCount(0); });

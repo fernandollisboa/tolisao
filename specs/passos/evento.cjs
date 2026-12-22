@@ -18,11 +18,6 @@ const poeGastos = (mundo, linhas) => {
 
 Given('o evento {string} com {gente}', async ({ mundo }, nome, gente) => { poeGente(mundo, nome, gente); });
 
-// formatura: mais gente do que costuma dividir um gasto. Só a primeira e a última têm nome de
-// gente porque são as únicas que o cenário cita; o resto é turma
-Given('uma formatura com {int} pessoas, da Ana à Zoe', async ({ mundo }, n) => {
-  poeGente(mundo, 'formatura', ['Ana', ...Array.from({ length: n - 2 }, (_, i) => `Aluno${i + 2}`), 'Zoe']);
-});
 Given('a/o {word} pagou R$ {num} dividido igual entre todo mundo', async ({ mundo }, quem, valor) => {
   mundo.evento.expenses.push({ id: 'g' + (mundo.evento.expenses.length + 1), desc: 'Buffet', amount: valor,
     payer: mundo.pessoa(quem).id, among: mundo.evento.people.map(p => p.id), at: AGORA - 86400000 });
@@ -38,8 +33,8 @@ Given('o evento de exemplo {string}', async ({ mundo }, nome) => {
   poeGastos(mundo, f.gastos);
 });
 
+// a chave já está no evento, cadastrada por outro aparelho: o segredo dela não está neste
 Given('(que )o/a {word} tem a chave pix {string}', async ({ mundo }, quem, chave) => { mundo.banco.pix(mundo.sala, mundo.pessoa(quem).id, chave); });
-Given('(que )o/a {word} já cadastrou a chave pix {string} em outro aparelho', async ({ mundo }, quem, chave) => { mundo.banco.pix(mundo.sala, mundo.pessoa(quem).id, chave); });
 
 Given('que eu abro o site sem evento', async ({ mundo }) => { await mundo.abre({ semEvento: true }); });
 When('eu abro o evento como {word}', async ({ mundo }, quem) => { await mundo.abre({ quem }); });
@@ -132,6 +127,7 @@ const salaAberta = mundo => mundo.p.evaluate(() => { const c = new URLSearchPara
   return Object.keys(localStorage).find(k => k.startsWith('tolisa:') && JSON.parse(localStorage.getItem(k) || '{}').code === c)?.slice(7); });
 When('eu digo que sou', async ({ mundo }) => { await mundo.p.click('#souSim'); });
 When('eu digo que não sou', async ({ mundo }) => { await mundo.p.click('#souNao'); });
+// sem ninguém escolhido, o topo da nota diz "Quem é você?" no lugar do meu nome
 When('eu toco em quem é você', async ({ mundo }) => { await mundo.p.click('#whoBtn'); await mundo.p.waitForSelector('#overlayBox h2'); });
 When('eu ponho {gente} na lista', async ({ mundo }, gente) => {
   for (const n of gente) { await mundo.p.fill('#setupName', n); await mundo.p.press('#setupName', 'Enter'); await expect(mundo.p.locator('#setupName')).toHaveValue(''); }
@@ -158,9 +154,6 @@ Then('só a/o {word} tem ✕ na lista', async ({ mundo }, nome) => {
 });
 When('eu continuo', async ({ mundo }) => { await mundo.p.click('#setupGo'); });
 Then('a casinha do Quem vai? já vem com {string}', async ({ mundo }, nome) => { await expect(mundo.p.locator('#setupName')).toHaveValue(nome); });
-Then('o site pergunta quem é você entre {gente}', async ({ mundo }, gente) => {
-  await expect(mundo.p.locator('#overlayBox [data-sou]')).toHaveText(gente);
-});
 
 // a turma do evento aberto: quem o anotar oferece pra dividir o gasto
 Then('a turma é {gente}', async ({ mundo }, gente) => {
@@ -182,14 +175,17 @@ When('eu chamo o próximo rolê de {string}', async ({ mundo }, nome) => {
   await mundo.p.waitForSelector('#turmaGo');
 });
 When('eu trago a turma toda', async ({ mundo }) => { await mundo.p.click('#turmaGo'); await mundo.p.waitForSelector('#setupGo'); });
-const pessoaNoBanco = (mundo, sala, nome) => (mundo.banco.pega(['rooms', sala, 'people']) || []).find(p => p.name === nome);
-Then('{gente} são as mesmas pessoas do {string}', async ({ mundo }, gente, nome) => {
-  const sala = await salaAberta(mundo), antigo = Object.values(mundo.banco.arvore.rooms).find(r => r.name === nome);
-  for (const n of gente) expect(pessoaNoBanco(mundo, sala, n).id).toBe(antigo.people.find(p => p.name === n).id);
-});
-Then('{gente} é a mesma pessoa do {string}', async ({ mundo }, [n], nome) => {
-  const sala = await salaAberta(mundo), antigo = Object.values(mundo.banco.arvore.rooms).find(r => r.name === nome);
-  await expect.poll(() => pessoaNoBanco(mundo, sala, n)?.id).toBe(antigo.people.find(p => p.name === n).id);
+// o celular da pessoa, que só conhece ela do outro evento: ele reconhece quem ela é pela pessoa (o id) do evento novo,
+// não pelo nome. Com um evento só no aparelho, pelo nome ele perguntaria "Você é …?"
+When(/^[ao] (\S+) abre o evento no celular del[ae], que já conhece el[ae] do "([^"]+)"$/, async ({ mundo }, quem, nome) => {
+  const sala = await salaAberta(mundo), link = mundo.p.url(), rooms = mundo.banco.arvore.rooms;
+  // o evento novo sobe com a pessoa antes do outro celular abrir
+  await expect.poll(() => (rooms[sala]?.people || []).some(p => p.name === quem)).toBe(true);
+  const velha = Object.keys(rooms).find(id => rooms[id].name === nome), ev = rooms[velha], meu = mundo.antes;
+  mundo.antes = { [`tolisa:${velha}`]: JSON.stringify({ code: nome, openedAt: AGORA - 86400000, me: ev.people.find(p => p.name === quem).id,
+    snapshot: { v: 2, updatedAt: AGORA - 86400000, gone: [], ...ev } }) };
+  try { await mundo.abre({ link }); } finally { mundo.antes = meu; }
+  await mundo.p.waitForSelector('#app:not(.loading)');
 });
 // a galera de sempre: quem já rachou comigo em outros eventos, em cápsulas no Quem vai?
 const galera = mundo => mundo.p.locator('#overlayBox [data-galera]:visible');
@@ -212,7 +208,7 @@ When('o evento some', async ({ mundo }) => {
   delete mundo.banco.arvore.rooms[mundo.sala];
 });
 // o banco segura o pedido, e o relógio anda o prazo do app (REDE_MS) com o sync esperando
-When('a rede engasga e o banco para de responder', async ({ mundo }) => {
+When('a rede para de responder', async ({ mundo }) => {
   await mundo.p.waitForSelector('#app:not(.loading)');
   mundo.banco.mudo = true;
   await mundo.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -225,18 +221,6 @@ When('a rede volta', async ({ mundo }) => {
   mundo.banco.soltaLeitura?.();
   await mundo.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 });
-// a nota aberta sem ninguém mexer: o relógio anda dois polls depois do primeiro sync. Uma leitura nova só começa
-// quando o sync anterior terminou, então a gravação do primeiro poll, se houvesse, já chegou ao banco
-When('a nota fica um tempo parada na tela', async ({ mundo }) => {
-  await expect(mundo.p.locator('#status')).toHaveText(/Sincronizado \d/);
-  mundo.banco.gravacoesDaSala = 0;
-  for (let i = 0; i < 2; i++) {
-    const antes = mundo.banco.leiturasDaSala;
-    await mundo.p.context().clock.runFor(6000);
-    await expect.poll(() => mundo.banco.leiturasDaSala).toBeGreaterThan(antes);
-  }
-});
-Then('o evento não é regravado no banco', async ({ mundo }) => { expect(mundo.banco.gravacoesDaSala).toBe(0); });
 Then('o rodapé diz {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#status')).toHaveText(txt); });
 Then('o rodapé diz que sincronizou', async ({ mundo }) => { await expect(mundo.p.locator('#status')).toHaveText(/Sincronizado \d/); });
 // o primeiro "Sincronizado" já traz a hora: o toHaveText com ela esperaria o próximo poll pôr. A sala tem que estar
@@ -254,12 +238,6 @@ When('eu trago o evento de volta da minha cópia', async ({ mundo }) => {
 });
 When('eu desisto do evento', async ({ mundo }) => { await Promise.all([mundo.p.waitForEvent('load'), mundo.p.click('#lostBack')]); });
 Then('aparece o cartão do código', async ({ mundo }) => { await expect(mundo.p.locator('#gateCode')).toBeVisible(); });
-Then('o aparelho esquece o evento', async ({ mundo }) => {
-  expect(await mundo.p.evaluate(() => location.search)).toBe('');
-  await expect(mundo.p.locator('#overlayBox .ev')).toHaveCount(0);
-  const g = await mundo.p.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}'), `tolisa:${mundo.sala}`);
-  expect(g.hidden).toBe(true); expect(g.snapshot).toBeTruthy();
-});
 
 // o link pode dizer quem vai abrir (&quem=); ?senha= é o nome antigo do parâmetro
 // o link do zap é a última coisa da mensagem

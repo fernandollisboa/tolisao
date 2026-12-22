@@ -158,7 +158,7 @@ test('duas edições do mesmo item: vale a mais nova, e a outra fica no gone diz
 });
 
 // o Firebase não guarda null, lista vazia nem objeto vazio: a sala que volta do banco sem o deleted: [] e o gone: []
-// do merge() é a mesma sala, senão o sync regrava ela a cada poll (#427)
+// do merge() é a mesma sala, senão o sync regrava ela a cada poll (#427): a nota parada na tela só lê
 test('o sync vê a sala que volta do banco sem as listas vazias como a mesma', () => {
   const s = app.merge(sala(1), sala(1));
   const doBanco = JSON.parse(JSON.stringify({ ...s, deleted: undefined, gone: undefined }));

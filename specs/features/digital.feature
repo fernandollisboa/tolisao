@@ -40,7 +40,7 @@ Funcionalidade: Entrar com a digital
       E o cartão de quem é você deixa trocar e apagar a minha chave
 
     Exemplo: a digital só libera a chave que ela mesma cadastrou
-      Dado que o Fernando já cadastrou a chave pix "fernando@exemplo.com" em outro aparelho
+      Dado que o Fernando tem a chave pix "fernando@exemplo.com"
       Quando eu abro o evento como Júlia
       E eu cadastro a chave pix "julia@exemplo.com"
       E eu troco pra Fernando

@@ -72,7 +72,7 @@ Then('fica copiado o link do evento que já entra como {word}', async ({ mundo }
   await expect.poll(() => mundo.p.evaluate(() => /** @type {any} */ (window).__copiado))
     .toMatch(new RegExp(`^${mundo.base}/(semverba|sextou|fiado)/\\?evento=${mundo.evento.name}&quem=${mundo.pessoa(quem).id}$`));
 });
-Then('não aparece o passo a passo do Safari', async ({ mundo }) => {
+Then('não aparece o passo a passo de instalar na Tela de Início', async ({ mundo }) => {
   await expect(mundo.p.locator('#overlay')).not.toContainText('Adicionar à Tela de Início');
 });
 // o Chrome do Android avisa a página que dá pra instalar; o convite anota quantas vezes foi aberto
@@ -85,12 +85,6 @@ Given('que meu navegador oferece instalar o tô lisa', async ({ mundo }) => {
   }));
 });
 
-Then('aparece o passo a passo de instalar na Tela de Início', async ({ mundo }) => {
-  const o = mundo.p.locator('#overlay');
-  await expect(o.locator('h2')).toHaveText('Instalar');
-  await expect(o).toContainText('aviso só chega com o tô lisa instalado. Copia o link, instala, cola o link lá dentro');
-  await expect(o).toContainText('Adicionar à Tela de Início');
-});
 Then('o celular não fica inscrito pra receber aviso', async ({ mundo }) => { expect(pedidos(mundo, '/inscreve')).toHaveLength(0); });
 Then('o navegador me convida a instalar o tô lisa', async ({ mundo }) => {
   expect(await mundo.p.evaluate(() => /** @type {any} */ (window).__convites)).toBe(1);
@@ -103,7 +97,8 @@ Then('a nota não oferece instalar', async ({ mundo }) => {
   await expect(mundo.p.locator('#app')).not.toHaveClass(/loading/);
   await expect(instalar(mundo.p)).toBeHidden();
 });
-Then('aparece o passo a passo do Safari', async ({ mundo }) => {
+// o do 🔔 e o do instalar do topo: o mesmo caminho pelo Compartilhar do Safari
+Then('aparece o passo a passo de instalar na Tela de Início', async ({ mundo }) => {
   const o = mundo.p.locator('#overlay');
   await expect(o.locator('h2')).toHaveText('Instalar');
   await expect(o).toContainText('Adicionar à Tela de Início');

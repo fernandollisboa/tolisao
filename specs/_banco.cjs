@@ -10,8 +10,6 @@ const REGRAS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'database.r
 
 class Banco {
   constructor(op = {}) { this.arvore = { rooms: {}, pix: {}, fotos: {}, visitas: {} }; this.listagens = 0; this.atrasoPix = op.atrasoPix || 0; this.congelado = !!op.congelado; }
-  // quantas vezes o app leu e gravou uma sala: a nota parada na tela só lê
-  leiturasDaSala = 0; gravacoesDaSala = 0;
   sala(dados) { const id = sha256(dados.name); this.arvore.rooms[id] = dados; return id; }
   pix(sala, pessoa, key) { (this.arvore.pix[sala] ||= {})[pessoa] = { key, tok: 'tokdeoutroaparelho' }; }
   // a gravação da sala só volta quando o passo soltar: espera por estado, e não um atraso fixo que
@@ -78,7 +76,7 @@ class Banco {
     const tag = () => { const v = this.pega(partes); return v == null ? 'null_etag' : sha256(JSON.stringify(v)); };
     const comTag = (status, v) => ({ status, corpo: v,
       cabecalhos: { etag: tag(), 'access-control-allow-origin': '*', 'access-control-expose-headers': 'ETag' } });
-    if (m === 'GET') { this.leiturasDaSala++;
+    if (m === 'GET') {
       const r = cab['x-firebase-etag'] === 'true' ? comTag(200, structuredClone(this.pega(partes))) : json(200, structuredClone(this.pega(partes)));
       const presa = this.leituraPresa; if (presa && !this.lidasPresas++) await presa;
       return r; }
@@ -90,7 +88,6 @@ class Banco {
       if (this.recusa(partes, v)) return nega();
       const se = cab['if-match'];
       if (se && se !== tag()) return comTag(412, this.pega(partes));
-      this.gravacoesDaSala++;
       if (!this.congelado) this.poe(partes, v);
       // ?print=silent: 204 sem corpo, como o Firebase
       return silencio ? { status: 204 } : json(200, v); }

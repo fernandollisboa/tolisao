@@ -21,8 +21,10 @@ Funcionalidade: A galera de sempre
       E eu ponho Júlia e Charles da galera de sempre
       E eu continuo
       Então a turma é Júlia e Charles
-      E Júlia é a mesma pessoa do "churras"
-      E Charles é a mesma pessoa do "show"
+      Quando a Júlia abre o evento no celular dela, que já conhece ela do "churras"
+      Então o cabeçalho diz "sou Júlia"
+      Quando o Charles abre o evento no celular dele, que já conhece ele do "show"
+      Então o cabeçalho diz "sou Charles"
 
     Exemplo: quem racha mais vem primeiro, e quem já está na lista sai da galera
       Quando eu crio o evento "praia"

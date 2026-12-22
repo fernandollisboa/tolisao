@@ -17,10 +17,6 @@ When('eu entro no evento {string} como {word}', async ({ mundo }, nome, quem) =>
   await mundo.p.waitForSelector('#app:not(.loading)'); await mundo.souEu(quem);
 });
 When('eu abro o site sem código', async ({ mundo }) => { await recarrega(mundo, () => mundo.p.goto(mundo.base + '/')); await mundo.p.waitForSelector('#gateCode'); });
-When('eu digito o código {string} no cartão do evento', async ({ mundo }, codigo) => {
-  usa(mundo, codigo); await mundo.p.fill('#gateCode', codigo);
-  await recarrega(mundo, () => mundo.p.click('#gateForm button')); await mundo.p.waitForSelector('#app:not(.loading)');
-});
 // o "praia" do Contexto é de antes do código sorteado: digitado, ele perguntaria se é de outra turma
 When('eu colo o link do {string} no campo do código', async ({ mundo }, nome) => {
   usa(mundo, nome); await mundo.p.fill('#gateCode', `${mundo.base}/?evento=${nome}`); await mundo.p.click('#gateForm button');
@@ -47,6 +43,12 @@ When('eu confirmo', async ({ mundo }) => { await mundo.p.click('#okBtn'); });
 When('eu confirmo, e a página recarrega', async ({ mundo }) => { await recarrega(mundo, () => mundo.p.click('#okBtn')); await mundo.p.waitForSelector('#gateCode'); });
 Then('a lista do cartão tem só {string}', async ({ mundo }, nome) => {
   await expect(mundo.p.locator('#overlayBox .ev .l')).toHaveText([nome]);
+});
+// o aberto leva o ▸ e o sublinhado
+Then('a lista de eventos tem só o {string}, {word} e marcado como o aberto', async ({ mundo }, nome, saldo) => {
+  await expect(mundo.p.locator('#overlayBox .ev .l')).toHaveText([nome]);
+  await expect(mundo.p.locator('#overlayBox .ev .v')).toHaveText(saldo);
+  await expect(mundo.p.locator('#overlayBox .ev.aqui .l')).toHaveText(nome);
 });
 Then('a lista de eventos está vazia', async ({ mundo }) => { await expect(mundo.p.locator('#overlayBox .ev')).toHaveCount(0); });
 

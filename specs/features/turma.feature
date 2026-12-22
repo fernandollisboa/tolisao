@@ -20,7 +20,8 @@ Funcionalidade: A mesma turma em outro evento
       E eu continuo
       Então o cabeçalho diz "sou Lia"
       E a turma é Júlia e Lia
-      E Júlia e Lia são as mesmas pessoas do "churras"
+      Quando a Júlia abre o evento no celular dela, que já conhece ela do "churras"
+      Então o cabeçalho diz "sou Júlia"
       E o evento novo não tem nenhum gasto
 
     Exemplo: a minha chave pix vem junto, a dos outros não
@@ -69,5 +70,5 @@ Funcionalidade: A mesma turma em outro evento
       Dado que este aparelho foi Lia em 1 evento
       Quando eu abro o evento "churras"
       E eu digo que não sou
-      E eu entro no evento "churras"
+      E eu abro o evento "churras"
       Então nenhum cartão abre

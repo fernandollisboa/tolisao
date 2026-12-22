@@ -6,16 +6,15 @@ const usa = (mundo, nome) => { const rooms = mundo.banco.arvore.rooms;
 const recarrega = async (mundo, acao) => { await Promise.all([mundo.p.waitForEvent('load'), acao()]); await mundo.p.waitForSelector('#overlayBox h2, #overlayBox h1, #app:not(.loading)'); };
 const ev = (mundo, nome) => mundo.p.locator('#overlayBox .ev', { hasText: nome });
 
-When('eu abro o evento {string} como {word}', async ({ mundo }, nome, quem) => { usa(mundo, nome); await mundo.abre({ quem }); });
-When('eu abro o evento {string}', async ({ mundo }, nome) => { usa(mundo, nome); await mundo.abre(); await mundo.p.waitForSelector('#app:not(.loading)'); });
-When('eu entro no evento {string}', async ({ mundo }, nome) => {
-  usa(mundo, nome); await recarrega(mundo, () => mundo.p.evaluate(q => { location.search = q; }, '?evento=' + nome));
+// no aparelho deste cenário: o primeiro abre o navegador, os outros vão pelo endereço na mesma aba (a lista é do aparelho)
+const abreEvento = async (mundo, nome) => {
+  usa(mundo, nome);
+  if (!mundo.p) await mundo.abre();
+  else await recarrega(mundo, () => mundo.p.evaluate(q => { location.search = q; }, '?evento=' + nome));
   await mundo.p.waitForSelector('#app:not(.loading)');
-});
-When('eu entro no evento {string} como {word}', async ({ mundo }, nome, quem) => {
-  usa(mundo, nome); await recarrega(mundo, () => mundo.p.evaluate(q => { location.search = q; }, '?evento=' + nome));
-  await mundo.p.waitForSelector('#app:not(.loading)'); await mundo.souEu(quem);
-});
+};
+When('eu abro o evento {string}', async ({ mundo }, nome) => { await abreEvento(mundo, nome); });
+When('eu abro o evento {string} como {word}', async ({ mundo }, nome, quem) => { await abreEvento(mundo, nome); await mundo.souEu(quem); });
 When('eu abro o site sem código', async ({ mundo }) => { await recarrega(mundo, () => mundo.p.goto(mundo.base + '/')); await mundo.p.waitForSelector('#gateCode'); });
 // o "praia" do Contexto é de antes do código sorteado: digitado, ele perguntaria se é de outra turma
 When('eu colo o link do {string} no campo do código', async ({ mundo }, nome) => {
@@ -79,9 +78,6 @@ Then('o extrato embaixo da lista é:', async ({ mundo }, tabela) => {
 Then('o subtítulo da lista diz {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#taglineGate')).toHaveText(txt); });
 Then('o saldo do {string} na lista é {string}', async ({ mundo }, nome, txt) => { await expect(ev(mundo, nome).locator('.v')).toHaveText(txt); });
 // os quites antigos ficam num recolhido no fim da lista, fechado
-Then('a lista à vista tem só {string}', async ({ mundo }, nome) => {
-  await expect.poll(() => mundo.p.$$eval('#overlayBox .evs > .ev .l', l => l.map(n => n.textContent.trim()))).toEqual([nome]);
-});
 Then('a lista à vista tem {string} e {string}', async ({ mundo }, a, b) => {
   await expect.poll(() => mundo.p.$$eval('#overlayBox .evs > .ev .l', l => l.map(n => n.textContent.trim()))).toEqual([a, b]);
 });

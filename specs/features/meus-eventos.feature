@@ -18,7 +18,7 @@ Funcionalidade: Meus eventos
     Dado que o "churras" mudou pela última vez há 3 dias
     E que o "praia" mudou pela última vez há 5 dias
     Quando eu abro o evento "churras" como Lia
-    E eu entro no evento "praia" como Lia
+    E eu abro o evento "praia" como Lia
     E eu toco no nome do evento
     Então a lista de eventos é:
       | churras | há 3 dias |
@@ -28,7 +28,7 @@ Funcionalidade: Meus eventos
     Dado que o "churras" mudou pela última vez há 3 dias
     E que o "praia" mudou pela última vez há 5 dias
     Quando eu abro o evento "churras" como Lia
-    E eu entro no evento "praia" como Lia
+    E eu abro o evento "praia" como Lia
     E alguém mexe no "churras" ontem, em outro aparelho
     E eu toco no nome do evento
     Então a lista de eventos é:
@@ -37,7 +37,7 @@ Funcionalidade: Meus eventos
 
   Cenário: os eventos em que entrei ficam no cartão do evento, com o meu saldo
     Quando eu abro o evento "churras" como Lia
-    E eu entro no evento "praia" como Lia
+    E eu abro o evento "praia" como Lia
     E eu toco no nome do evento
     Então a lista de eventos, com o meu saldo, é:
       | praia   | R$ 100,00 | verde    |
@@ -57,13 +57,13 @@ Funcionalidade: Meus eventos
 
   Cenário: o ✕ esquece o evento só da lista, e ele volta lembrando quem eu sou
     Quando eu abro o evento "churras" como Lia
-    E eu entro no evento "praia" como Lia
+    E eu abro o evento "praia" como Lia
     E eu toco no nome do evento
     E eu toco no ✕ do "churras"
     Então o site pergunta "Esquecer churras?" com o botão vermelho
     Quando eu confirmo
     Então a lista do cartão tem só "praia"
-    Quando eu entro no evento "churras"
+    Quando eu abro o evento "churras"
     Então o cabeçalho diz "sou Lia"
 
   Cenário: esquecer o evento aberto leva pro cartão do código
@@ -78,7 +78,7 @@ Funcionalidade: Meus eventos
     Com dois eventos ou mais, o extrato fecha a lista, como o total da nota: o que me devem e o que eu devo,
     cada um na sua linha (um não desconta o outro). O subtítulo de cima segue a soma.
     Quando eu abro o evento "praia" como Lia
-    E eu entro no evento "churras" como Lia
+    E eu abro o evento "churras" como Lia
     E a Mengla paga R$ 100,00 pra Lia no "praia", em outro aparelho
     E eu toco no nome do evento
     Então o saldo do "praia" na lista é "quite"
@@ -93,9 +93,9 @@ Funcionalidade: Meus eventos
     Dado o evento "bar" com Lia e Júlia
     E que o "bar" mudou pela última vez há 2 dias
     Quando eu abro o evento "churras" como Lia
-    E eu entro no evento "praia" como Lia
-    E eu entro no evento "bar" como Lia
-    E eu entro no evento "churras" como Lia
+    E eu abro o evento "praia" como Lia
+    E eu abro o evento "bar" como Lia
+    E eu abro o evento "churras" como Lia
     E eu toco no nome do evento
     Então a lista à vista tem "churras" e "praia"
     E embaixo diz "1 quitado antigo", com o "bar" dentro
@@ -115,21 +115,21 @@ Funcionalidade: Meus eventos
     Exemplo: a bolinha soma os acertos de todos os meus eventos
       Dado que meu celular mostra bolinha no ícone do app
       Quando eu abro o evento "churras" como Lia
-      E eu entro no evento "praia" como Lia
+      E eu abro o evento "praia" como Lia
       Então a bolinha no ícone diz 2
 
     Exemplo: tudo acertado, a bolinha some
       Dado que meu celular mostra bolinha no ícone do app
       E que a Mengla já pagou R$ 100,00 pra Lia
       Quando eu abro o evento "praia" como Lia
-      E eu entro no evento "churras" como Lia
+      E eu abro o evento "churras" como Lia
       E eu quito a primeira linha de Minha conta
       Então a bolinha some do ícone
 
     Exemplo: o evento esquecido sai da bolinha
       Dado que meu celular mostra bolinha no ícone do app
       Quando eu abro o evento "churras" como Lia
-      E eu entro no evento "praia" como Lia
+      E eu abro o evento "praia" como Lia
       E eu abro o site sem código
       E eu toco no ✕ do "churras"
       E eu confirmo

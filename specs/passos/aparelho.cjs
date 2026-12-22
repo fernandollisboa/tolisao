@@ -42,7 +42,6 @@ Given('que o {string} sumiu', async ({ mundo }, nome) => { delete mundo.banco.ar
 Given('que eu pedi pra testar a galera de sempre', async ({ mundo }) => { naGaveta(mundo, 'tolisa', { galeraOn: true }); });
 Given('que neste aparelho eu me chamo {string}', async ({ mundo }, nome) => { naGaveta(mundo, 'tolisa', { myName: nome }); });
 Given('que eu pedi pra testar tudo', async ({ mundo }) => { naGaveta(mundo, 'tolisa', { testesOn: true }); });
-Given('que eu pedi pra testar o modo mesa', async ({ mundo }) => { naGaveta(mundo, 'tolisa', { mesaOn: true }); });
 
 // o tema: o botão do pé da nota, e o claro/escuro do celular
 When('eu toco no tema', async ({ mundo }) => { await mundo.p.click('#temaBtn'); });

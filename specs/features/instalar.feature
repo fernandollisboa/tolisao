@@ -17,7 +17,7 @@ Funcionalidade: Instalar o tô lisa na tela de início
     Dado que meu celular é um iPhone sem o tô lisa instalado
     Quando eu abro o evento como Lia
     E eu toco em instalar, no topo da nota
-    Então aparece o passo a passo do Safari
+    Então aparece o passo a passo de instalar na Tela de Início
 
   Cenário: com o tô lisa já instalado, não tem botão de instalar
     Dado que meu celular é um iPhone com o tô lisa instalado

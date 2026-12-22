@@ -78,7 +78,7 @@ Funcionalidade: Aviso no celular quando me pagam ou anotam gasto comigo
     E eu ligo o aviso no celular
     E eu copio o link pro Safari
     Então fica copiado o link do evento que já entra como Júlia
-    Mas não aparece o passo a passo do Safari
+    Mas não aparece o passo a passo de instalar na Tela de Início
 
   Cenário: ligar o aviso convida a instalar, quando o navegador deixa
     Instalado, o aviso abre o tô lisa direto. Recusar o convite não impede o aviso.

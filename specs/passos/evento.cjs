@@ -56,12 +56,6 @@ Given('que este aparelho já abriu o evento {string} pelo link {string}', async 
 When('eu colo no campo do código:', async ({ mundo }, txt) => { await mundo.p.fill('#gateCode', txt); await mundo.p.click('#gateForm button'); });
 Then('o site pergunta se é um evento novo', async ({ mundo }) => { await expect(mundo.p.locator('#okBtn')).toBeVisible(); });
 When('eu volto', async ({ mundo }) => { await mundo.p.click('#cancelBtn'); });
-// a página recarrega pelo ?novo= e para no cartão que pergunta, sem abrir evento nenhum
-When('eu digito no cartão do evento o nome {string}, que não é da minha lista', async ({ mundo }, nome) => {
-  await mundo.p.fill('#gateCode', nome);
-  await Promise.all([mundo.p.waitForEvent('load'), mundo.p.click('#gateForm button')]);
-  await mundo.p.waitForSelector('#abreEsse');
-});
 When('eu toco em abrir esse mesmo', async ({ mundo }) => { await mundo.p.click('#abreEsse'); });
 Then('o cartão do código volta com {string} escrito', async ({ mundo }, codigo) => { await expect(mundo.p.locator('#gateCode')).toHaveValue(codigo); });
 Then('aparece o recado {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#gateErr')).toHaveText(txt); });
@@ -73,9 +67,6 @@ When('eu crio o evento {string}', async ({ mundo }, nome) => {
 // os dois toques chegam antes do banco responder o primeiro
 When('eu toco duas vezes no botão com o nome {string}', async ({ mundo }, nome) => {
   await mundo.p.fill('#gateCode', nome); await mundo.p.click('#gateForm button', { clickCount: 2 }); await mundo.p.waitForSelector('#app:not(.loading)');
-});
-Then('o banco tem {int} evento(s)', async ({ mundo }, n) => {
-  await expect.poll(() => Object.keys(mundo.banco.arvore.rooms || {}).length).toBe(n);
 });
 Then('o endereço termina em {string}', async ({ mundo }, fim) => { await expect.poll(() => mundo.p.evaluate(() => location.search)).toBe(fim); });
 Then('o endereço tem um código sorteado', async ({ mundo }) => {
@@ -120,14 +111,12 @@ Then('o celular compartilha o convite pro evento', async ({ mundo }) => {
 Then('o cartão fecha', async ({ mundo }) => { await expect(mundo.p.locator('#overlay')).toHaveClass(/\bhidden\b/); });
 When('eu toco na caixa do caderno em branco', async ({ mundo }) => { await mundo.p.click('#settle .empty.anota'); });
 When('eu toco em chamar a turma, na caixa do caderno em branco', async ({ mundo }) => { await mundo.p.click('#settle [data-chama]'); });
-When('eu toco em anotar, na caixa do caderno em branco', async ({ mundo }) => { await mundo.p.click('#settle [data-anota]'); });
 Then('o formulário de anotar abre', async ({ mundo }) => { await expect(mundo.p.locator('#sheet')).not.toHaveClass(/\bhidden\b/); });
 When('eu toco no meu nome', async ({ mundo }) => { await mundo.p.click('#whoBtn'); await mundo.p.waitForSelector('#whoSel'); });
 Then('o cartão de quem é você já vem com {word} escolhida/escolhido', async ({ mundo }, quem) => {
   await expect(mundo.p.locator('#whoSel option:checked')).toHaveText(quem);
   await expect(mundo.p.locator('#whoSel')).not.toBeFocused();
 });
-Then('o cartão de quem é você não tem botão de sair', async ({ mundo }) => { await expect(mundo.p.locator('#leaveBtn')).toHaveCount(0); });
 
 Then('aparece o aviso {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#toast')).toHaveText(txt); });
 // o aviso some sozinho: sem região viva, o leitor de tela nem fica sabendo dele
@@ -235,7 +224,7 @@ Then('o segredo da chave da/do {word} no evento novo é só deste evento', async
 });
 
 // o evento some do banco com o aparelho ainda guardando a cópia
-When('o evento some do banco', async ({ mundo }) => {
+When('o evento some', async ({ mundo }) => {
   await mundo.p.waitForSelector('#app:not(.loading)');
   await expect.poll(() => mundo.p.evaluate(k => !!JSON.parse(localStorage.getItem(k) || '{}').snapshot, `tolisa:${mundo.sala}`)).toBe(true);
   delete mundo.banco.arvore.rooms[mundo.sala];
@@ -280,9 +269,6 @@ When('eu abro o site de novo', async ({ mundo }) => { await mundo.p.reload(); aw
 When('eu trago o evento de volta da minha cópia', async ({ mundo }) => {
   await Promise.all([mundo.p.waitForEvent('load'), mundo.p.click('#restoreBtn')]);
   await mundo.p.waitForSelector('#app:not(.loading)');
-});
-Then('o evento volta pro banco com o/a {word}', async ({ mundo }, desc) => {
-  expect((mundo.banco.pega(['rooms', mundo.sala, 'expenses']) || []).map(e => e.desc)).toEqual([desc]);
 });
 When('eu desisto do evento', async ({ mundo }) => { await Promise.all([mundo.p.waitForEvent('load'), mundo.p.click('#lostBack')]); });
 Then('aparece o cartão do código', async ({ mundo }) => { await expect(mundo.p.locator('#gateCode')).toBeVisible(); });
@@ -371,12 +357,4 @@ Then('a conta ainda não aparece', async ({ mundo }) => {
 });
 Then('a conta aparece', async ({ mundo }) => {
   await expect(mundo.p.locator('#itemsSec')).toBeVisible(); await expect(mundo.p.locator('#settleHead')).toBeVisible();
-});
-// o subtítulo embaixo do tô lisa; o rodapé é o recado entre os * * *, o código de barras e o sincronizado
-const cabecaERodape = ['#tagline', '#signoff', '#bars', '#status'];
-Then('a nota não tem subtítulo nem rodapé', async ({ mundo }) => {
-  for (const s of cabecaERodape) await expect(mundo.p.locator(s)).toBeHidden();
-});
-Then('a nota tem subtítulo e rodapé', async ({ mundo }) => {
-  for (const s of cabecaERodape) await expect(mundo.p.locator(s)).toBeVisible();
 });

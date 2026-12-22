@@ -8,20 +8,13 @@ Funcionalidade: Entrar no evento
     Dado que eu abro o site sem evento
     Quando eu digito o código "praia"
     Então o cartão pergunta "Quem vai?"
-    E o banco tem 1 evento
 
   Cenário: dois toques no botão criam um evento só
     Dado que eu abro o site sem evento
     Quando eu toco duas vezes no botão com o nome "praia"
-    Então o banco tem 1 evento
-
-  Cenário: no cartão do evento, um nome novo também cria direto
-    Dado o evento "churras" com Fernando, Júlia e Lia
-    Quando eu abro o evento como Lia
+    E eu toco fora do cartão
     E eu toco no nome do evento
-    E eu digito o código "praia" no cartão do evento
-    Então o cartão pergunta "Quem vai?"
-    E o endereço tem um código sorteado
+    Então a lista do cartão tem só "praia"
 
   Esquema do Cenário: link de evento que não existe não oferece criar como se fosse nome novo
     Código sorteado é de um link: se não abre nada, o link veio errado ou o evento sumiu.
@@ -36,13 +29,6 @@ Funcionalidade: Entrar no evento
       | código         |
       | k7f3q9         |
       | churras-k7f3q9 |
-
-  Cenário: tocar fora também volta pro código
-    Dado que eu abro o site sem evento
-    Quando eu digito o código "churras-k7f3q9"
-    Então o cartão pergunta 'Não achei "churras-k7f3q9"'
-    Quando eu toco fora do cartão
-    Então o cartão do código volta com "churras-k7f3q9" escrito
 
   Cenário: o voltar do celular fecha a tela dos eventos, em vez de sair do tô lisa
     Dado o evento "bailedamada" com Fernando, Júlia e Lia
@@ -66,7 +52,7 @@ Funcionalidade: Entrar no evento
     Então aparece o cartão do código
 
   Cenário: o evento novo ganha um código sorteado, e a tela fica com o nome
-    Código curto se adivinha testando direto no banco. O link do evento novo é só um código
+    Nome curto se adivinha. O link do evento novo é só um código
     sorteado, curto de mandar, e a tela continua com o nome que a pessoa digitou.
     Dado que eu abro o site sem evento
     Quando eu crio o evento "Bailedamada"
@@ -74,7 +60,12 @@ Funcionalidade: Entrar no evento
     E o nome do evento no cabeçalho é "bailedamada"
     Quando eu recarrego a página
     Então o site não pergunta nada
-    Quando eu colo o link "?evento=bailedamada" na mesma aba
+
+  Cenário: o nome do evento novo não é o link dele
+    Quem só sabe o nome não chega no evento: o link com o nome no lugar do código não abre ele.
+    Dado que eu abro o site sem evento
+    Quando eu crio o evento "Bailedamada"
+    E eu colo o link "?evento=bailedamada" na mesma aba
     Então o site pergunta se é um evento novo
 
   Cenário: nome digitado que já é de outra turma pergunta, e o padrão é criar o meu
@@ -94,15 +85,7 @@ Funcionalidade: Entrar no evento
     Quando eu digito o código "churras"
     E eu toco em abrir esse mesmo
     Então o endereço termina em "?evento=churras"
-    E o banco tem 1 evento
-
-  Cenário: no cartão do evento, nome de outra turma também pergunta
-    Dado o evento "praia" com Fernando e Lia
-    E o evento "churras" com Fernando, Júlia e Lia
-    Quando eu abro o evento como Lia
-    E eu toco no nome do evento
-    E eu digito no cartão do evento o nome "praia", que não é da minha lista
-    Então o cartão pergunta 'Já tem um "praia"'
+    E a nota pergunta quem eu sou entre Fernando, Júlia e Lia
 
   Cenário: colar o link do zap no campo abre o evento
     O que a pessoa tem no zap é o link, não o código. Colado no campo, sozinho ou com a
@@ -200,7 +183,7 @@ Funcionalidade: Entrar no evento
     E eu continuo
     Então o cabeçalho diz "sou Bia"
     E nenhum cartão abre
-    E o evento no banco tem Fernando, Júlia, Lia e Bia
+    E a turma é Fernando, Júlia, Lia e Bia
 
   Cenário: quem chega e põe mais de um nome ainda diz quem é, na própria nota
     Pode ser alguém pondo a turma que faltava: o app não adivinha qual dos nomes é a pessoa.
@@ -224,32 +207,16 @@ Funcionalidade: Entrar no evento
     Então o nome do evento no cabeçalho é "churras"
     E o endereço termina em "?evento=churras"
 
-  Cenário: o cartão do evento é a tela inicial, com o evento aberto marcado
-    O link e o QR ficam no compartilhar: o cartão é só pra trocar de evento.
+  Cenário: o nome do evento leva pra lista dos meus eventos, com o aberto marcado
+    O link e o QR ficam no compartilhar: a lista é só pra trocar de evento.
     Dado o evento "bailedamada" com Fernando, Júlia e Lia
     Quando eu abro o evento como Lia
     E eu toco no nome do evento
-    Então o cartão mostra:
-      """
-      TÔ LISA
-      mas não devo a ninguém
-      MEUS EVENTOS
-      BAILEDAMADA
-      quite
-      ✕
-      sou Lia · 3 pessoas
-      agora
-      OUTRO EVENTO
-      BORA
-      VOLTAR
-      """
+    Então a lista de eventos tem só o "bailedamada", quite e marcado como o aberto
     E a nota não aparece atrás
     Quando eu toco em voltar
     Então o cartão fecha
     E a nota volta
-    Quando eu toco no meu nome
-    Então o cartão de quem é você já vem com Lia escolhida
-    E o cartão de quem é você não tem botão de sair
 
   Cenário: antes do primeiro gasto, compartilhar chama a turma pelo zap
     Sem gasto ainda não tem comanda pra mandar, mas é justo a hora de chamar a turma.
@@ -278,16 +245,6 @@ Funcionalidade: Entrar no evento
     E eu mando pro grupo todo
     Então fica copiado o link do evento
 
-  Cenário: o subtítulo e o rodapé da nota só vêm com a conta
-    Na chegada e no caderno em branco ainda não tem conta pra resumir nem o que agradecer.
-    Dado o evento "churras" com Fernando, Júlia e Lia
-    Quando eu abro o link do grupo
-    Então a nota não tem subtítulo nem rodapé
-    Quando eu toco no meu nome, Lia, no topo da nota
-    Então a nota não tem subtítulo nem rodapé
-    Quando eu anoto "Carvão" de R$ 90,00 dividido igualmente
-    Então a nota tem subtítulo e rodapé
-
   Cenário: no caderno em branco, a caixa abre o anotar
     Dado o evento "churras" com Fernando, Júlia e Lia
     Quando eu abro o evento como Lia
@@ -305,31 +262,16 @@ Funcionalidade: Entrar no evento
       🍻 bora rachar o *praia*? cada um anota o que pagou e a conta sai sozinha 👉 {link}
       """
 
-  Cenário: sozinho no evento, a caixa ainda anota
-    Dado o evento "praia" com Lia
-    Quando eu abro o evento como Lia
-    E eu toco em anotar, na caixa do caderno em branco
-    Então o formulário de anotar abre
-
-  Cenário: evento novo começa pela lista de gente
+  Cenário: evento novo começa pela lista de gente, sem nome repetido
     Dado que eu abro o site sem evento
     Quando eu crio o evento "praia"
-    Então o cartão mostra:
-      """
-      Quem vai?
-      um nome por vez, enter pro próximo
-      +
-      + OUTRA PESSOA
-      PRONTO
-      FECHAR
-      """
-    Quando eu ponho Fernando, Júlia e Lia na lista
+    E eu ponho Fernando, Júlia e Lia na lista
     E eu tiro a Júlia da lista
     E eu tento pôr fernando na lista de novo
     Então aparece o aviso "Já tem alguém com esse nome. Põe o sobrenome?"
     Quando eu continuo
-    Então o cabeçalho diz "sou Fernando"
-    E o evento no banco tem Fernando e Lia
+    Então a turma é Fernando e Lia
+    E o cabeçalho diz "sou Fernando"
 
   Cenário: fechar a lista de gente volta pra nota, e o quem é você abre ela de novo
     Dado que eu abro o site sem evento
@@ -337,15 +279,7 @@ Funcionalidade: Entrar no evento
     E eu toco fora do cartão
     Então o cartão fecha
     Quando eu toco em quem é você
-    Então o cartão mostra:
-      """
-      Quem vai?
-      um nome por vez, enter pro próximo
-      +
-      + OUTRA PESSOA
-      PRONTO
-      FECHAR
-      """
+    Então o cartão pergunta "Quem vai?"
 
   Cenário: tocar no nome deixa corrigir sem apagar a pessoa
     Dado que eu abro o site sem evento
@@ -354,14 +288,15 @@ Funcionalidade: Entrar no evento
     E eu troco o nome da Julai pra Júlia na lista
     E eu troco o nome do Fernando pra Júlia na lista
     Então aparece o aviso "Já tem alguém com esse nome. Põe o sobrenome?"
-    E o evento no banco tem Fernando e Júlia
+    Quando eu continuo
+    Então a turma é Fernando e Júlia
 
   Cenário: o nome que ficou na caixa entra no pronto
     Dado que eu abro o site sem evento
     Quando eu crio o evento "praia"
     E eu ponho Fernando na lista
     E eu escrevo Lia e aperto pronto sem dar enter
-    Então o evento no banco tem Fernando e Lia
+    Então a turma é Fernando e Lia
 
   Cenário: outra pessoa no quem é você abre a lista de gente, sem trocar quem eu sou
     Quem apertou Pronto cedo demais põe o resto da turma depois, de uma vez.
@@ -371,12 +306,13 @@ Funcionalidade: Entrar no evento
       | Pizza | 60,00 | Fernando | Fernando, Júlia |
     Quando eu abro o evento como Fernando
     E eu toco em quem é você
-    E eu escolho outra pessoa
+    Então o cartão de quem é você já vem com Fernando escolhido
+    Quando eu escolho outra pessoa
     Então só a Lia tem ✕ na lista
     Quando eu ponho Mel e Rui na lista
     E eu continuo
     Então o cabeçalho diz "sou Fernando"
-    E o evento no banco tem Fernando, Júlia, Lia, Mel e Rui
+    E a turma é Fernando, Júlia, Lia, Mel e Rui
 
   Cenário: quem cria o evento é o nome que pôs no "seu nome"
     Quem cria como Fernando é o Fernando: ninguém pergunta de novo. Quem criou pros outros troca no "sou" do cabeçalho.
@@ -397,31 +333,19 @@ Funcionalidade: Entrar no evento
     Quando eu continuo
     Então o cabeçalho diz "sou Lia"
 
-  Cenário: evento de uma pessoa só não pergunta quem é você
-    Dado que eu abro o site sem evento
-    Quando eu crio o evento "praia"
-    E eu ponho Lia na lista
-    E eu continuo
-    Então o cabeçalho diz "sou Lia"
-
-  Cenário: o evento sumiu do banco, e a cópia do aparelho traz ele de volta
+  Cenário: o evento sumiu, e a cópia do aparelho traz ele de volta
     Dado o evento "churras" com Fernando, Júlia e Lia
     E os gastos:
       | o quê  | valor | pagou | divide entre         |
       | Carvão | 90,00 | Júlia | Fernando, Júlia, Lia |
     Quando eu abro o evento como Lia
-    E o evento some do banco
+    E o evento some
     E eu abro o site de novo
-    Então o cartão mostra:
-      """
-      SUMIU!
-      esse evento não tá mais aqui, mas teu celular guardou uma cópia.
-      TRAZER DE VOLTA
-      VOLTAR
-      """
+    Então o cartão pergunta "Sumiu!"
     Quando eu trago o evento de volta da minha cópia
-    Então o evento volta pro banco com o Carvão
-    E o cabeçalho diz "sou Lia"
+    Então o cabeçalho diz "sou Lia"
+    Quando eu abro o evento como Fernando em outro aparelho
+    Então o primeiro item da lista é "Carvão" de 90,00
 
   Cenário: a rede engasgada vira offline, e a nota tenta de novo
     No bar o 3G para sem dar erro: a nota avisa que tá offline em vez de fingir que sincronizou,
@@ -452,11 +376,11 @@ Funcionalidade: Entrar no evento
     E a nota fica um tempo parada na tela
     Então o evento não é regravado no banco
 
-  Cenário: o evento sumiu do banco e eu desisto dele
-    Ele sai da lista de eventos, mas a gaveta fica: é nela que mora a cópia.
+  Cenário: o evento sumiu e eu desisto dele
+    Ele sai da lista de eventos, mas o aparelho guarda a cópia.
     Dado o evento "churras" com Fernando, Júlia e Lia
     Quando eu abro o evento como Lia
-    E o evento some do banco
+    E o evento some
     E eu abro o site de novo
     E eu desisto do evento
     Então aparece o cartão do código

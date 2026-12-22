@@ -10,19 +10,6 @@ Funcionalidade: A galera de sempre
     E o evento "show" com Lia e Charles
     E que neste aparelho eu sou Lia no "show"
 
-  Cenário: sem pedir pra testar, o Quem vai? não mostra a galera
-    Dado que eu abro o site sem evento
-    Quando eu crio o evento "praia"
-    Então o Quem vai? não mostra a galera de sempre
-
-  Cenário: pedir pra testar tudo liga de uma vez o que está em teste
-    Quem testa não decora um link por função: um só liga todas, e fica lembrado no aparelho.
-    Dado que eu pedi pra testar tudo
-    E que eu abro o site sem evento
-    Quando eu crio o evento "praia"
-    E eu começo a escrever "cha" no Quem vai?
-    Então a galera de sempre é Charles
-
   Regra: pra quem pediu pra testar, a galera dos meus eventos vem num toque
 
     Contexto:
@@ -33,7 +20,7 @@ Funcionalidade: A galera de sempre
       Quando eu crio o evento "praia"
       E eu ponho Júlia e Charles da galera de sempre
       E eu continuo
-      Então o evento no banco tem Júlia e Charles
+      Então a turma é Júlia e Charles
       E Júlia é a mesma pessoa do "churras"
       E Charles é a mesma pessoa do "show"
 

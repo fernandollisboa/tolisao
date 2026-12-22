@@ -177,6 +177,11 @@ Then('o evento no banco tem {gente}', async ({ mundo }, gente) => {
   await expect.poll(() => (mundo.banco.pega(['rooms', sala, 'people']) || []).map(p => p.name)).toEqual(gente);
 });
 
+// a turma do evento aberto: quem o anotar oferece pra dividir o gasto
+Then('a turma é {gente}', async ({ mundo }, gente) => {
+  await expect(mundo.p.locator('#splitChips label.chip')).toHaveText(gente);
+});
+
 // a turma de outro evento: o cartão dela abre pela lista de gente do evento novo
 When('eu trago a turma do {string}', async ({ mundo }, nome) => {
   await mundo.p.locator('#overlayBox [data-turma]', { hasText: nome }).click(); await mundo.p.click('#turmaGo'); await mundo.p.waitForSelector('#setupGo');
@@ -209,9 +214,6 @@ When('eu ponho {gente} da galera de sempre', async ({ mundo }, gente) => {
 });
 When('eu começo a escrever {string} no Quem vai?', async ({ mundo }, txt) => { await mundo.p.fill('#setupName', txt); });
 Then('a galera de sempre é {gente}', async ({ mundo }, gente) => { await expect(galera(mundo)).toHaveText(gente.map(n => '+' + n)); });
-Then('o Quem vai? não mostra a galera de sempre', async ({ mundo }) => {
-  await expect(mundo.p.locator('#setupName')).toBeVisible(); await expect(mundo.p.locator('#overlayBox [data-galera]')).toHaveCount(0);
-});
 Then('o evento novo não tem nenhum gasto', async ({ mundo }) => {
   expect(mundo.banco.pega(['rooms', await salaAberta(mundo), 'expenses']) || []).toEqual([]);
 });

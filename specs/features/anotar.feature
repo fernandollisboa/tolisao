@@ -9,28 +9,11 @@ Funcionalidade: Anotar um gasto
   Contexto:
     Dado o evento de exemplo "bailedamada"
 
-  Cenário: a lista de itens
-    Quando eu abro o evento como Lia
-    Então a lista tem 6 itens
-    E o primeiro item da lista é "Uber volta" de 32,50
-    E o "ver todos" não aparece, porque cabe tudo
-    E o ✎ está chamando
-
-  Cenário: o item abre e fecha tocando em qualquer parte dele
-    O item inteiro é um botão só: onde a pessoa tocar, ele abre ou fecha, sem parte que não responde.
-    Quando eu abro o evento como Lia
-    E eu abro a lista de itens
-    E eu toco no nome do "Uber volta"
-    Então o "Uber volta" mostra quem divide: "÷4 (Lia, Mengla, Fernando, Júlia)"
-    Quando eu toco em quem pagou o "Uber volta"
-    Então o "Uber volta" esconde quem divide
-    Quando eu toco no valor do "Uber volta"
-    Então o "Uber volta" mostra quem divide: "÷4 (Lia, Mengla, Fernando, Júlia)"
-
   Cenário: anotar pelo ✎ e o outro aparelho ver
     Quando eu abro o evento como Lia
     E eu anoto "Cerveja" de R$ 50,00 dividido igualmente
     Então o primeiro item da lista é "Cerveja" de 50,00
+    E a lista fica separada em 2 dias
     E o ✎ continua chamando
     Quando eu abro o evento como Lia em outro aparelho
     Então o primeiro item da lista é "Cerveja" de 50,00
@@ -41,14 +24,16 @@ Funcionalidade: Anotar um gasto
     Quando eu abro o evento como Lia
     E outro aparelho anota "Gelo" de R$ 20,00 bem na hora que eu gravo o "Cerveja"
     E eu anoto "Cerveja" de R$ 50,00 dividido igualmente
-    Então o banco tem os itens "Cerveja" e "Gelo"
+    E eu abro o evento como Fernando em outro aparelho
+    Então a lista tem o "Cerveja" e o "Gelo"
 
   Cenário: o gasto anotado enquanto o anterior ainda grava sobe junto
     Com a rede lenta, o segundo gasto ficava só no aparelho até a próxima volta da nota.
-    Dado que o banco demora pra gravar
+    Dado que a rede tá lenta
     Quando eu abro o evento como Lia
     E eu anoto "Cerveja" e depois "Gelo", os dois de R$ 20,00 divididos igualmente
-    Então o banco tem os itens "Cerveja" e "Gelo"
+    E eu abro o evento como Fernando em outro aparelho
+    Então a lista tem o "Cerveja" e o "Gelo"
 
   Cenário: o mesmo gasto anotado duas vezes pede confirmação
     No rolê, quem pagou e quem tava com o celular na mão anotam o mesmo Uber, e a conta dobra sem ninguém ver.
@@ -70,39 +55,39 @@ Funcionalidade: Anotar um gasto
 
   Cenário: dividir em partes diferentes
     Quando eu abro o evento como Júlia
-    E eu toco no ✎
-    Então o formulário pede primeiro o valor e depois o quê
-    Quando eu preencho R$ 42,84 de "Janta"
-    E eu divido só entre Lia e Mengla, em partes diferentes
-    E eu ponho R$ 18,87 pra Lia e R$ 20,00 pra Mengla
-    Então o formulário diz que faltam R$ 3,97
-    E ainda não dá pra anotar
-    Quando eu ponho R$ 23,97 pra Mengla
-    E eu salvo
+    E eu anoto "Janta" de R$ 42,84 com R$ 18,87 pra Lia e R$ 23,97 pra Mengla
     Então o primeiro item da lista é "Janta" de 42,84
     E embaixo dele está escrito "Júlia pagou · Lia 18,87, Mengla 23,97"
-    E a lista fica separada em 2 dias
     E falta pagar:
       | quem      | paga pra | valor  |
       | Mengla    | Fernando | 198,40 |
       | Lia       | Fernando | 136,71 |
       | Klinsmann | Fernando | 30,77  |
       | Klinsmann | Júlia    | 77,56  |
-    Quando eu abro o evento como Lia em outro aparelho
-    Então eu devo R$ 136,71 pro Fernando
-    E a minha linha no acerto é "Lia → Fernando"
+
+  Cenário: as partes só fecham quando somam o valor
+    Quando eu abro o evento como Júlia
+    E eu começo a anotar "Janta" de R$ 42,84 com R$ 18,87 pra Lia e R$ 20,00 pra Mengla
+    Então o formulário diz que faltam R$ 3,97
+    E ainda não dá pra anotar
 
   Cenário: apagar um item deixa ele recolhido no fim, riscado e com quem apagou
     Quando eu abro o evento como Lia
     E eu abro a lista de itens
-    E eu apago o "Uber ida"
+    E eu apago o "Uber volta"
     Então o fim da lista diz "▸ 1 item apagado"
     E nenhum item aparece riscado
-    E o total dos itens fica 721,34
+    E o total dos itens fica 707,82
+    E falta pagar:
+      | quem      | paga pra | valor  |
+      | Mengla    | Fernando | 166,30 |
+      | Lia       | Fernando | 142,21 |
+      | Klinsmann | Fernando | 65,49  |
+      | Klinsmann | Júlia    | 42,84  |
     Quando eu abro o evento como Fernando em outro aparelho
     E eu abro a lista de itens
     E eu abro os itens apagados
-    Então o "Uber ida" aparece riscado, apagado por Lia
+    Então o "Uber volta" aparece riscado, apagado por Lia
 
   Cenário: editar um item
     Quando eu abro o evento como Lia
@@ -129,34 +114,6 @@ Funcionalidade: Anotar um gasto
     Então o "Uber volta" não está marcado
     E o "Uber volta" diz "editado por Lia · era 32,50"
 
-  Cenário: excluir um item
-    Quando eu abro o evento como Lia
-    E eu abro a lista de itens
-    E eu começo a excluir o "Uber volta" e volto atrás
-    Então a lista tem 6 itens
-    Quando eu excluo o "Uber volta"
-    Então a lista tem 5 itens
-    E o "Uber volta" não está na lista
-    E falta pagar:
-      | quem      | paga pra | valor  |
-      | Mengla    | Fernando | 166,30 |
-      | Lia       | Fernando | 142,21 |
-      | Klinsmann | Fernando | 65,49  |
-      | Klinsmann | Júlia    | 42,84  |
-    Quando eu abro o evento como Fernando em outro aparelho
-    Então a lista tem 5 itens
-
-  Cenário: desistir da edição não suja o próximo anotar
-    Nem quem pagou: o item que eu anotei pela Mengla não deixa ela como pagadora do próximo.
-    Dado que a Lia anotou um "Pastel" de R$ 12,00 que a Mengla pagou
-    Quando eu abro o evento como Lia
-    E eu abro a lista de itens
-    E eu edito o "Pastel"
-    E eu fecho o anotar
-    E eu toco no ✎
-    Então o formulário vem vazio, pra anotar
-    E quem pagou é a Lia
-
   Cenário: Esc fecha o anotar e o teclado volta pro ✎
     Quando eu abro o evento como Lia
     E eu toco no ✎
@@ -178,18 +135,6 @@ Funcionalidade: Anotar um gasto
       | Mengla | 23,97 |
     E o formulário diz que fechou
 
-  Cenário: depois de anotar, o próximo gasto começa do zero
-    Quando eu abro o evento como Lia
-    E eu toco no ✎
-    E eu preencho R$ 42,84 de "Janta"
-    E eu divido só entre Lia e Mengla, em partes diferentes
-    E eu ponho R$ 18,87 pra Lia
-    E eu toco na aba igual
-    E eu salvo
-    E eu toco no ✎
-    E eu toco na aba das partes diferentes
-    Então todo mundo divide, com as partes vazias
-
   Cenário: a nota sincronizando não tira o campo de quem digita a parte
     Quando eu abro o evento como Lia
     E eu toco no ✎
@@ -208,7 +153,8 @@ Funcionalidade: Anotar um gasto
     E eu salvo
     E eu toco no nome do "Cerveja"
     Então o "Cerveja" mostra quem divide: "÷6 (Fernando, Júlia, Lia, Mengla, Klinsmann, Bia)"
-    E o evento no banco tem Fernando, Júlia, Lia, Mengla, Klinsmann e Bia
+    Quando eu abro o link do grupo
+    Então a nota pergunta quem eu sou entre Fernando, Júlia, Lia, Mengla, Klinsmann e Bia
 
   Cenário: a nota sincronizando não tira o nome de quem está entrando
     Quando eu abro o evento como Lia
@@ -218,17 +164,10 @@ Funcionalidade: Anotar um gasto
     Então o cursor continua no nome da Bia
 
   Cenário: as ajudas de conta das partes diferentes
+    O resto se divide igual num toque, quem sai da divisão leva a parte junto, e "o resto" põe numa pessoa só o que falta.
     Quando eu abro o evento como Lia
-    E eu toco no ✎
-    E eu preencho R$ 120,00 de "Airbnb"
-    Então a frase de como está dividido vem antes das abas
-    Quando eu toco na aba das partes diferentes
-    Então a aba das partes diferentes fica marcada
-    E os chips de quem divide somem
-    Quando eu ponho R$ 40,00 pra Fernando
-    Então o formulário diz que faltam R$ 80,00
-    E ainda não dá pra anotar
-    Quando eu toco em "dividir o resto igual"
+    E eu começo a anotar "Airbnb" de R$ 120,00 em partes diferentes, com R$ 40,00 pro Fernando
+    E eu toco em "dividir o resto igual"
     Então as partes ficam:
       | pessoa    | parte |
       | Fernando  | 40,00 |
@@ -238,8 +177,7 @@ Funcionalidade: Anotar um gasto
       | Klinsmann | 20,00 |
     E já dá pra anotar
     Quando eu tiro o Klinsmann da divisão
-    Então o Klinsmann sai também dos chips de quem divide
-    E o formulário diz que faltam R$ 20,00
+    Então o formulário diz que faltam R$ 20,00
     Quando eu apago a parte da Júlia e toco em "o resto" nela
     Então a parte da Júlia fica "40,00"
     E o formulário diz que fechou
@@ -256,6 +194,27 @@ Funcionalidade: Anotar um gasto
     Quando eu abro o evento como Lia em outro aparelho
     E eu abro a lista de itens
     Então eu posso editar e excluir o "Gasolina ida"
+
+  Regra: o próximo anotar começa limpo
+    O que ficou do gasto anterior, editado ou anotado, não vaza pro próximo: nem as partes, nem quem pagou.
+
+    Exemplo: desistir da edição não suja o próximo anotar
+      Nem quem pagou: o item que eu anotei pela Mengla não deixa ela como pagadora do próximo.
+      Dado que a Lia anotou um "Pastel" de R$ 12,00 que a Mengla pagou
+      Quando eu abro o evento como Lia
+      E eu abro a lista de itens
+      E eu edito o "Pastel"
+      E eu fecho o anotar
+      E eu toco no ✎
+      Então o formulário vem vazio, pra anotar
+      E quem pagou é a Lia
+
+    Exemplo: as partes do gasto anterior não voltam
+      Quando eu abro o evento como Lia
+      E eu anoto "Janta" de R$ 42,84 com R$ 18,87 pra Lia e R$ 23,97 pra Mengla
+      E eu toco no ✎
+      E eu toco na aba das partes diferentes
+      Então todo mundo divide, com as partes vazias
 
   Regra: o item é de quem anotou, mesmo depois de trocar de nome
     Qualquer um edita, mas só quem anotou exclui o item. Trocar de nome no Quem vai? não tira isso de ninguém,

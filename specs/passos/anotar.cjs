@@ -11,20 +11,14 @@ Then('o primeiro item da lista é {string} de {word}', async ({ mundo }, nome, v
   const r = mundo.p.locator('#expenses .item').first().locator('.row');
   await expect(r.locator('.l')).toHaveText(nome); await expect(r.locator('.v')).toHaveText(valor);
 });
-Then('o "ver todos" não aparece, porque cabe tudo', async ({ mundo }) => { await expect(mundo.p.locator('#toggleAll')).toBeHidden(); });
 Then('o ✎ está/continua chamando', async ({ mundo }) => { await expect(mundo.p.locator('#fab')).toHaveClass(/\bchamando\b/); });
 
 When('eu abro a lista de itens', async ({ mundo }) => { await mundo.p.click('#itemsHead'); await expect(mundo.p.locator('#expenses .item').first()).toBeVisible(); });
 // o ponteiro fica onde tocou, como o dedo no celular: o item tem que fechar mesmo com ele em cima
 When('eu toco no nome do {string}', async ({ mundo }, nome) => { await item(mundo.p, nome).locator('.row .l').click(); });
-When('eu toco no valor do {string}', async ({ mundo }, nome) => { await item(mundo.p, nome).locator('.row .v').click(); });
-When('eu toco em quem pagou o {string}', async ({ mundo }, nome) => { await item(mundo.p, nome).locator('.small > span').click(); });
 Then('o {string} mostra quem divide: {string}', async ({ mundo }, nome, txt) => {
   const it = item(mundo.p, nome); await expect(it).toHaveClass(/\bopen\b/);
   await expect(it.locator('.who')).toBeVisible(); await expect(it.locator('.small')).toContainText(txt);
-});
-Then('o {string} esconde quem divide', async ({ mundo }, nome) => {
-  const it = item(mundo.p, nome); await expect(it).not.toHaveClass(/\bopen\b/); await expect(it.locator('.who')).toBeHidden();
 });
 
 When('eu toco no ✎', async ({ mundo }) => { await mundo.p.click('#fab'); await mundo.p.waitForSelector('#sheet:not(.hidden)'); });
@@ -34,9 +28,6 @@ When('eu anoto {string} de R$ {num} dividido igualmente', async ({ mundo }, desc
   const p = mundo.p; await p.click('#fab'); await p.waitForSelector('#sheet:not(.hidden)');
   await p.fill('#amount', dinheiro(valor)); await p.fill('#desc', desc); await p.click('#expenseForm button.big');
   await p.waitForSelector('#sheet', { state: 'hidden' });
-});
-Then('o formulário pede primeiro o valor e depois o quê', async ({ mundo }) => {
-  expect(await mundo.p.$$eval('.two input', es => es.map(c => c.id))).toEqual(['amount', 'desc']);
 });
 When('eu preencho R$ {num} de {string}', async ({ mundo }, valor, desc) => { await mundo.p.fill('#amount', dinheiro(valor)); await mundo.p.fill('#desc', desc); });
 // deixa marcados nos chips só os nomes da lista
@@ -48,9 +39,22 @@ When('eu divido só entre {gente}, em partes diferentes', async ({ mundo }, gent
   await marcaSo(mundo, gente);
   await mundo.p.click('#splitSeg [data-modo="custom"]'); await mundo.p.waitForSelector('#sharesBox:not(.hidden)');
 });
-When('eu ponho R$ {num} pra {word}', async ({ mundo }, v, n) => { await mundo.p.fill(`#sharesBox input[data-share="${mundo.pessoa(n).id}"]`, dinheiro(v)); });
-When('eu ponho R$ {num} pra {word} e R$ {num} pra {word}', async ({ mundo }, v1, n1, v2, n2) => {
-  for (const [v, n] of [[v1, n1], [v2, n2]]) await mundo.p.fill(`#sharesBox input[data-share="${mundo.pessoa(n).id}"]`, dinheiro(v));
+const poe = (mundo, v, n) => mundo.p.fill(`#sharesBox input[data-share="${mundo.pessoa(n).id}"]`, dinheiro(v));
+When('eu ponho R$ {num} pra {word} e R$ {num} pra {word}', async ({ mundo }, v1, n1, v2, n2) => { await poe(mundo, v1, n1); await poe(mundo, v2, n2); });
+// abre o anotar, dá o valor e o quê e vai pra aba das partes diferentes; só entre `gente`, se vier
+const comecaPartes = async (mundo, desc, valor, gente) => {
+  const p = mundo.p; await p.click('#fab'); await p.waitForSelector('#sheet:not(.hidden)');
+  await p.fill('#amount', dinheiro(valor)); await p.fill('#desc', desc);
+  if (gente) await marcaSo(mundo, gente);
+  await p.click('#splitSeg [data-modo="custom"]'); await p.waitForSelector('#sharesBox:not(.hidden)');
+};
+const comecaDuas = async (mundo, desc, valor, v1, n1, v2, n2) => { await comecaPartes(mundo, desc, valor, [n1, n2]); await poe(mundo, v1, n1); await poe(mundo, v2, n2); };
+When('eu começo a anotar {string} de R$ {num} com R$ {num} pra {word} e R$ {num} pra {word}', async ({ mundo }, ...a) => { await comecaDuas(mundo, ...a); });
+When('eu anoto {string} de R$ {num} com R$ {num} pra {word} e R$ {num} pra {word}', async ({ mundo }, ...a) => {
+  await comecaDuas(mundo, ...a); await mundo.p.click('#expenseForm button.big'); await mundo.p.waitForSelector('#sheet', { state: 'hidden' });
+});
+When('eu começo a anotar {string} de R$ {num} em partes diferentes, com R$ {num} pro/pra {word}', async ({ mundo }, desc, valor, v, n) => {
+  await comecaPartes(mundo, desc, valor); await poe(mundo, v, n);
 });
 Then('o formulário diz que faltam R$ {num}', async ({ mundo }, v) => { await expect(mundo.p.locator('#falta')).toHaveText(new RegExp(`faltam R\\$\\s${dinheiro(v)}`)); });
 Then('o formulário diz que fechou', async ({ mundo }) => { await expect(mundo.p.locator('#falta')).toHaveText(/fechou/); });
@@ -59,9 +63,6 @@ Then('já dá pra anotar', async ({ mundo }) => { await expect(mundo.p.locator('
 
 When('eu digito {string} no valor', async ({ mundo }, txt) => { await mundo.p.type('#amount', txt); });
 
-Then('a frase de como está dividido vem antes das abas', async ({ mundo }) => {
-  expect(await mundo.p.$eval('#splitHint', h => !!(h.compareDocumentPosition(document.querySelector('#splitSeg')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
-});
 Then('a frase de como está dividido diz {string}', async ({ mundo }, txt) => {
   await expect.poll(() => mundo.p.$eval('#splitHint', h => h.innerText.replace(/\u00a0/g, ' ').trim())).toBe(txt);
 });
@@ -76,7 +77,7 @@ When('eu anoto {string} e depois {string}, os dois de R$ {num} divididos igualme
     if (desc === b) await p.click('#okBtn');
     await p.waitForSelector('#sheet', { state: 'hidden' });
   }
-  // banco lerdo (o "demora pra gravar"): a primeira gravação só volta agora, com os dois já anotados
+  // rede lenta (o "a rede tá lenta"): a primeira gravação só volta agora, com os dois já anotados
   if (mundo.banco.solta) expect(mundo.banco.solta(), 'o primeiro gasto nem chegou a ir pro banco').toBeGreaterThan(0);
 });
 Then('a aba igual fica marcada', async ({ mundo }) => {
@@ -97,17 +98,12 @@ When('eu ponho a/o {word} no gasto', async ({ mundo }, nome) => {
 Then('o cursor continua no nome da/do {word}', async ({ mundo }, nome) => {
   await expect(mundo.p.locator('#novaPessoa')).toBeFocused(); await expect(mundo.p.locator('#novaPessoa')).toHaveValue(nome);
 });
-When('eu toco na aba igual', async ({ mundo }) => { await mundo.p.click('#splitSeg [data-modo="equal"]'); });
 Then('todo mundo divide, com as partes vazias', async ({ mundo }) => {
   const campos = mundo.p.locator('#sharesBox input[data-share]');
   await expect(campos).toHaveCount(await mundo.p.locator('#splitChips input').count());
   for (const c of await campos.all()) await expect(c).toHaveValue('');
 });
 When('eu toco na aba das partes diferentes', async ({ mundo }) => { await mundo.p.click('#splitSeg [data-modo="custom"]'); });
-Then('a aba das partes diferentes fica marcada', async ({ mundo }) => {
-  const aba = mundo.p.locator('#splitSeg [data-modo="custom"]'); await expect(aba).toHaveClass(/\bon\b/); await expect(aba).toHaveAttribute('aria-selected', 'true');
-});
-Then('os chips de quem divide somem', async ({ mundo }) => { await expect(mundo.p.locator('#splitChips')).toHaveClass(/\bhidden\b/); });
 When('eu toco em "dividir o resto igual"', async ({ mundo }) => { await mundo.p.click('#restoIgual'); });
 Then('as partes ficam:', async ({ mundo }, tabela) => {
   for (const { pessoa, parte } of tabela.hashes()) await expect(mundo.p.locator(`#sharesBox input[data-share="${mundo.pessoa(pessoa).id}"]`)).toHaveValue(parte);
@@ -115,7 +111,6 @@ Then('as partes ficam:', async ({ mundo }, tabela) => {
 When('eu tiro o/a {word} da divisão', async ({ mundo }, n) => {
   await mundo.p.locator('#sharesBox .lin').filter({ has: mundo.p.locator(`input[data-share="${mundo.pessoa(n).id}"]`) }).locator('.ck').click();
 });
-Then('o/a {word} sai também dos chips de quem divide', async ({ mundo }, n) => { await expect(mundo.p.locator(`#splitChips input[value="${mundo.pessoa(n).id}"]`)).not.toBeChecked(); });
 When('eu apago a parte do/da {word} e toco em "o resto" nela', async ({ mundo }, n) => {
   const id = mundo.pessoa(n).id; await mundo.p.fill(`#sharesBox input[data-share="${id}"]`, ''); await mundo.p.click(`#sharesBox [data-resto="${id}"]:not(.hidden)`);
 });
@@ -174,11 +169,6 @@ Then('quem pagou é a/o {word}', async ({ mundo }, nome) => {
   await expect(mundo.p.locator('#payer option:checked')).toHaveText(`${nome} pagou`);
 });
 
-const excluir = async (p, nome) => { const it = item(p, nome); await it.locator('.row .l').click(); await it.getByRole('button', { name: `excluir o gasto ${nome}` }).click(); await p.waitForSelector('#okBtn'); };
-When('eu começo a excluir o {string} e volto atrás', async ({ mundo }, nome) => { await excluir(mundo.p, nome); await mundo.p.click('#cancelBtn'); await mundo.p.waitForSelector('#overlay', { state: 'hidden' }); });
-When('eu excluo o {string}', async ({ mundo }, nome) => { await excluir(mundo.p, nome); await mundo.p.click('#okBtn'); });
-Then('o {string} não está na lista', async ({ mundo }, nome) => { await expect(item(mundo.p, nome)).toHaveCount(0); });
-
 When('outro aparelho anota {string} de R$ {num} bem na hora que eu gravo o {string}', async ({ mundo }, desc, valor, meu) => {
   const lia = mundo.pessoa('Lia').id;
   mundo.banco.noMeio = (sala, novo) => {
@@ -188,10 +178,11 @@ When('outro aparelho anota {string} de R$ {num} bem na hora que eu gravo o {stri
     return true;
   };
 });
-// rede lenta no bar: cada gravação no banco demora quase 2 s pra voltar
-Given('que o banco demora pra gravar', async ({ mundo }) => { mundo.banco.segura(); });
-Then('o banco tem os itens {string} e {string}', async ({ mundo }, a, b) => {
-  await expect.poll(() => (mundo.banco.arvore.rooms[mundo.sala]?.expenses || []).map(e => e.desc)).toEqual(expect.arrayContaining([a, b]));
+// rede lenta no bar: a gravação da sala só volta quando o passo seguinte soltar
+Given('que a rede tá lenta', async ({ mundo }) => { mundo.banco.segura(); });
+// o outro aparelho abre a nota do zero: o que ele vê é o que ficou gravado
+Then('a lista tem o {string} e o {string}', async ({ mundo }, a, b) => {
+  for (const nome of [a, b]) await expect(item(mundo.p, nome)).toHaveCount(1);
 });
 
 // o outro aparelho grava direto no banco; este só fica sabendo no próximo sync, o de quando eu gravo

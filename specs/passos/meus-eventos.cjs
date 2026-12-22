@@ -22,15 +22,8 @@ When('eu colo o link do {string} no campo do código', async ({ mundo }, nome) =
   usa(mundo, nome); await mundo.p.fill('#gateCode', `${mundo.base}/?evento=${nome}`); await mundo.p.click('#gateForm button');
   await mundo.p.waitForSelector('#app:not(.loading)');
 });
-When('eu colo o link do {string} no cartão do evento', async ({ mundo }, nome) => {
-  usa(mundo, nome); await mundo.p.fill('#gateCode', `${mundo.base}/?evento=${nome}`);
-  await recarrega(mundo, () => mundo.p.click('#gateForm button')); await mundo.p.waitForSelector('#app:not(.loading)');
-});
 When('eu toco no {string} da lista', async ({ mundo }, nome) => {
   usa(mundo, nome); await recarrega(mundo, () => ev(mundo, nome).click()); await mundo.p.waitForSelector('#app:not(.loading)');
-});
-Then('o saldo do {string} é {word}', async ({ mundo }, nome, cor) => {
-  await expect(ev(mundo, nome).locator('.v')).toHaveCSS('color', { verde: 'rgb(21, 112, 58)', vermelho: 'rgb(155, 28, 28)' }[cor]);
 });
 Then('o código do evento não pega o foco sozinho', async ({ mundo }) => { await expect(mundo.p.locator('#gateCode')).not.toBeFocused(); });
 When('eu toco no ✕ do {string}', async ({ mundo }, nome) => { await mundo.p.getByRole('button', { name: `esquecer o evento ${nome}`, exact: true }).click(); await mundo.p.waitForSelector('#okBtn'); });
@@ -68,6 +61,14 @@ Given('alguém mexe no {string} ontem, em outro aparelho', async ({ mundo }, nom
 // soma e selo da lista: chegam depois do cartão abrir quando o banco trouxe novidade
 const cores = { verde: 'rgb(21, 112, 58)', vermelho: 'rgb(155, 28, 28)', cinza: 'rgb(90, 74, 48)' };
 // o extrato embaixo da lista: cada linha com o nome, o valor e a cor do valor
+// cada evento com o meu saldo e a cor dele: vermelho eu devo, verde me devem
+Then('a lista de eventos, com o meu saldo, é:', async ({ mundo }, tabela) => {
+  const nomeDa = Object.fromEntries(Object.entries(cores).map(([n, c]) => [c, n]));
+  await expect.poll(() => mundo.p.$$eval('#overlayBox .ev', evs => evs.map(e => {
+    const v = e.querySelector('.v');
+    return [e.querySelector('.l').textContent.trim(), v.textContent.replace(/\u00a0/g, ' ').trim(), getComputedStyle(v).color];
+  })).then(rs => rs.map(([l, v, c]) => [l, v, nomeDa[c] || c]))).toEqual(tabela.raw());
+});
 Then('o extrato embaixo da lista é:', async ({ mundo }, tabela) => {
   const nomeDa = Object.fromEntries(Object.entries(cores).map(([n, c]) => [c, n]));
   await expect.poll(() => mundo.p.$$eval('#overlayBox .evtotal .row', rs => rs.map(r => {

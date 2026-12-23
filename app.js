@@ -20,8 +20,8 @@
   // #region língua
   // ---------- língua ----------
   // o app é em português; o inglês (lá ele se chama flat broke) mora no en.js, que só quem escolheu inglês baixa. A
-  // escolha é do aparelho: o ?lang=en liga e o ?lang=pt volta. No link de um evento ele só vale pra quem nunca
-  // escolheu: o link da amiga não troca a língua de quem já tem a sua
+  // escolha é do aparelho: o ?lang=en liga e o ?lang=pt volta. No link de um evento, e no app instalado (que abre sempre
+  // com ele), só vale pra quem nunca escolheu: o link da amiga não troca a língua de quem já tem a sua
   /** as frases em inglês, pela frase em português; null é o português @type {Record<string, any> | null} */
   const EN = (() => {
     let d = {};
@@ -29,8 +29,9 @@
       d = JSON.parse(localStorage.getItem('tolisa') || '{}') || {};
     } catch {}
     const q = new URLSearchParams(location.search),
-      pede = q.get('lang');
-    if ((pede === 'en' || pede === 'pt') && d.lang !== pede && !(q.has('evento') && d.lang)) {
+      pede = q.get('lang'),
+      fica = d.lang && (q.has('evento') || matchMedia('(display-mode: standalone)').matches);
+    if ((pede === 'en' || pede === 'pt') && d.lang !== pede && !fica) {
       d.lang = pede;
       try {
         localStorage.setItem('tolisa', JSON.stringify(d));
@@ -69,6 +70,9 @@
   // o que já vem escrito no index.html
   if (EN) {
     document.documentElement.lang = 'en';
+    // quem instala em inglês ganha o ícone com o nome de lá
+    document.querySelector('link[rel="manifest"]')?.setAttribute('href', 'manifest-en.json');
+    document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', diz('tô lisa'));
     const textos = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
     while (textos.nextNode()) {
       const no = /** @type {Text} */ (textos.currentNode),
@@ -5527,7 +5531,7 @@
       <div class="qr">${svg}</div>
       <p class="muted recado c">${diz`quem escanear cai no ${esc(evento())}`}</p>
       <p class="c linkQr"><a id="qrLink" class="link" role="button" tabindex="0" title="${diz('copiar o link')}">${esc(url.replace(/^https?:\/\//, ''))}</a></p>
-      <p class="c"><a id="mesaLink" class="link" target="_blank" href="${esc(`${SITE}mesa/?evento=${encodeURIComponent(roomName)}&nome=${encodeURIComponent(evento())}`)}">${diz('imprimir plaquinha de mesa')}</a></p>
+      <p class="c"><a id="mesaLink" class="link" target="_blank" href="${esc(`${SITE}mesa/?evento=${encodeURIComponent(roomName)}&nome=${encodeURIComponent(evento())}${EN ? '&lang=en' : ''}`)}">${diz('imprimir plaquinha de mesa')}</a></p>
       <div class="c voltar"><button id="cancelBtn" class="ghost">${diz('fechar')}</button></div>`,
     );
     $('#cancelBtn').onclick = closeOverlay;
@@ -5709,47 +5713,49 @@
 
       // cabeçalho
       const data = agora.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: '2-digit' });
-      const hora = agora.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) + 'H';
+      const hora = agora.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) + (EN ? '' : 'H');
       // o nome do app grande no topo, como o letreiro da nota; o resto segue na letra da máquina
       ctx.font = `64px 'VT323'`;
       ctx.textAlign = 'center';
       ctx.fillStyle = TINTA;
-      ctx.fillText('TÔ LISA', LARGURA / 2, y + 18);
+      ctx.fillText(diz('TÔ LISA'), LARGURA / 2, y + 18);
       y += 70;
       ctx.font = `${FONTE}px 'VT323'`;
       centraliza(cabe(`${maiusc(evento())} · ${data} ${hora}`, COLUNAS));
       pula();
 
       // saldo: quem ainda paga quem, e depois quem já está quite
-      corte('FALTA PAGAR');
+      corte(diz('FALTA PAGAR'));
       pula();
-      if (!acerto.length) centraliza('TUDO QUITADO');
+      if (!acerto.length) centraliza(diz('TUDO QUITADO'));
+      const paga = ` ${diz('PAGA')} `,
+        cifra = CURRENCY && CURRENCY + ' ';
       for (const t of acerto) {
         const de = cabe(nameOf(t.from), 12),
           pra = cabe(nameOf(t.to), 12);
         marcaTexto(0, de.length, markForte(t.from));
-        marcaTexto(de.length + 6, pra.length, markForte(t.to));
-        escreve(comPontinhos(`${de} PAGA ${pra}`, 'R$ ' + reais(t.cents)));
+        marcaTexto(de.length + paga.length, pra.length, markForte(t.to));
+        escreve(comPontinhos(de + paga + pra, cifra + reais(t.cents)));
       }
       const quites = state.people.filter((p) => (saldo.get(p.id) || 0) === 0);
       if (quites.length && acerto.length) pula();
       for (const p of quites) {
         const n = cabe(nameOf(p.id), COLUNAS - 16);
         marcaTexto(0, n.length, markForte(p.id));
-        escreve(comPontinhos(n, 'QUITE'), VERDE);
+        escreve(comPontinhos(n, diz('QUITE')), VERDE);
       }
 
       // itens: descrição ...... valor, com quem pagou e como dividiu embaixo
       pula();
-      corte('ITENS');
+      corte(diz('ITENS'));
       pula();
-      if (!items.length) escreve('NADA ANOTADO');
+      if (!items.length) escreve(diz('NADA ANOTADO'));
       for (const e of items) {
         escreve(comPontinhos(e.desc, reais(centavos(e))));
         const pagou = cabe(nameOf(e.payer), 14);
         marcaTexto(2, pagou.length, markForte(e.payer));
         /** @type {{ t: string, id?: string, w?: number }[]} */
-        const pedacos = [{ t: '  ' }, { t: pagou, id: e.payer }, { t: ' PAGOU · ' }];
+        const pedacos = [{ t: '  ' }, { t: pagou, id: e.payer }, { t: ` ${diz('PAGOU')} · ` }];
         const virgula = (i) => (i < e.among.length - 1 ? ', ' : '');
         if (!ehIgual(e)) {
           // partes diferentes: cada nome com o valor dele
@@ -5764,16 +5770,16 @@
         if (!e.among.includes(e.payer)) {
           // empréstimo: quem pagou não entra na divisão
           e.among.forEach((id, i) => pedacos.push({ t: cabe(nameOf(id), 14), id }, { t: virgula(i) }));
-          pedacos.push({ t: ` DEVE${e.among.length === 1 ? '' : 'M'} TUDO` });
+          pedacos.push({ t: ` ${e.among.length === 1 ? diz('DEVE TUDO') : diz('DEVEM TUDO')}` });
           escreveQuebrando(pedacos);
           continue;
         }
         if (state.people.every((p) => e.among.includes(p.id))) {
-          escreve('  ' + cabe(`${pagou} pagou · ÷${e.among.length} todos`, COLUNAS - 2), TINTA_CLARA);
+          escreve('  ' + cabe(diz`${pagou} pagou · ÷${e.among.length} todos`, COLUNAS - 2), TINTA_CLARA);
           continue;
         }
         // igual entre alguns: as iniciais de quem divide, até onde couber
-        const inicio = `  ${pagou} PAGOU · ÷${e.among.length} `;
+        const inicio = `  ${pagou} ${diz('PAGOU')} · ÷${e.among.length} `;
         let col = inicio.length,
           t = inicio;
         for (const id of e.among) {
@@ -5787,10 +5793,10 @@
       }
       if (fora) {
         pula();
-        centraliza(`+ ${fora} ITENS · TUDO NO LINK`);
+        centraliza(diz`+ ${fora} ITENS · TUDO NO LINK`);
       }
       pula();
-      escreve(comPontinhos('TOTAL', 'R$ ' + reais(totalCents)), TINTA_CLARA);
+      escreve(comPontinhos('TOTAL', cifra + reais(totalCents)), TINTA_CLARA);
       pula();
 
       // no fim, o QR do link do grupo na esquerda, como o da nota fiscal (a imagem encaminhada sem o texto
@@ -5812,8 +5818,8 @@
       ctx.fillStyle = TINTA;
       ctx.fillText(cabe(evento(), Math.floor((LARGURA - ESQ - tx) / larguraLetra)), tx, meio - 22);
       ctx.fillStyle = TINTA_CLARA;
-      if (qr) ctx.fillText('aponta a câmera pra entrar', tx, meio + 10);
-      ctx.fillText('tolisa.com.br', tx, qr ? meio + 42 : meio + 10);
+      if (qr) ctx.fillText(diz('aponta a câmera pra entrar'), tx, meio + 10);
+      ctx.fillText(EN ? 'tolisa.com.br/en' : 'tolisa.com.br', tx, qr ? meio + 42 : meio + 10);
       y = topo + altura + ENTRELINHA; // a folga até o picote
       return y;
     };
@@ -5929,7 +5935,7 @@
     convite = null;
     setDevice('installPrompted', true);
     mostraInstalar();
-    toast('Instalado! 🎉');
+    toast(diz('Instalado! 🎉'));
   });
   /** o convite do navegador: o evento só serve pra um prompt(), depois some e o navegador manda
    *  outro quando quiser. Aceite ou recuse, o ✎ e o 🔔 não perguntam de novo */
@@ -5943,7 +5949,7 @@
   }
   async function instala() {
     if (convite) {
-      if (!(await pedeInstalar())) toast('Deixa pra próxima, meu bem.');
+      if (!(await pedeInstalar())) toast(diz('Deixa pra próxima, meu bem.'));
       return;
     }
     ensinaInstalar();
@@ -5956,11 +5962,11 @@
     if (foraDoSafari()) {
       // o Safari não enxerga o que este navegador guardou: o link do evento já entra como a pessoa
       const link = groupId ? shareUrl(me || '') : SITE;
-      overlay(`<h2>Instalar</h2>${porque ? `<p class="porque">${porque}</p>` : ''}
-        <p class="porque">Daqui não dá pra instalar: só pelo <b>Safari</b>. Copia o link, abre o Safari e cola lá em cima.</p>
+      overlay(`<h2>${diz('Instalar')}</h2>${porque ? `<p class="porque">${porque}</p>` : ''}
+        <p class="porque">${diz('Daqui não dá pra instalar: só pelo <b>Safari</b>. Copia o link, abre o Safari e cola lá em cima.')}</p>
         <button id="instLink" class="big">${diz('copiar o link')}</button>
         <div class="c voltar"><button id="instOk" class="ghost">${diz('fechar')}</button></div>`);
-      $('#instLink').onclick = () => copia(link, 'Link copiado. Agora cola no Safari.', 'Link pro Safari');
+      $('#instLink').onclick = () => copia(link, diz('Link copiado. Agora cola no Safari.'), diz('Link pro Safari'));
       $('#instOk').onclick = closeOverlay;
       return;
     }
@@ -5976,31 +5982,33 @@
     const compartilhar = (n) =>
       passo(
         n,
-        `<span>Copiar</span><span class="toca">${SHARE_SVG} Compartilhar</span>`,
-        'toque em <b>Compartilhar</b>.',
+        `<span>${diz('Copiar')}</span><span class="toca">${SHARE_SVG} ${diz('Compartilhar')}</span>`,
+        diz('toque em <b>Compartilhar</b>.'),
       );
     const tela = (n) =>
       passo(
         n,
-        `<span>Adicionar aos Favoritos</span><span class="toca">${MAIS_SVG} Tela de Início</span>`,
-        'desça e toque em <b>Adicionar à Tela de Início</b>.',
+        `<span>${diz('Adicionar aos Favoritos')}</span><span class="toca">${MAIS_SVG} ${diz('Tela de Início')}</span>`,
+        diz('desça e toque em <b>Adicionar à Tela de Início</b>.'),
       );
     const passos =
       onde === 'canto'
         ? passo(
             1,
             `<div class="barra"><span>tolisa.com.br</span><span class="toca">•••</span></div>`,
-            'toque no <b>•••</b> lá embaixo.',
+            diz('toque no <b>•••</b> lá embaixo.'),
           ) +
           compartilhar(2) +
           tela(3)
         : passo(
             1,
             `<div class="barra"><span class="toca">${SHARE_SVG}</span></div>`,
-            `toque no <b>${SHARE_SVG}</b> lá ${onde === 'cima' ? 'em cima' : 'embaixo'}.`,
+            onde === 'cima'
+              ? diz`toque no <b>${SHARE_SVG}</b> lá em cima.`
+              : diz`toque no <b>${SHARE_SVG}</b> lá embaixo.`,
           ) + tela(2);
-    overlay(`<h2>Instalar</h2>${porque ? `<p class="porque">${porque}</p>` : ''}${passos}
-      <button id="instOk" class="sec" style="margin-top:10px">entendi</button>
+    overlay(`<h2>${diz('Instalar')}</h2>${porque ? `<p class="porque">${porque}</p>` : ''}${passos}
+      <button id="instOk" class="sec" style="margin-top:10px">${diz('entendi')}</button>
       <svg class="seta ${onde}" width="150" height="190" viewBox="0 0 150 190" aria-hidden="true"><path d="M20 8C30 90 70 150 122 176"/><path d="M96 178H124L116 152"/></svg>`);
     $('#overlay').classList.add('ensina', onde);
     $('#instOk').onclick = closeOverlay;

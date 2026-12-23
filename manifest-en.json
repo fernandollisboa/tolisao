@@ -1,0 +1,32 @@
+{
+  "name": "flat broke · who owes me?",
+  "short_name": "flat broke",
+  "description": "Split the bill and keep track of who owes who, no app and no sign-up",
+  "start_url": "./?lang=en",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#6b4a2b",
+  "theme_color": "#6b4a2b",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "ficha-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "ficha-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "ficha-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./"
+}

@@ -276,6 +276,8 @@ When('eu abro a plaquinha de mesa', async ({ mundo }) => {
   await aba.waitForLoadState();
   mundo.plaquinha = aba;
 });
+When('eu abro a plaquinha de mesa em inglês', async ({ mundo }) => { mundo.plaquinha = await mundo.abre({ link: `${mundo.base}/mesa/?lang=en` }); });
+Then('a plaquinha se chama {string}', async ({ mundo }, nome) => { await expect(mundo.plaquinha.locator('.placa h1').first()).toHaveText(nome); });
 Then('a plaquinha leva o nome do evento', async ({ mundo }) => {
   await expect(mundo.plaquinha.locator('.placa .sub').first()).toHaveText(mundo.evento.name);
 });

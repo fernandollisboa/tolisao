@@ -2,6 +2,8 @@
 
 Divisor de gastos entre amigos: racha a conta e anota quem deve, sem aplicativo e sem cadastro. É um site estático (HTML, CSS e JavaScript, sem build) publicado em [tolisa.com.br](https://tolisa.com.br/), com os dados no Firebase Realtime Database.
 
+In English it goes by **flat broke**: [tolisa.com.br/en](https://tolisa.com.br/en/).
+
 <p align="center">
   <img src="docs/readme/passeio.gif" width="300" alt="Basílico chega pelo link, escolhe o nome, abre os itens, quita a dívida com Clotildes e a nota vira tudo quite; no fim, o tema troca entre papel, neon e grafite">
 </p>

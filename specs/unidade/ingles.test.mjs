@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { doApp } from './_recorte.mjs';
+import { doApp, doSw } from './_recorte.mjs';
 
 const le = (f) => fs.readFileSync(path.join(import.meta.dirname, '..', '..', f), 'utf8');
 const window = {};
@@ -132,4 +132,52 @@ test('frase sem inglês sai em português, com os valores no lugar', () => {
   assert.equal(diz`isso ainda não tem ${'inglês'}, ${2}`, 'isso ainda não tem inglês, 2');
   assert.equal(diz`há ${3} dias`, '3 days ago');
   assert.equal(doApp(['diz']).diz`há ${3} dias`, 'há 3 dias');
+});
+
+test('as listas em inglês têm as mesmas situações do português', () => {
+  const nomes = ['SIGNOFF', 'PERDOES', 'COBRANCAS', 'EXEMPLOS_ANO'],
+    en = emIngles(nomes),
+    pt = doApp(nomes);
+  assert.deepEqual(Object.keys(TUDO).filter((k) => !(k in EN)).sort(), nomes.toSorted());
+  assert.deepEqual(Object.keys(en.SIGNOFF), Object.keys(pt.SIGNOFF));
+  assert.deepEqual(en.COBRANCAS.map((f) => f.ate), pt.COBRANCAS.map((f) => f.ate));
+  for (const lista of [...Object.values(en.SIGNOFF), en.PERDOES, ...en.COBRANCAS.map((f) => f.frases), en.EXEMPLOS_ANO])
+    assert.ok(lista.length > 1, 'uma lista de uma frase só repete toda vez');
+  // o recado do zap leva o nome, o valor, quem recebe e o evento
+  for (const f of en.COBRANCAS.flatMap((x) => x.frases))
+    for (const parte of ['Bia', '12.50', 'Ana', 'bbq']) assert.ok(f('Bia', '12.50', 'Ana', 'bbq').includes(parte), f('Bia', '12.50', 'Ana', 'bbq'));
+  for (const f of en.PERDOES) for (const parte of ['Bia', '12.50', 'bbq']) assert.ok(f('Bia', '12.50', 'bbq').includes(parte));
+});
+
+test('o zap da conta em inglês', () => {
+  const conta = ['MIGALHA', 'centavos', 'shares', 'shareOf', 'balances', 'semMigalha', 'soma', 'settlements', 'nameOf'];
+  const { summaryText, poe } = emIngles(
+    [...conta, 'CURRENCY', 'reais', 'comSifrao', 'diasDesde', 'PARADO_DIAS', 'ESQUECIDO_DIAS', 'summaryText', 'juntaNomes', 'gruposDoValor'],
+    `let state = null; const pixKeys = {}, evento = () => state.name, shareUrl = () => 'https://x/en/'; const poe = (s) => { state = s; };`,
+    ['poe'],
+  );
+  const people = ['ana', 'bia', 'caio'].map((id) => ({ id, name: id[0].toUpperCase() + id.slice(1), at: 1 }));
+  const gasto = { id: 'g', desc: 'beer', amount: 90, payer: 'ana', among: ['ana', 'bia', 'caio'], at: Date.now() };
+  poe({ name: 'bbq', updatedAt: Date.now(), people, expenses: [gasto], deleted: [], gone: [] });
+  assert.equal(summaryText(), '🧾 the tab for *bbq*\n\n👉 to *Ana*\n• Bia and Caio: 30.00 each\n\nall here 👉 https://x/en/');
+});
+
+test('o aviso no celular, na língua do aparelho', async () => {
+  const agora = Date.now(),
+    people = [
+      { id: 'ana', name: 'Ana' },
+      { id: 'bia', name: 'Bia' },
+    ],
+    aparelho = { sala: 'a'.repeat(64), me: 'ana', code: 'x', db: 'https://x.firebaseio.com' };
+  const texto = async (expense, sim) => {
+    const sw = doSw({ name: 'bbq', updatedAt: agora, people, expenses: [{ id: 'e', at: agora, by: 'Bia', byId: 'bia', ...expense }] });
+    sw.emIngles(sim);
+    return (await sw.novidade(aparelho, { eu: {}, n: {} })).texto;
+  };
+  const pagou = { kind: 'payment', amount: 1234.5, payer: 'bia', among: ['ana'] },
+    gasto = { desc: 'beer', amount: 60, payer: 'bia', among: ['ana', 'bia'] };
+  assert.equal(await texto(pagou, false), '💸 Bia te pagou R$ 1.234,50 · bbq');
+  assert.equal(await texto(pagou, true), '💸 Bia paid you 1,234.50 · bbq');
+  assert.equal(await texto(gasto, false), '🧾 Bia anotou beer: tua parte é R$ 30,00 · bbq');
+  assert.equal(await texto(gasto, true), '🧾 Bia added beer: your share is 30.00 · bbq');
 });

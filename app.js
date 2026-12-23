@@ -602,6 +602,14 @@
     render();
   };
   aplicaTema();
+  /** o "English" (ou "português") do pé da nota: a página recarrega na outra língua, sem o ?lang= do link */
+  const trocaLingua = () => {
+    setDevice('lang', EN ? 'pt' : 'en');
+    const u = new URL(location.href);
+    u.searchParams.delete('lang');
+    history.replaceState(history.state, '', u);
+    location.reload();
+  };
   // o celular trocou de claro pra escuro (ou o contrário): no auto, a nota se repinta, as cores de gente junto
   function celularMudou() {
     aplicaTema();
@@ -1519,7 +1527,7 @@
     true,
   );
   // frases de boteco: sorteadas uma vez por abertura, escolhidas pelo estado da conta
-  const SIGNOFF = {
+  const SIGNOFF = EN?.SIGNOFF || {
     owe: [
       'Paga logo, meu bem.',
       'Fiado só amanhã, meu amor.',
@@ -1717,6 +1725,9 @@
         };
       };
     });
+  // o aviso sai do sw.js, que não lê o localStorage: a língua escolhida vai pra gaveta dele
+  if (device().lang && 'indexedDB' in window)
+    avisosDb('readwrite', (st) => st.put({ sala: 'lingua', lang: device().lang })).catch(() => {});
   /** a chave VAPID vem em base64url; o subscribe quer os bytes */
   const bytesDe = (b) =>
     Uint8Array.from(atob(b.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (b.length % 4)) % 4)), (c) =>
@@ -4070,13 +4081,13 @@
     $('#quitOk').onclick = fecha;
     overlayCancel = fecha;
     $('#waAviso').onclick = () => {
-      abreZap(`✅ ${nameOf(to)}, te paguei ${comSifrao(cents)} do *${evento()}* 👍\n${shareUrl(to, 'pago')}`);
+      abreZap(`${diz`✅ ${nameOf(to)}, te paguei ${comSifrao(cents)} do *${evento()}* 👍`}\n${shareUrl(to, 'pago')}`);
       fecha();
     };
   }
   // o recado do perdão sai sorteado; o "deixa pra lá" é o preferido e vem em dobro
   /** @type {((n: string, v: string, ev: string) => string)[]} */
-  const PERDOES = [
+  const PERDOES = EN?.PERDOES || [
     (n, v, ev) => `🙏 ${n}, perdoei teus ${v} do *${ev}*. nome limpo no caderninho ✨`,
     (n, v, ev) => `🕊️ ${n}, deixa os ${v} do *${ev}* pra lá: dívida perdoada 💖`,
     (n, v, ev) => `🕊️ ${n}, deixa os ${v} do *${ev}* pra lá: dívida perdoada 💖`,
@@ -5187,6 +5198,7 @@
   /** @type {[string, (el: HTMLElement) => unknown][]} vale o primeiro seletor que o clique acertar */
   const CLIQUES = [
     ['#temaBtn', trocaTema],
+    ['#linguaBtn', trocaLingua],
     ['h1>span', voaGorro],
     ['#instalar, #instalarGate', instala],
     ['#fotoTira, #fotoTroca', tiraFoto],
@@ -5256,12 +5268,15 @@
    * `quem` vai no &quem=: quem abrir já entra como essa pessoa
    * @param {string} [quem] @param {'pago'|'quitado'} [pasta] */
   const shareUrl = (quem = '', pasta) => {
-    const dir = pasta || COBRA_PASTAS[[...roomName].reduce((a, c) => a + c.charCodeAt(0), 0) % COBRA_PASTAS.length];
+    // em inglês é uma pasta só, com a og: em inglês, e o vai.js abre o app em inglês
+    const dir = EN
+      ? 'en'
+      : pasta || COBRA_PASTAS[[...roomName].reduce((a, c) => a + c.charCodeAt(0), 0) % COBRA_PASTAS.length];
     return `${SITE}${dir}/?evento=${encodeURIComponent(roomName)}${quem ? '&quem=' + quem : ''}`;
   };
   /** o link do QR, sem a pasta: preview é coisa do zap, e quem escaneia na mesa abre o evento sem o salto
    *  do vai.js. Mais curto, o QR também fica menos denso pra câmera pegar de longe */
-  const linkDoQr = () => `${SITE}?evento=${encodeURIComponent(roomName)}`;
+  const linkDoQr = () => `${SITE}?evento=${encodeURIComponent(roomName)}${EN ? '&lang=en' : ''}`;
   // api.whatsapp.com, não wa.me: o redirecionamento do wa.me troca emoji acima de
   // U+FFFF (🧾 💸 👉) por U+FFFD na web
   // sem número: o zap abre na escolha de contato, e a pessoa escolhe quem (ou o grupo)
@@ -5282,32 +5297,34 @@
   function aniversario(quem) {
     const { at, dias } = idadeDaDivida(quem);
     if (dias <= 0) return '';
-    const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-    if (dias === 7) return '\n🎂 hoje a dívida completa 1 semana. já saiu da maternidade 🏥';
+    const emDias = (n) => (n === 1 ? diz('1 dia') : diz`${n} dias`),
+      emMeses = (n) => (n === 1 ? diz('1 mês') : diz`${n} meses`),
+      emAnos = (n) => (n === 1 ? diz('1 ano') : diz`${n} anos`);
+    if (dias === 7) return '\n' + diz('🎂 hoje a dívida completa 1 semana. já saiu da maternidade 🏥');
     // meses de calendário: de 3/9 a 3/10 é um mês certinho
     const a = new Date(at),
       h = new Date();
     const meses =
       (h.getFullYear() - a.getFullYear()) * 12 + h.getMonth() - a.getMonth() - (h.getDate() < a.getDate() ? 1 : 0);
-    if (meses < 1) return `\n🎂 hoje a dívida completa ${plural(dias, 'dia', 'dias')}`;
+    if (meses < 1) return '\n' + diz`🎂 hoje a dívida completa ${emDias(dias)}`;
     // o dia 31 num mês de 30 vira o último dia dele
     const fim = new Date(a.getFullYear(), a.getMonth() + meses + 1, 0).getDate(),
       resto = diasDesde(new Date(a.getFullYear(), a.getMonth() + meses, Math.min(a.getDate(), fim)).getTime()),
       anos = Math.floor(meses / 12);
-    if (meses === 12 && !resto) return '\n🎂🎉 hoje a dívida faz 1 aninho! já anda, já fala, só não se paga';
+    if (meses === 12 && !resto) return '\n' + diz('🎂🎉 hoje a dívida faz 1 aninho! já anda, já fala, só não se paga');
     if (meses < 12 && !resto)
-      return `\n🎂 hoje é mêsversário da dívida: ${plural(meses, 'mês', 'meses')}${meses === 6 ? '. já tá comendo papinha 🥣' : ' 🎈'}`;
-    const tempo = anos
-      ? plural(anos, 'ano', 'anos') +
-        (meses % 12 ? ` e ${plural(meses % 12, 'mês', 'meses')}` : resto ? ` e ${plural(resto, 'dia', 'dias')}` : '')
-      : `${plural(meses, 'mês', 'meses')} e ${plural(resto, 'dia', 'dias')}`;
-    return `\n🎂 hoje a dívida completa ${tempo}${anos >= 2 ? '. já tá na escolinha 🎒' : ''}`;
+      return `\n${diz`🎂 hoje é mêsversário da dívida: ${emMeses(meses)}`}${meses === 6 ? diz('. já tá comendo papinha 🥣') : ' 🎈'}`;
+    const [grande, miudo] = anos
+      ? [emAnos(anos), meses % 12 ? emMeses(meses % 12) : resto ? emDias(resto) : '']
+      : [emMeses(meses), emDias(resto)];
+    const tempo = miudo ? diz`${grande} e ${miudo}` : grande;
+    return `\n${diz`🎂 hoje a dívida completa ${tempo}`}${anos >= 2 ? diz('. já tá na escolinha 🎒') : ''}`;
   }
   // o tom da cobrança acompanha a idade da dívida: na primeira semana é só alegria, depois insiste, e depois de um
   // mês chora (o "tô lisa" fica pra lá). Dentro de cada fase a frase roda a cada cobrança da mesma pessoa, então
   // ninguém recebe a mesma duas vezes seguidas
   /** @type {{ ate: number, frases: ((n: string, v: string, eu: string, ev: string) => string)[] }[]} */
-  const COBRANCAS = [
+  const COBRANCAS = EN?.COBRANCAS || [
     {
       ate: 7,
       frases: [
@@ -5473,17 +5490,17 @@
   }
   function summaryText(quem = '') {
     const st = settlements(balances());
-    const ev = evento() || 'acerto';
-    if (!st.length) return `🎉 tá tudo quitado no *${ev}*!\n${shareUrl(quem, 'quitado')}`;
+    const ev = evento() || diz('acerto');
+    if (!st.length) return `${diz`🎉 tá tudo quitado no *${ev}*!`}\n${shareUrl(quem, 'quitado')}`;
     // evento parado muda o tom: lembra, e depois de um mês a diva cobra
     const dias = state.updatedAt ? diasDesde(state.updatedAt) : 0,
       pendurado = comSifrao(st.reduce((a, t) => a + t.cents, 0));
     const abre =
       dias >= ESQUECIDO_DIAS
-        ? `💅 meu bem, o *${ev}* faz ${dias} dias e tem ${pendurado} pendurado. fiado tem limite, viu?`
+        ? diz`💅 meu bem, o *${ev}* faz ${dias} dias e tem ${pendurado} pendurado. fiado tem limite, viu?`
         : dias >= PARADO_DIAS
-          ? `👀 lembra do *${ev}*? faz ${dias} dias e ainda tem ${pendurado} pendurado…`
-          : `🧾 acerto do *${ev}*`;
+          ? diz`👀 lembra do *${ev}*? faz ${dias} dias e ainda tem ${pendurado} pendurado…`
+          : diz`🧾 acerto do *${ev}*`;
     // um bloco por quem recebe, com o pix uma vez só no título: muita gente devendo pra uma pessoa virava uma
     // parede de texto com o mesmo pix em cada linha
     const quemRecebe = [...new Set(st.map((t) => t.to))];
@@ -5491,11 +5508,11 @@
       abre,
       '',
       ...quemRecebe.flatMap((to) => [
-        `👉 pra *${nameOf(to)}*${pixKeys[to] ? ` · pix ${pixKeys[to]}` : ''}`,
+        `${diz`👉 pra *${nameOf(to)}*`}${pixKeys[to] ? ` · pix ${pixKeys[to]}` : ''}`,
         ...gruposDoValor(st.filter((t) => t.to === to)),
         '',
       ]),
-      `tudo aqui 👉 ${shareUrl(quem)}`,
+      diz`tudo aqui 👉 ${shareUrl(quem)}`,
     ].join('\n');
   }
   /** "Ana, Bia e Caio" @param {string[]} nomes */
@@ -5514,8 +5531,8 @@
       else grupos.push([t]);
     }
     return grupos.map((g) => {
-      const cada = g.length > 1 ? ' cada' : '';
-      return `• ${juntaNomes(g.map((t) => nameOf(t.from)))}: ${comSifrao(Math.max(...g.map((t) => t.cents)))}${cada}`;
+      const valor = comSifrao(Math.max(...g.map((t) => t.cents)));
+      return `• ${juntaNomes(g.map((t) => nameOf(t.from)))}: ${g.length > 1 ? diz`${valor} cada` : valor}`;
     });
   }
   // #endregion
@@ -5797,7 +5814,7 @@
     // Copiar o link fica de reserva, pra folha que não abre
     if (!state.expenses.length) {
       const link = shareUrl(quem);
-      const convite = `🍻 bora rachar o *${evento() || 'rolê'}*? cada um anota o que pagou e a conta sai sozinha 👉 ${link}`;
+      const convite = diz`🍻 bora rachar o *${evento() || diz('rolê')}*? cada um anota o que pagou e a conta sai sozinha 👉 ${link}`;
       if (!navigator.share) return abreZap(convite);
       try {
         await navigator.share({ text: convite });

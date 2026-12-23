@@ -50,6 +50,7 @@ When('o celular passa pro escuro', async ({ mundo }) => { await mundo.p.emulateM
 // o dia no relógio do aparelho, ao meio-dia (longe da virada do fuso): vale a partir do próximo carregamento
 When('o calendário chega em {string}', async ({ mundo }, dia) => { await mundo.p.context().clock.setSystemTime(Date.parse(`${dia}T12:00:00-03:00`)); });
 When('o celular volta pro claro', async ({ mundo }) => { await mundo.p.emulateMedia({ colorScheme: 'light' }); });
+When('eu troco a língua no pé da nota', async ({ mundo }) => { await mundo.p.click('#linguaBtn'); });
 Then('o pé da nota diz {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#temaBtn')).toHaveText(txt); });
 // claro ou escuro pela luz do papel do recibo, do jeito que a pessoa vê
 const luzDoPapel = (p) => p.locator('#app').evaluate(el => {

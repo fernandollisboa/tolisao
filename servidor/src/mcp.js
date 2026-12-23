@@ -54,9 +54,15 @@ async function sobe(env, id, sala, etag) {
   return true;
 }
 
-/** n letras de [a-z0-9] tiradas do crypto, o sorteia() do app.js @param {number} n */
-const sorteia = (n) =>
-  [...crypto.getRandomValues(new Uint8Array(n))].map((b) => '0123456789abcdefghijklmnopqrstuvwxyz'[b % 36]).join('');
+const LETRAS = '0123456789abcdefghijklmnopqrstuvwxyz';
+/** n letras de [a-z0-9] tiradas do crypto, como o sorteia() do app.js. Aqui sem resto de divisão: 6 bits por letra, e o
+ * que passa de 35 se sorteia de novo, pra toda letra ter a mesma chance @param {number} n */
+function sorteia(n) {
+  let s = '';
+  while (s.length < n)
+    for (const b of crypto.getRandomValues(new Uint8Array(n))) if (s.length < n) s += LETRAS[b & 63] ?? '';
+  return s;
+}
 
 /** o código de um evento novo, igual ao codigoNovo() do app.js: 6 sorteados, com letra e número */
 export function codigoNovo() {

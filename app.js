@@ -4886,21 +4886,54 @@
   /** o perdoar só aparece pra dívida pequena que já passou um dia sem ser paga: no mesmo dia ainda é cedo
    *  @param {string} from @param {number} cents */
   const perdoavel = (from, cents) => cents < PERDOA_ATE && idadeDaDivida(from).dias >= 1;
-  /** o cartão do recebi: "recebi" dá baixa, e o perdoar (quando dá) fica ali dentro, um passo atrás da linha
-   *  @param {string} from @param {string} valor @param {number} cents @returns {Promise<'recebi'|'perdoa'|null>} */
-  async function perguntaRecebi(from, valor, cents) {
-    const perdoa = perdoavel(from, cents)
+  /** a caixa do valor nos cartões do paguei e do recebi, na máscara do anotar: vem com o total e aceita menos
+   *  @param {number} cents @param {string} rotulo */
+  const caixaDoValor = (cents, rotulo) =>
+    `<label class="quitaValor">${CURRENCY}<input id="quitaValor" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="0,00" value="${reais(cents)}" aria-label="${rotulo}"></label>`;
+  /** liga a caixa: o que se digita entra na frase do cartão, e sem valor o botão não vale
+   *  @param {number} total @param {(cents: number, parte: boolean) => void} muda recebe cada valor, e se é só uma parte */
+  function ligaValor(total, muda) {
+    const cx = /** @type {HTMLInputElement} */ ($('#quitaValor'));
+    // o sublinhado é da linha toda (R$ + valor): a caixa cresce com o que tem dentro, e fica tudo no meio
+    const ajusta = () => {
+      const cents = +cx.value.replace(/\D/g, '');
+      cx.style.width = Math.max(cx.value.length, 4) + 'ch';
+      $('#quitaFrase').textContent = comSifrao(cents);
+      /** @type {HTMLButtonElement} */ ($('#okBtn')).disabled = !cents;
+      muda(cents, cents > 0 && cents < total);
+    };
+    ajusta();
+    cx.addEventListener('input', ajusta);
+    cx.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') $('#okBtn').click(); // desligado, o botão não faz nada
+    });
+  }
+  /** o cartão do recebi: "recebi" dá baixa no que chegou, tudo ou uma parte, e o perdoar (quando dá) fica ali dentro, um
+   *  passo atrás da linha. Perdoar é a dívida inteira: com menos que isso na caixa, ele some
+   *  @param {string} from @param {number} total @returns {Promise<{ modo: 'recebi'|'perdoa', cents: number } | null>} */
+  async function perguntaRecebi(from, total) {
+    const perdoa = perdoavel(from, total)
       ? `<button id="perdoaBtn" class="ico" title="perdoar a dívida">🙏🏽 perdoar</button>`
       : '';
-    let perdoou = false;
-    const p = ask('Recebeu?', `${nomeHtml(from)} te pagou ${valor}${perdoa}`, 'recebi');
+    let perdoou = false,
+      cents = total;
+    const p = ask(
+      'Recebeu?',
+      `${nomeHtml(from)} te pagou <b id="quitaFrase" style="color:var(--green)"></b>${caixaDoValor(total, 'quanto recebeu')}${perdoa}`,
+      'recebi',
+    );
     const bt = $('#perdoaBtn');
+    ligaValor(total, (c) => {
+      cents = c;
+      if (bt) bt.classList.toggle('hidden', c < total);
+    });
     if (bt)
       bt.onclick = () => {
         perdoou = true;
         $('#okBtn').click();
       };
-    return (await p) ? (perdoou ? 'perdoa' : 'recebi') : null;
+    if (!(await p)) return null;
+    return perdoou ? { modo: 'perdoa', cents: total } : { modo: 'recebi', cents };
   }
   /** põe o pagamento na nota, sem subir (quem chama dá o commit): até `cents`, e só o que ainda falta desta dupla
    *  @param {string} from @param {string} to @param {number} cents @param {boolean} perdoa
@@ -4947,7 +4980,6 @@
     let cents = +cs;
     // o confete sai do botão: mede antes do cartão abrir por cima
     const r = el.getBoundingClientRect();
-    const valor = `<b style="color:var(--green)">${comSifrao(cents)}</b>`;
     // quem paga escolhe quanto: "te mando 50 agora e o resto sexta". Vem com o total, na máscara do anotar
     // quitar é pagar tudo: com menos que o total, o cartão vira "pagar"
     const total = cents;
@@ -4959,23 +4991,13 @@
           : '';
       const p = ask(
         'Quitar?',
-        `${nomeHtml(from)} pagou <b id="quitaFrase" style="color:var(--green)">${comSifrao(cents)}</b> pra ${nomeHtml(to)}<label class="quitaValor">${CURRENCY}<input id="quitaValor" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="0,00" value="${reais(cents)}" aria-label="quanto pagou"></label>${pix}`,
+        `${nomeHtml(from)} pagou <b id="quitaFrase" style="color:var(--green)"></b> pra ${nomeHtml(to)}${caixaDoValor(cents, 'quanto pagou')}${pix}`,
         'quitei',
       );
-      const cx = /** @type {HTMLInputElement} */ ($('#quitaValor'));
-      // o sublinhado é da linha toda (R$ + valor): a caixa cresce com o que tem dentro, e fica tudo no meio
-      const ajusta = () => {
-        cx.style.width = Math.max(cx.value.length, 4) + 'ch';
-        const parte = cents > 0 && cents < total;
+      ligaValor(total, (c, parte) => {
+        cents = c;
         $('#overlayBox h2').textContent = parte ? 'Pagar?' : 'Quitar?';
-        $('#quitaFrase').textContent = comSifrao(cents);
         $('#okBtn').textContent = parte ? 'paguei' : 'quitei';
-      };
-      ajusta();
-      cx.addEventListener('input', () => {
-        cents = +cx.value.replace(/\D/g, '');
-        /** @type {HTMLButtonElement} */ ($('#okBtn')).disabled = !cents;
-        ajusta();
         const bt = /** @type {HTMLButtonElement|null} */ ($('#quitaPix'));
         if (!bt) return;
         // o pix não passa da dívida da dupla: o quitei também só grava até ela
@@ -4985,14 +5007,15 @@
         bt.querySelector('span').textContent = comSifrao(noPix);
         $('#quitaPixCode')?.remove();
       });
-      cx.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter' && cents) $('#okBtn').click();
-      });
       return p;
     };
-    /** @type {'paguei'|'recebi'|'perdoa'|null} */
-    const modo = el.dataset.recebi ? await perguntaRecebi(from, valor, cents) : (await pergunta()) ? 'paguei' : null;
-    if (!modo) return;
+    /** @type {'paguei'|'recebi'|'perdoa'} */
+    let modo = 'paguei';
+    if (el.dataset.recebi) {
+      const resposta = await perguntaRecebi(from, total);
+      if (!resposta) return;
+      ({ modo, cents } = resposta);
+    } else if (!(await pergunta())) return;
     const pago = await marcaPago(from, to, cents, modo === 'perdoa');
     if (pago === false) return;
     if (!pago) return toast('Já tá quitado');

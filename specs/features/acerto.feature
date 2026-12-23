@@ -234,6 +234,18 @@ Funcionalidade: Acertar as contas
       | Klinsmann | Júlia    | 34,72 |
     E o pagamento "Mengla → Fernando" está carimbado "PAGO"
 
+  Cenário: quem recebe dá baixa só na parte que chegou
+    Quem devia mandou uma parte e esqueceu de marcar: o que chegou sai da dívida e o resto segue na nota.
+    Quando eu abro o evento como Fernando
+    E eu marco que recebi só R$ 50,00 da Mengla
+    Então falta pagar:
+      | quem      | paga pra | valor |
+      | Mengla    | Fernando | 124,43 |
+      | Lia       | Fernando | 117,84 |
+      | Klinsmann | Fernando | 73,61 |
+      | Klinsmann | Júlia    | 34,72 |
+    E o pagamento "Mengla → Fernando" está carimbado "PAGO"
+
   # os R$ 3,61 que sobraram do Klinsmann: pouco demais pra cobrar; dívida grande não se perdoa, só se dá baixa
   Cenário: só dívida pequena se perdoa
     Abaixo de R$ 50,00 e com pelo menos um dia sem pagar, o cartão do recebi oferece perdoar.

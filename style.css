@@ -559,11 +559,6 @@ html[data-escuro] .row.nv:before{background:color-mix(in srgb,var(--ri,var(--ink
 #itemsBody.marcando .row.nv .tag{animation:escreve .3s linear .75s both,treme 2.5s ease-in-out 1.05s infinite}
 @media (prefers-reduced-motion:reduce){.row.nv.marca:before,.row.nv .tag,.row.nv.marca .tag,#itemsBody.marcando .row.nv:before,#itemsBody.marcando .row.nv .tag{animation:none}}
 .day{font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:2px;text-align:center;margin:10px 0 2px}
-/* o fim da lista aberta: de onde vem o saldo de Minha conta */
-#deOnde:not(:empty){margin-top:8px;padding-top:6px;border-top:2px dashed var(--rule)}
-#deOnde .row{font-size:17px;line-height:1.4;color:var(--ink2)}
-#deOnde .row.pos,#deOnde .row.neg,#deOnde .row.ok{font-size:21px;color:var(--ink)}
-#deOnde .row.neg{color:var(--red)} #deOnde .row.pos{color:var(--green)}
 /* cada item é uma unidade: o nome e o "quem pagou" colados, e um fio pontilhado entre um item e outro.
    Aberto, o nome comprido quebra em vez de cortar */
 #expenses .item{padding:5px 0 4px;border-top:1.5px dotted var(--rule)}

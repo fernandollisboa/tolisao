@@ -41,12 +41,6 @@
 
   // ---------- os itens ----------
   'minha parte {}': 'my share {}',
-  'minha parte': 'my share',
-  'já paguei': 'already paid',
-  'já recebi': 'already received',
-  'me perdoaram': 'forgiven for me',
-  perdoei: 'I forgave',
-  'tudo quite': 'all square',
 
   // ---------- datas ----------
   agora: 'just now',

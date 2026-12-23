@@ -982,25 +982,6 @@
     const sh = shareOf(e, ids);
     for (const id of ids) b.set(id, (b.get(id) || 0) - sh[id]);
   }
-  /** de onde vem o meu saldo, em centavos: a minha parte nos gastos, o que já paguei (gasto ou acerto), o que já recebi
-   *  e o que foi perdoado (de mim, positivo; por mim, negativo). pagou + perdao - parte - recebeu é o saldo do balances()
-   *  @param {string} id @param {Room} s */
-  function contaDe(id, s = state) {
-    const c = { parte: 0, pagou: 0, recebeu: 0, perdao: 0 },
-      tem = new Set(s.people.map((p) => p.id));
-    for (const e of s.expenses) {
-      const ids = e.among.filter((x) => tem.has(x));
-      if (!ids.length || !tem.has(e.payer)) continue;
-      const pagou = e.payer === id ? centavos(e) : 0,
-        parte = ids.includes(id) ? shareOf(e, ids)[id] : 0;
-      if (e.forgiven) c.perdao += pagou - parte;
-      else {
-        c.pagou += pagou;
-        c[e.kind === 'payment' ? 'recebeu' : 'parte'] += parte;
-      }
-    }
-    return c;
-  }
   /** quantos gastos, do começo, vão até a última vez que todo mundo ficou quite. Ali a
    *  conta zerou: as quitações de antes já foram acertadas e saem do Falta pagar @param {Room} s */
   function zerouEm(s = state) {
@@ -2677,26 +2658,6 @@
     e.among.length > 1 && e.among.includes(me) && ehIgual(e)
       ? ` · ${diz`minha parte ${reais(shareOf(e, e.among)[me])}`}`
       : '';
-  /** o fim da lista fecha a conta: as minhas partes, menos o que já paguei, dão o saldo de Minha conta
-   *  @param {number} bal */
-  function fechaConta(bal) {
-    const c = contaDe(me);
-    // o que entra a meu favor leva o menos: é o que se tira das minhas partes
-    const l = (nome, cents) => (cents ? linha(nome, (cents < 0 ? '− ' : '') + reais(cents)) : '');
-    const saldo =
-      bal > 0
-        ? linha(diz('me devem'), valorHtml(bal), 'pos')
-        : bal < 0
-          ? linha(diz('eu devo'), valorHtml(bal), 'neg')
-          : linha(diz('tudo quite'), valorHtml(0), 'ok');
-    return (
-      l(diz('minha parte'), c.parte) +
-      l(diz('já paguei'), -c.pagou) +
-      l(diz('já recebi'), c.recebeu) +
-      l(c.perdao > 0 ? diz('me perdoaram') : diz('perdoei'), -c.perdao) +
-      saldo
-    );
-  }
   /** a lista dos itens, do mais novo pro mais velho, separada por dia quando tem mais de um */
   function renderItens() {
     const items = state.expenses.filter((e) => e.kind !== 'payment');
@@ -2763,9 +2724,6 @@
         .join('') || `<div class="empty">${diz('nada anotado ainda')}</div>`;
     const tg = $('#toggleAll');
     tg.classList.toggle('hidden', all.length <= 10);
-    // eslint-disable-next-line no-unsanitized/property -- html do app: só rótulo fixo e número
-    $('#deOnde').innerHTML =
-      temMe() && all.length && state.people.length > 1 ? fechaConta(balances().get(me) || 0) : '';
     // os apagados ficam recolhidos no fim: a lista não se enche de risco, e "cadê a janta?" está a um toque.
     // A edição que perdeu pra outra feita ao mesmo tempo fica junto, dizendo de quem era e qual valeu
     const gone = state.gone.filter((g) => !g.to).reverse();

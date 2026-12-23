@@ -1,6 +1,8 @@
 // o mundo de mentira da API: o KV, o Firebase, o serviço de push e o Google, mais um celular com digital.
 // Serve aos dois tipos de teste: o node --test (test/*.test.mjs) e o cucumber (specs/passos/_mundo.cjs).
 // Nenhum teste fala com a rede: um fetch não previsto lança erro de propósito.
+// O Firebase tem dois jeitos: `sala`, uma sala só, pra quem lê (o aviso, o cron); e `firebase`, o banco falso do site
+// (specs/_banco.cjs, com as regras de verdade e o if-match), pra quem grava (o MCP).
 
 const SALA = 'a'.repeat(64);
 const ORIGEM = 'https://tolisa.com.br';
@@ -96,6 +98,7 @@ class Mundo {
       const u = String(url);
       this.pedidos.push({ url: u, init });
       if (u.startsWith(`${this.env.FIREBASE_DB}/rooms/`)) {
+        if (this.firebase) return this.noFirebase(u.slice(this.env.FIREBASE_DB.length), init);
         this.lidas++;
         if (this.bancoFora) return new Response('fora', { status: 503 });
         return Response.json(this.sala);
@@ -110,6 +113,21 @@ class Mundo {
       throw new Error(`fetch inesperado: ${u}`);
     };
     return this;
+  }
+
+  /** o pedido no banco falso do site, com o que o teste quiser fazer no meio (`antesDeGravar`) */
+  async noFirebase(caminho, init) {
+    const m = init.method || 'GET';
+    if (m === 'PUT') await this.antesDeGravar?.();
+    if (this.bancoFora) return new Response('fora', { status: 503 });
+    const cab = Object.fromEntries(Object.entries(init.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
+    const r = await this.firebase.responde(m, caminho, cab, init.body);
+    if (m === 'PUT' && this.respostaSePerde) {
+      this.respostaSePerde = false;
+      throw new Error('a rede caiu depois de gravar');
+    }
+    const semCorpo = r.corpo === undefined;
+    return new Response(semCorpo ? null : JSON.stringify(r.corpo), { status: r.status, headers: r.cabecalhos });
   }
 
   desliga() {

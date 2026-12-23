@@ -2653,6 +2653,12 @@
   const DIA_DA_LISTA = formatador({ weekday: 'long', day: '2-digit', month: '2-digit' });
   const DATA_DO_CARIMBO = formatador();
   const DIA_DO_APAGADO = formatador({ day: '2-digit', month: '2-digit' });
+  /** " · minha parte 34,00" no item que divido igual com alguém; nas partes diferentes o meu valor já está escrito
+   *  @param {Expense} e */
+  const minhaParte = (e) =>
+    e.among.length > 1 && e.among.includes(me) && ehIgual(e)
+      ? ` · ${diz`minha parte ${reais(shareOf(e, e.among)[me])}`}`
+      : '';
   /** a lista dos itens, do mais novo pro mais velho, separada por dia quando tem mais de um */
   function renderItens() {
     const items = state.expenses.filter((e) => e.kind !== 'payment');
@@ -2713,7 +2719,7 @@
               '',
               tag ? `--ri:${colorOf(e.payer)}` : '',
             ) +
-            `<div class="small"><span>${diz`${nomeHtml(e.payer)} pagou`} · ${howText(e, nomeHtml, true)}${by}</span>${botoes}</div></div>`
+            `<div class="small"><span>${diz`${nomeHtml(e.payer)} pagou`} · ${howText(e, nomeHtml, true)}${minhaParte(e)}${by}</span>${botoes}</div></div>`
           );
         })
         .join('') || `<div class="empty">${diz('nada anotado ainda')}</div>`;

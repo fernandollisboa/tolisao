@@ -39,6 +39,9 @@
   'Offline · {}': 'Offline · {}',
   'a rede não respondeu': 'no answer from the network',
 
+  // ---------- os itens ----------
+  'minha parte {}': 'my share {}',
+
   // ---------- datas ----------
   agora: 'just now',
   hoje: 'today',

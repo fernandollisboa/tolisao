@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { doApp, doSw } from './_recorte.mjs';
 import { sala } from './_salas.mjs';
 import * as servidor from '../../servidor/src/index.js';
+import { limpa, partesIguais, saldos } from '../../servidor/src/conta.js';
 
 const app = doApp(
   ['MIGALHA', 'centavos', 'okId', 'apara', 'str', 'RACHA_MAX', 'clean', 'merge', 'shares', 'shareOf'].concat([
@@ -155,4 +156,48 @@ test('o mêsversário da dívida: 15 dias, depois todo mês, e o 31 vira o últi
   const a = Date.parse('2026-01-10T15:00:00Z');
   assert.equal(servidor.ultimoNiver(a, Date.parse('2026-01-25T01:00:00Z')), null);
   assert.equal(sw.ultimoNiver(a, Date.parse('2026-01-25T01:00:00Z')), null);
+});
+
+// o MCP (servidor/src/mcp.js) anota gasto e mostra a conta sem o app: o que ele grava e lê tem que ser o que o app
+// gravaria e leria
+test('a sala que o servidor grava é a do clean() do app, até com lixo dentro', () => {
+  const lixo = [null, 7, 'x', {}, [], { id: 'A!', name: 'Ana', amount: 1 }, { id: 'ok1', name: ' ', amount: 'nada' }];
+  for (let semente = 1; semente <= SALAS; semente++) {
+    const s = sala(semente);
+    s.name = 'praia 🏖️'.repeat(semente % 7);
+    s.campoNovo = 1;
+    s.people[0].name = `${'a'.repeat(28 + (semente % 3))}😳`; // o corte em 30 cai no meio do emoji
+    s.people[0].fone = '83';
+    for (const [i, e] of s.expenses.entries()) {
+      if (i % 3 === 0) Object.assign(e, { by: 'Ana', byId: i % 2 ? 'ana' : 'A!', forgiven: true, cor: 'azul' });
+      if (i % 4 === 1) e.amount += 0.004;
+      if (i % 5 === 2) e.among = [...e.among, 'NÃO'];
+    }
+    s.gone = [{ id: 'g1', amount: 3.333, by: 'Bia', to: 'g2', lostTo: 'X!', goneAt: '5' }, ...lixo];
+    s.people.push(...lixo);
+    s.expenses.push(...lixo);
+    s.deleted.push(...lixo);
+    assert.deepEqual(limpa(s), app.clean(s), `sala(${semente})`);
+  }
+  for (const v of [null, undefined, 'x', 3]) assert.equal(limpa(v), app.clean(v));
+});
+
+test('os saldos do servidor são os do app, pessoa por pessoa', () => {
+  for (let semente = 1; semente <= SALAS; semente++) {
+    const s = noBanco(sala(semente));
+    assert.deepEqual([...saldos(limpa(s))], [...app.balances(s)], `sala(${semente})`);
+  }
+});
+
+test('o gasto novo do servidor divide o centavo igual ao app', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  for (const pagou of ['a', 'c', 'g', 'fora'])
+    for (let n = 1; n <= ids.length; n++)
+      for (let c = 1; c <= 60; c++)
+        for (let pos = 0; pos < 8; pos++) {
+          const quem = ids.slice(0, n),
+            // o app só grava as partes quando o valor não fecha no centavo
+            doApp = c % n ? app.sharesGirando(c, quem, pos, pagou) : undefined;
+          assert.deepEqual(partesIguais(c, quem, pos, pagou), doApp, `${c} entre ${n}, pagou ${pagou}, posição ${pos}`);
+        }
 });

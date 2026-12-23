@@ -9,6 +9,7 @@
 //   POST /digital/…                             → entrar com a digital (passkey, #168): ver digital.js
 //   POST /admin {chave}                        → o painel do dono (tolisa.com.br/admin): visitas e busca, ver visitas.js
 //   POST /admin {chave, teste: {endpoint}}     → o botão de testar o aviso: um push pro aparelho do dono (testa())
+//   POST /mcp                                   → o MCP: criar evento, anotar gasto e ver a conta pelo Claude, ver mcp.js
 //   cron todo dia, 19h de Brasília             → a diva cobra sozinha: lembra quem tem a receber em evento parado,
 //                                                e no mêsversário da dívida (15 dias, depois todo mês) avisa quem recebe
 //
@@ -23,6 +24,10 @@
 import { empurra } from './vapid.js';
 import * as digital from './digital.js';
 import { admin } from './visitas.js';
+import { mcp } from './mcp.js';
+import { valores, saldo, acerto } from './conta.js';
+
+export { saldo, acerto };
 
 const SALA = /^[0-9a-f]{64}$/;
 const ID = /^[a-z0-9]{1,32}$/;
@@ -160,9 +165,6 @@ async function desinscreve(b, env, o) {
   return json(200, { ok: true }, o);
 }
 
-/** a lista do Firebase vem como array ou como objeto de índices */
-const valores = (x) => (Array.isArray(x) ? x : x && typeof x === 'object' ? Object.values(x) : []).filter(Boolean);
-
 /** @param {any} b @param {Env} env @param {string | null} o */
 async function avisa(b, env, o) {
   if (!SALA.test(b.sala) || !ID.test(b.id)) return json(400, { erro: 'pedido torto' }, o);
@@ -205,82 +207,6 @@ async function manda(k, env) {
   const st = await empurra(endpoint, env).catch(() => 0);
   if (st === 404 || st === 410) await env.KV.delete(k.name);
   return st >= 200 && st < 300;
-}
-
-/** o saldo de cada um em centavos, na ordem da gente: a mesma conta do balances() do app.js (positivo = tem a
- * receber). Mexeu na conta do app.js, mexa aqui e no sw.js também @param {any} sala @returns {Map<string, number>} */
-function saldos(sala) {
-  const b = new Map(
-    valores(sala?.people)
-      .filter((p) => typeof p.id === 'string')
-      .map((p) => [p.id, 0]),
-  );
-  const fora = new Set(valores(sala?.deleted));
-  for (const e of valores(sala?.expenses)) {
-    const among = valores(e.among),
-      ids = among.filter((id) => b.has(id)),
-      c = Math.round(+e.amount * 100);
-    if (fora.has(e.id) || !Number.isFinite(c) || !ids.length || !b.has(e.payer)) continue;
-    b.set(e.payer, b.get(e.payer) + c);
-    const p = partesDe(e, among, ids, c);
-    ids.forEach((id, i) => b.set(id, b.get(id) - p[i]));
-  }
-  return semMigalha(b);
-}
-
-/** quanto cada um de `ids` paga num gasto, a mesma conta do shareOf() do app.js. As partes gravadas valem se fecham o
- * valor (o gasto novo dividido igual grava as partes com o centavo em quem pagou); senão divide igual, e o centavo que
- * sobra vai pros primeiros
- * @param {any} e @param {string[]} among @param {string[]} ids @param {number} c @returns {number[]} */
-function partesDe(e, among, ids, c) {
-  const partes =
-    e.shares && typeof e.shares === 'object' ? among.map((id) => Math.max(0, Math.round(+e.shares[id] || 0))) : null;
-  const certas = partes && partes.reduce((a, x) => a + x, 0) === c;
-  const n = ids.length,
-    base = Math.floor(c / n);
-  if (certas) return ids.map((id) => partes[among.indexOf(id)]);
-  return ids.map((_, i) => base + (i < c - base * n ? 1 : 0));
-}
-
-/** até 2 centavos ninguém cobra: a mesma conta do semMigalha() do app.js @param {Map<string, number>} b */
-function semMigalha(b) {
-  for (const [k, v] of b) if (Math.abs(v) <= MIGALHA) b.set(k, 0);
-  let sobra = 0;
-  for (const v of b.values()) sobra += v;
-  const maior = [...b.keys()]
-    .filter((k) => Math.sign(b.get(k)) === Math.sign(sobra))
-    .sort((x, y) => Math.abs(b.get(y)) - Math.abs(b.get(x)))[0];
-  if (sobra && maior) b.set(maior, b.get(maior) - sobra);
-  return b;
-}
-/** espelha o MIGALHA do app.js */
-const MIGALHA = 2;
-
-/** o saldo de `pessoa` em centavos (positivo = tem a receber) @param {any} sala @param {string} pessoa */
-export const saldo = (sala, pessoa) => saldos(sala).get(pessoa) || 0;
-
-/** quem paga quanto pra quem, a mesma conta do settlements() do app.js: o maior devedor paga o maior credor
- * @param {any} sala @returns {{ de: string, pra: string, c: number }[]} */
-export function acerto(sala) {
-  const d = [],
-    cr = [];
-  for (const [id, v] of saldos(sala))
-    if (v < 0) d.push({ id, c: -v });
-    else if (v > 0) cr.push({ id, c: v });
-  d.sort((x, y) => y.c - x.c);
-  cr.sort((x, y) => y.c - x.c);
-  const st = [];
-  let i = 0,
-    j = 0;
-  while (i < d.length && j < cr.length) {
-    const v = Math.min(d[i].c, cr[j].c);
-    st.push({ de: d[i].id, pra: cr[j].id, c: v });
-    d[i].c -= v;
-    cr[j].c -= v;
-    if (!d[i].c) i++;
-    if (!cr[j].c) j++;
-  }
-  return st;
 }
 
 /** o dia de Brasília de um instante, como a meia-noite UTC desse dia @param {number} t */
@@ -475,6 +401,8 @@ export default {
     // o endereço velho da página das visitas: o painel agora mora no site
     if (new URL(req.url).pathname === '/visitas')
       return new Response(null, { status: 302, headers: { Location: 'https://tolisa.com.br/admin/' } });
+    // o MCP tem o Origin e o CORS dele: as outras rotas seguem só pro site
+    if (new URL(req.url).pathname === '/mcp') return mcp(req, env, origemOk);
     const o = req.headers.get('Origin');
     // navegador de outro site: nem responde. sem Origin (curl, smoke test) passa: CORS não é segurança
     if (o && !origemOk(o)) return new Response(null, { status: 403 });

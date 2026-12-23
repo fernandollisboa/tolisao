@@ -3,7 +3,7 @@
 O tô lisa é um site estático (GitHub Pages) que guarda os eventos direto no Firebase, sem servidor.
 Esta pasta é o **único backend**: um Worker da Cloudflare (`tolisa-api`) que faz o que um site estático
 não consegue sozinho. Sem ele o app continua dividindo conta; o que some é o aviso no celular, a cobrança
-automática, a digital e o painel do dono.
+automática, a digital, o painel do dono e o MCP.
 
 Endereço: `https://tolisa-api.fernando-costa-fd0.workers.dev` (é o `const API` do `app.js`).
 
@@ -18,6 +18,7 @@ Endereço: `https://tolisa-api.fernando-costa-fd0.workers.dev` (é o `const API`
 | `POST /digital/desafio`, `/digital/guarda`, `/digital/entra` | o app (protótipo, atrás do `?digital`) | guarda a lista de eventos do aparelho atrás de uma passkey e devolve noutro celular |
 | `POST /admin` | `tolisa.com.br/admin` | resumo das visitas, token de leitura do Firebase e códigos recuperáveis, só com a chave do dono |
 | `POST /admin` com `teste` | o botão "enviar notificação" do admin | manda um push de verdade pro aparelho do dono e diz o que o cron faria hoje em cada evento dele (não grava nada) |
+| `POST /mcp` | o Claude (ou outro cliente MCP) de quem ligou | cria evento, anota gasto e mostra a conta, só com o link do evento |
 | `GET /visitas` | links antigos | redireciona pro `tolisa.com.br/admin/` |
 | **cron** todo dia 19h de Brasília (`0 22 * * *` UTC) | a Cloudflare | a "diva cobra sozinha": lembra quem tem a receber em evento parado e avisa quem recebe no mêsversário da dívida |
 
@@ -46,7 +47,7 @@ Todo dia lê, por sala inscrita, o evento no Firebase:
   de um mêsversário vai um push só (o do aniversário), e ele conta como o lembrete da semana: o próximo vem 7 dias
   depois, não no dia seguinte.
 
-O saldo (`saldo()`, `acerto()`) é a **mesma conta do `balances()`/`settlements()` do `app.js`** (e do `sw.js`).
+O saldo (`saldo()`, `acerto()`, em `src/conta.js`) é a **mesma conta do `balances()`/`settlements()` do `app.js`** (e do `sw.js`).
 Mexeu na conta lá, mexa aqui.
 
 ### Digital (`src/digital.js`)
@@ -63,6 +64,25 @@ O nó `visitas/<dia>` do Firebase só se soma (+1 por aparelho por dia) e não t
 conta de serviço **só de leitura** (`VISITAS_SA`), devolve o resumo dos últimos 15 dias e um token de uma hora
 pro `admin.js` baixar o `rooms.json` direto no navegador (no Worker estouraria a CPU do plano grátis). A chave
 (`VISITAS_CHAVE`, 20+ letras) vai no corpo do POST, nunca na URL.
+
+### MCP (`src/mcp.js`)
+
+O tô lisa dentro da conversa com o Claude. Três ferramentas: `criar_evento`, `anotar_gasto` e `ver_conta`.
+
+**Ligar no Claude:** em Customize > Connectors, "Add custom connector", com o endereço `…/mcp` e sem login. No Claude
+Code: `claude mcp add --transport http tolisa https://tolisa-api.fernando-costa-fd0.workers.dev/mcp`.
+
+- **Sem login: a senha é o link do evento**, como no site. Só o nome ("churras") é recusado, porque evento antigo tem
+  o nome por código e podia ser o de outra turma.
+- **Não guarda nada**, nem no KV: lê e grava a sala no Firebase como o app, com `if-match` (se outro aparelho gravou
+  no meio, relê e refaz, até 5 vezes). Gasta no máximo 10 `fetch` por chamada.
+- **A IA pode errar**, então: nome que não bate com uma pessoa só é erro, com a lista de quem está; gasto do mesmo
+  valor e pagante em 12 horas pede confirmação (o "já anotaram?" do app); editar, apagar, pagamento e pix são só no
+  site. O gasto anotado por aqui não manda aviso no celular.
+- **O que está no evento foi digitado por estranhos**: volta como JSON, com tamanho limitado, e a descrição das
+  ferramentas diz que é dado, não instrução.
+- **Protocolo:** Streamable HTTP em JSON, sem sessão, nas versões 2026-07-28 (cada pedido traz a versão) e 2025-11-25 e
+  2025-06-18 (as do `initialize`). O `/mcp` aceita também o `Origin` do Claude; as outras rotas, não.
 
 ## O que ele guarda (KV `tolisa`)
 
@@ -113,13 +133,16 @@ Os testes não falam com rede nenhuma: o KV, o Firebase, o serviço de push e o 
 
 **Subir**: é automático. Mudou algo em `servidor/**` na `main`, o `.github/workflows/servidor.yml` roda
 `npm ci` e `npm test`, acha ou cria o KV, sobe o Worker (gerando as chaves VAPID se for a primeira vez), liga o
-painel do dono e confere `GET /chave`. O `pages.yml` não publica esta pasta.
+painel do dono e confere `GET /chave` e o `/mcp` (o `confere-mcp.mjs`, que só lê). O `pages.yml` não publica esta pasta.
 
 ## Mapa dos arquivos
 
-- `src/index.js`: as rotas, o CORS, o aviso, o saldo e o cron (`lembra()`).
+- `src/index.js`: as rotas, o CORS, o aviso e o cron (`lembra()`).
+- `src/conta.js`: a conta do evento, igual à do `app.js`: o saldo, quem paga quem, a sala limpa e o centavo da divisão.
+- `src/mcp.js`: o MCP, o protocolo e as três ferramentas.
 - `src/vapid.js`: assinatura VAPID (JWT ES256) e o envio do push.
 - `src/digital.js`: a passkey. `src/visitas.js`: o painel do dono.
+- `confere-mcp.mjs`: fala com o `/mcp` de um endereço de verdade, só lendo.
 - `chaves.mjs`: gera as chaves VAPID (só o `servidor.yml` usa).
 - `wrangler.toml`: nome, KV, variáveis e o cron.
 - `test/`: os testes de unidade (`node --test`) e o mundo de mentira (`_mundo.cjs`).

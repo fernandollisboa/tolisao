@@ -70,6 +70,7 @@
   // o que já vem escrito no index.html
   if (EN) {
     document.documentElement.lang = 'en';
+    document.querySelector('#privLink')?.setAttribute('href', 'en/privacy/');
     // quem instala em inglês ganha o ícone com o nome de lá
     document.querySelector('link[rel="manifest"]')?.setAttribute('href', 'manifest-en.json');
     document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', diz('tô lisa'));

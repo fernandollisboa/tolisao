@@ -36,6 +36,7 @@ function busca({
   offline = false,
   lenta = false,
   demora = 10000,
+  foiPara,
 } = {}) {
   const ordem = [],
     esperas = [];
@@ -64,6 +65,8 @@ function busca({
       const r = {
         ok,
         versao: url,
+        redirected: !!foiPara,
+        url: foiPara || url,
         clone() {
           ordem.push('copia');
           return { ok, versao: url };
@@ -79,6 +82,7 @@ function busca({
         Object.assign(this, op || {});
       }
     },
+    Response: { redirect: (para) => ({ redirecionaPra: para }) },
     URL,
     location: { origin: 'http://localhost' },
   };
@@ -117,6 +121,12 @@ test('página e arquivo copiam a resposta antes de o navegador ler, e guardam a 
     assert.ok(ordem.indexOf('copia') < ordem.indexOf('lê'), `${mode}: ${ordem}`);
     assert.ok(ordem.includes('guarda'), mode);
   }
+});
+
+test('página que o servidor manda pra outro endereço (/en pra /en/) redireciona, e não vai pro cache', async () => {
+  const r = await busca({ url: 'http://localhost/en', mode: 'navigate', foiPara: 'http://localhost/en/' });
+  assert.deepEqual({ ...r.resposta }, { redirecionaPra: 'http://localhost/en/' });
+  assert.equal(r.cache.size, 0);
 });
 
 test('resposta com erro não vai pro cache', async () => {

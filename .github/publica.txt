@@ -4,6 +4,7 @@
 CNAME
 index.html
 app.js
+en.js
 style.css
 qr.js
 vai.js

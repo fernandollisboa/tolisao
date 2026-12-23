@@ -8,7 +8,7 @@
 (() => {
   // o app inteiro mora neste arquivo. As seções, na ordem (cada uma abre com um
   // "// ---------- nome ----------" e mora num "// #region nome", que o editor dobra):
-  //   config → o que fica no aparelho (localStorage) → o estado da página
+  //   língua → config → o que fica no aparelho (localStorage) → o estado da página
   //   → a conta: limpar e mesclar (clean, merge) → o banco (sync) → dinheiro
   //   → a conta: saldos e quem paga quem (balances, settlements) → cores
   //   → fila das animações → desenhos (ícones) → pix → aviso no celular → a nota (render) → o anotar
@@ -17,13 +17,80 @@
   // o QR (qrMatriz, qrSvg) mora no qr.js, que o index.html carrega antes: a plaquinha de mesa (mesa/) usa o mesmo.
   // tudo começa na última seção, "início": lê o ?evento= do endereço e abre o evento.
 
+  // #region língua
+  // ---------- língua ----------
+  // o app é em português; o inglês (lá ele se chama flat broke) mora no en.js, que só quem escolheu inglês baixa. A
+  // escolha é do aparelho: o ?lang=en liga e o ?lang=pt volta. No link de um evento ele só vale pra quem nunca
+  // escolheu: o link da amiga não troca a língua de quem já tem a sua
+  /** as frases em inglês, pela frase em português; null é o português @type {Record<string, any> | null} */
+  const EN = (() => {
+    let d = {};
+    try {
+      d = JSON.parse(localStorage.getItem('tolisa') || '{}') || {};
+    } catch {}
+    const q = new URLSearchParams(location.search),
+      pede = q.get('lang');
+    if ((pede === 'en' || pede === 'pt') && d.lang !== pede && !(q.has('evento') && d.lang)) {
+      d.lang = pede;
+      try {
+        localStorage.setItem('tolisa', JSON.stringify(d));
+      } catch {}
+    }
+    return d.lang === 'en' ? /** @type {any} */ (window).TEXTOS_EN || {} : null;
+  })();
+  // em inglês sem as frases ainda: busca o en.js, com o mesmo ?v= daqui, e roda este arquivo de novo. Não veio (sem
+  // rede), segue em português
+  if (EN && !('TEXTOS_EN' in window)) {
+    const versao = new URL(/** @type {HTMLScriptElement} */ (document.currentScript).src).search;
+    const poe = (/** @type {string} */ arquivo, /** @type {() => void} */ depois) => {
+      const s = document.createElement('script');
+      s.src = arquivo + versao;
+      s.onload = depois;
+      s.onerror = () => {
+        /** @type {any} */ (window).TEXTOS_EN = {};
+        depois();
+      };
+      document.head.append(s);
+    };
+    poe('en.js', () => poe('app.js', () => {}));
+    return;
+  }
+  /** a frase na língua do aparelho. Escreve em português, solta entre aspas ou, com valores no meio, em crase com o diz
+   *  na frente: no en.js a chave é a mesma frase com {} no lugar de cada valor, e o inglês é outra frase com os {} na
+   *  mesma ordem, ou uma função dos valores (plural, ordem trocada). Frase sem inglês sai em português.
+   *  Não escapa nada: o que vem do banco passa por esc() antes, como em qualquer html daqui
+   *  @param {string | readonly string[]} frase @param {...any} valores @returns {string} */
+  const diz = (frase, ...valores) => {
+    const partes = typeof frase === 'string' ? [frase] : frase,
+      en = EN && EN[partes.join('{}')];
+    if (typeof en === 'function') return en(...valores);
+    return (typeof en === 'string' ? en.split('{}') : partes).reduce((t, p, i) => t + valores[i - 1] + p);
+  };
+  // o que já vem escrito no index.html
+  if (EN) {
+    document.documentElement.lang = 'en';
+    const textos = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
+    while (textos.nextNode()) {
+      const no = /** @type {Text} */ (textos.currentNode),
+        frase = no.data.trim();
+      if (frase in EN) no.data = no.data.replace(frase, () => diz(frase));
+    }
+    for (const attr of ['title', 'aria-label', 'placeholder'])
+      for (const el of document.querySelectorAll(`[${attr}]`)) {
+        const frase = el.getAttribute(attr) || '';
+        if (frase in EN) el.setAttribute(attr, diz(frase));
+      }
+  }
+  /** datas e horas: em inglês, do jeito do aparelho (3/25 ou 25/03) se ele também for em inglês */
+  const LOCALE = !EN ? 'pt-BR' : /^en\b/.test(navigator.language) ? navigator.language : 'en-GB';
+  // #endregion
   // #region config
   // ---------- config ----------
   const DB = 'https://racha-77bc7-default-rtdb.firebaseio.com';
   const API = 'https://tolisa-api.fernando-costa-fd0.workers.dev'; // o worker do aviso no celular (servidor/)
   const POLL_MS = 6000;
   const REDE_MS = 8000; // prazo de cada ida ao banco: rede engasgada no bar vira "Offline" em vez de prender o sync
-  const SEM_REDE = 'a rede não respondeu'; // o rodapé diz isso e não o erro cru (HTTP 401, "Failed to fetch"…)
+  const SEM_REDE = diz('a rede não respondeu'); // o rodapé diz isso e não o erro cru (HTTP 401, "Failed to fetch"…)
   const APERTO_VISITAS = 3; // o aperto dos itens só nas primeiras visitas, e nunca depois de abrir a lista
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // rodando na máquina: não conta visita
   const JA_ANOTADO_H = 12; // gasto com o mesmo valor e o mesmo pagante, anotado há menos que isso: o anotar pergunta se não é o mesmo
@@ -57,15 +124,15 @@
   // fica nele
   // o <script> do <head> do index.html faz a mesma conta antes da primeira pintura: mudou o NATAL, o ESCUROS ou o BARRA, mude lá
   const NATAL = [new Date(2026, 10, 1), new Date(2027, 0, 7)];
-  const TEMA = Date.now() >= NATAL[0].getTime() && Date.now() < NATAL[1].getTime() ? 'natal' : '';
+  const TEMA = !EN && Date.now() >= NATAL[0].getTime() && Date.now() < NATAL[1].getTime() ? 'natal' : '';
   const TEMAS = [
     ['', 'papel'],
     ['natal', 'natal'],
     ['neon', 'neon'],
     ['grafite', 'grafite'],
     ['auto', 'celular'],
-  ];
-  const CURRENCY = 'R$';
+  ].filter(([id]) => !EN || id !== 'natal'); // o natal é todo em português: as falas, o gorro no Ô do título
+  const CURRENCY = EN ? '' : 'R$'; // em inglês o valor vai sem moeda: serve pra qualquer país, e o banco não guarda qual é
 
   /** @returns {any} */
   const $ = (s) => document.querySelector(s);
@@ -523,7 +590,7 @@
       f.src = diva();
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BARRA[t]);
     const rotulo = document.querySelector('#temaBtn span');
-    if (rotulo) rotulo.textContent = `tema: ${nome}`;
+    if (rotulo) rotulo.textContent = diz`tema: ${diz(nome || '')}`;
   };
   /** o toque no tema: vai pro próximo da lista, e a nota se repinta com as cores de gente do tema novo */
   const trocaTema = () => {
@@ -556,7 +623,7 @@
   const sincronizou = () => {
     const d = new Date();
     setStatus(
-      `Sincronizado ${d.toLocaleDateString('pt-BR')} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`,
+      diz`Sincronizado ${d.toLocaleDateString(LOCALE)} ${d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}`,
     );
   };
   const roomUrl = (id) => `${DB}/rooms/${id}.json`;
@@ -719,7 +786,7 @@
         return;
       }
       if (e.notFound) return showLost();
-      setStatus('Offline · ' + SEM_REDE, true);
+      setStatus(diz`Offline · ${SEM_REDE}`, true);
     } finally {
       saving = false;
       terminou();
@@ -765,21 +832,24 @@
   // então quem lê um gasto passa por centavos(e), e só os formatadores abaixo dividem por 100
   /** @param {{ amount: number }} e */
   const centavos = (e) => Math.round(e.amount * 100);
-  /** 123456 → "1.234,56" (sem sinal: quem chama diz se deve ou recebe) */
+  /** 123456 → "1.234,56", ou "1,234.56" em inglês (sem sinal: quem chama diz se deve ou recebe) */
   const reais = (c) => {
     const [i, d] = (Math.abs(c) / 100).toFixed(2).split('.');
-    return i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + d;
+    return i.replace(/\B(?=(\d{3})+(?!\d))/g, EN ? ',' : '.') + (EN ? '.' : ',') + d;
   };
   /** 123456 → "R$ 1.234,56" */
-  const comSifrao = (c) => `${CURRENCY}\u00a0${reais(c)}`;
+  const comSifrao = (c) => (CURRENCY ? `${CURRENCY}\u00a0${reais(c)}` : reais(c));
+  /** o R$ dos valores em html; em inglês, nada */
+  const CIFRA = CURRENCY && `<span class="cur">${CURRENCY}</span>`;
   /** o mesmo, em html, com o R$ e o número em spans separados */
-  const valorHtml = (c) => `<span class="cur">${CURRENCY}</span><span class="num">${reais(c)}</span>`;
+  const valorHtml = (c) => `${CIFRA}<span class="num">${reais(c)}</span>`;
   /** o que a pessoa digitou → centavos (ou NaN). No teclado do celular o separador é
-   *  vírgula; aceita 12,50 e 1.234,56 além de 12.50 */
+   *  vírgula; aceita 12,50 e 1.234,56 além de 12.50. Em inglês, a vírgula é de milhar */
   const lerCentavos = (v) => {
     let s = String(v).trim().replace(/\s/g, '');
     if (!s) return NaN;
-    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    if (EN) s = s.replace(/,/g, '');
+    else if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
     return Math.round(parseFloat(s) * 100);
   };
   // #endregion
@@ -2193,7 +2263,7 @@
       return `<button class="ico ok${pi}" data-settle="${t.from}|${t.to}|${t.cents}" title="quitar">✔ paguei</button>`;
     };
     const valor = (t) =>
-      `<span class="cur">${CURRENCY}</span><a class="link num" style="color:inherit" title="copiar valor" data-copy-value="${reais(t.cents)}" role="button" tabindex="0">${reais(t.cents)}</a>`;
+      `${CIFRA}<a class="link num" style="color:inherit" title="copiar valor" data-copy-value="${reais(t.cents)}" role="button" tabindex="0">${reais(t.cents)}</a>`;
     // quem recebe também age: dá baixa no que recebeu por fora, e o cartão do recebi perdoa dívida pequena
     // (vira pagamento com o carimbo PERDOADO). O cobrar pisca como o ✔ paguei, linha atrás da linha;
     // depois da piscada o recebi brota de trás dele sem piscar, como o copiar pix sai de trás do ✔
@@ -2525,7 +2595,7 @@
   // o banco aceita qualquer número na hora, e o format lança RangeError fora das datas válidas: aí sai vazio
   /** @param {Intl.DateTimeFormatOptions} [opcoes] @returns {(t: number) => string} */
   const formatador = (opcoes) => {
-    const f = new Intl.DateTimeFormat('pt-BR', opcoes);
+    const f = new Intl.DateTimeFormat(LOCALE, opcoes);
     return (t) => {
       try {
         return f.format(t);
@@ -3884,7 +3954,7 @@
       imprime();
     }
     closeOverlay();
-    setStatus('Carregando…');
+    setStatus(diz('Carregando…'));
     // o aparelho tem o que o banco não tem (gasto anotado sem rede, o nome que faltava) ou o banco não veio:
     // aí o sync roda já; senão a sala acabou de chegar e o primeiro sync é o do poll
     let sobe = true;
@@ -3909,7 +3979,7 @@
         state = fresh(code);
         render();
       }
-      setStatus('Offline · ' + SEM_REDE, true);
+      setStatus(diz`Offline · ${SEM_REDE}`, true);
     }
     imprime();
     // o link veio com &quem=: o aparelho que ainda não é ninguém no evento já entra como essa pessoa
@@ -4049,13 +4119,14 @@
     const d = new Date(at),
       hoje = new Date(),
       dias = diasDesde(at);
-    if (Date.now() - at < 3600000) return 'agora';
-    if (dias <= 0) return 'hoje';
-    if (dias === 1) return 'ontem';
-    if (dias < 7) return `há ${dias} dias`;
-    if (dias < 35) return `há ${Math.round(dias / 7)} semana${Math.round(dias / 7) === 1 ? '' : 's'}`;
-    const mes = d.toLocaleDateString('pt-BR', { month: 'long' });
-    return d.getFullYear() === hoje.getFullYear() ? `em ${mes}` : `em ${mes} de ${d.getFullYear()}`;
+    if (Date.now() - at < 3600000) return diz('agora');
+    if (dias <= 0) return diz('hoje');
+    if (dias === 1) return diz('ontem');
+    if (dias < 7) return diz`há ${dias} dias`;
+    const semanas = Math.round(dias / 7);
+    if (dias < 35) return semanas === 1 ? diz('há 1 semana') : diz`há ${semanas} semanas`;
+    const mes = d.toLocaleDateString(LOCALE, { month: 'long' });
+    return d.getFullYear() === hoje.getFullYear() ? diz`em ${mes}` : diz`em ${mes} de ${d.getFullYear()}`;
   }
   /** a cópia do aparelho só sabe o que ele viu: a lista pergunta ao banco o updatedAt de cada evento
    * (um número por evento, nada de listar). O que mudou em outro aparelho vem inteiro (só esse evento)
@@ -5487,8 +5558,8 @@
       };
 
       // cabeçalho
-      const data = agora.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
-      const hora = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + 'H';
+      const data = agora.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: '2-digit' });
+      const hora = agora.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) + 'H';
       // o nome do app grande no topo, como o letreiro da nota; o resto segue na letra da máquina
       ctx.font = `64px 'VT323'`;
       ctx.textAlign = 'center';

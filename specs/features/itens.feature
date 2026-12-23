@@ -22,3 +22,10 @@ Funcionalidade: A linha dos itens
     E a linha dos itens diz "3 itens"
     Quando eu troco pra Mengla
     Então a linha dos itens diz "ver os 3 itens"
+
+  Cenário: cada item diz a minha parte
+    Dá pra ver de onde vem a minha conta sem dividir de cabeça nem perguntar no grupo.
+    Quando eu abro o evento como Júlia
+    E eu toco na linha dos itens
+    Então a minha parte no "Airbnb" é 102,00
+    E a minha parte no "Gasolina" é 34,00

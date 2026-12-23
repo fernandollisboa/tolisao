@@ -8,7 +8,7 @@
 *{box-sizing:border-box}
 html{background:var(--wood);overflow-x:hidden}
 /* a VT323 junta o "fl" numa letra só: o título virava "ﬂat broke" */
-html[lang="en"]{font-variant-ligatures:none}
+html[lang="en"] body{font-variant-ligatures:none}
 /* clip, não hidden: hidden num eixo força o outro a `auto`, e o body virava um
    scroller à parte — a ficha voando pra dentro punha uma segunda barra na tela.
    O hidden fica de reserva pra quem não conhece clip (Safari < 16). */

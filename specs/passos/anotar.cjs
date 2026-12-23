@@ -67,6 +67,7 @@ Then('a frase de como está dividido diz {string}', async ({ mundo }, txt) => {
 When('eu divido só com {gente}', async ({ mundo }, gente) => {
   await marcaSo(mundo, gente);
 });
+When('eu toco em "desmarcar todos"', async ({ mundo }) => { await mundo.p.getByRole('button', { name: 'desmarcar todos' }).click(); });
 When('eu anoto {string} e depois {string}, os dois de R$ {num} divididos igualmente', async ({ mundo }, a, b, valor) => {
   for (const desc of [a, b]) {
     const p = mundo.p; await p.click('#fab'); await p.waitForSelector('#sheet:not(.hidden)');

@@ -53,6 +53,18 @@ Funcionalidade: Anotar um gasto
     E eu anoto mesmo assim
     Então a lista tem 8 itens
 
+  Cenário: desmarcar todos e marcar só quem foi
+    Num rolê de muita gente, o Uber de dois não pede pra tirar os outros um por um.
+    Quando eu abro o evento como Lia
+    E eu toco no ✎
+    E eu preencho R$ 30,00 de "Uber"
+    E eu toco em "desmarcar todos"
+    Então a frase de como está dividido diz "Quem divide esse?"
+    Quando eu divido só com Lia e Mengla
+    E eu salvo
+    E eu toco no nome do "Uber"
+    Então o "Uber" mostra quem divide: "÷2 (Lia, Mengla)"
+
   Cenário: dividir em partes diferentes
     Quando eu abro o evento como Júlia
     E eu anoto "Janta" de R$ 42,84 com R$ 18,87 pra Lia e R$ 23,97 pra Mengla

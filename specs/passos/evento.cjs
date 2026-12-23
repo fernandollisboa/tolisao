@@ -39,6 +39,8 @@ Given('(que )o/a {word} tem a chave pix {string}', async ({ mundo }, quem, chave
 Given('que eu abro o site sem evento', async ({ mundo }) => { await mundo.abre({ semEvento: true }); });
 When('eu abro o evento como {word}', async ({ mundo }, quem) => { await mundo.abre({ quem }); });
 When('eu troco pra {word}', async ({ mundo }, quem) => { await mundo.souEu(quem); });
+// o inglês fica no aparelho, então basta o link uma vez
+When('eu abro o evento em inglês como {word}', async ({ mundo }, quem) => { await mundo.abre({ quem, link: `${mundo.link}&lang=en` }); });
 When('eu abro o evento como {word} em outro aparelho', async ({ mundo }, quem) => { await mundo.abre({ quem }); });
 When('eu recarrego a página', async ({ mundo }) => { await mundo.p.reload(); await mundo.p.waitForSelector('#app:not(.loading)'); });
 

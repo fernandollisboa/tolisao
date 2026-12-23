@@ -5,7 +5,7 @@
 <!-- o que a página pode carregar: só o próprio site, e fetch só pro Firebase, a API do aviso e o Cloudflare Web Analytics. Se um texto do banco
      escapasse do esc(), um <script> ou <img onerror> injetado não roda, e o tok do pix não sai pra fora.
      os sha256 são os dos dois <script> em linha (o do tema, no <head>, e o do fim da página): mexeu num, recalcule (o npm run regras avisa) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com 'sha256-yCCJd/inkjzZGJFosAS5FyEQ+QxPZV6jcycmqZPCzV0=' 'sha256-oxbEjb+xxby40MEJoNHmRKshdtbnpLu077ybyDW74OA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.firebaseio.com https://tolisa-api.fernando-costa-fd0.workers.dev https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com 'sha256-xJOFu5DYBuEgpGyB3lJi77XBskk2kyLDaUNKtwKWE4Y=' 'sha256-oxbEjb+xxby40MEJoNHmRKshdtbnpLu077ybyDW74OA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.firebaseio.com https://tolisa-api.fernando-costa-fd0.workers.dev https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>tô lisa · quem me deve?</title>
@@ -22,11 +22,15 @@
 (function () {
   const NATAL = [new Date(2026, 10, 1).getTime(), new Date(2027, 0, 7).getTime()];
   const BARRA = { '': '#6b4a2b', natal: '#123a2a', neon: '#0c0912', grafite: '#160f0b' };
-  let t = '';
+  let t = '',
+    ingles = false;
   try {
-    t = (JSON.parse(localStorage.getItem('tolisa') || '{}') || {}).tema || '';
+    const o = JSON.parse(localStorage.getItem('tolisa') || '{}') || {};
+    t = o.tema || '';
+    ingles = o.lang === 'en';
   } catch (e) {}
-  if (!t) t = Date.now() >= NATAL[0] && Date.now() < NATAL[1] ? 'natal' : '';
+  if (ingles && t === 'natal') t = 'papel'; // o natal é só em português
+  if (!t) t = !ingles && Date.now() >= NATAL[0] && Date.now() < NATAL[1] ? 'natal' : '';
   if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'neon' : '';
   if (!Object.prototype.hasOwnProperty.call(BARRA, t)) t = ''; // o 'papel' gravado, e o que não for tema
   const html = document.documentElement;
@@ -37,7 +41,7 @@
 })();
 </script>
 <script defer src="qr.js?v=20261019b"></script>
-<script defer src="app.js?v=20261223b"></script>
+<script defer src="app.js?v=20261223c"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">

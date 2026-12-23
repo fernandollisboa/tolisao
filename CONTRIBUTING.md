@@ -39,7 +39,7 @@ os testes são cucumber em português: a especificação fica em `specs/features
 - **dependência na API além do `wrangler` e do cucumber (só pra testar).** o `servidor/` é um Worker da Cloudflare em JS puro, testado em `node --test` (`servidor/test/`: protocolo, KV, cota, passkey, conta) e em cucumber só pro que quem recebe o aviso ou o dono sente (`cd servidor && npm ci && npm test` roda os dois); sobe sozinho pelo `servidor.yml` quando muda na `main`. o que ele faz está em `servidor/README.md`.
 - **build, bundler, framework.** tipo é JSDoc com `// @ts-check`.
 - **reescrita grande.** edição pequena em `app.js`/`style.css`. o formato é do prettier (`npm run formata`), não se discute.
-- **inglês na tela.** o rodapé fala como dona de boteco baiana.
+- **inglês na tela de quem lê português.** o rodapé fala como dona de boteco baiana. o app em inglês (flat broke) é outra língua inteira: frase nova na tela vai dentro do `diz('…')`, em português, e a versão em inglês no `en.js`, no mesmo PR. faltou, o `npm run unidade` diz qual.
 
 ## estilo
 

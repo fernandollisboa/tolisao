@@ -376,7 +376,12 @@ input.chip.nova{width:6.5em;flex:none;cursor:text;border-style:dashed;padding:2p
 .status{font-size:15px;color:var(--muted);text-transform:uppercase;text-align:center;margin-top:6px}
 /* o tema, no pé da nota: cada toque troca pro próximo */
 .tema{margin-top:8px;font-size:15px;text-transform:uppercase;display:flex;justify-content:center;align-items:center} #temaBtn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;cursor:pointer}
-.tema .sep{margin:0 8px;color:var(--ink2)} #privLink{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.tema .sep{margin:0 8px;color:var(--ink2)} :is(#privLink,#linguaBtn){display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+/* a bandeira é a da língua pra onde o toque leva; o fio em volta segura o branco no papel claro */
+.bandeira{box-shadow:0 0 0 1px var(--ink2)} html:not([lang=en]) .bandeira.br,html[lang=en] .bandeira.us{display:none}
+/* no celular estreito as três não cabem na linha: aperta, e no menor de todos a língua desce inteira */
+@media (max-width:374px){.tema .sep{margin:0 4px}}
+@media (max-width:340px){.tema{flex-wrap:wrap;row-gap:6px} .tema .sep:last-of-type{flex-basis:100%;height:0;overflow:hidden}}
 .status:empty{display:none}
 .status.err{color:var(--red)}
 .hidden{display:none !important}

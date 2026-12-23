@@ -45,7 +45,7 @@ export default [
   },
   // o site: script comum (sem módulo), navegador. innerHTML novo quebra o lint até alguém escrever por que é seguro
   {
-    files: ['app.js', 'qr.js', 'vai.js', 'admin/**/*.js', 'mesa/**/*.js'],
+    files: ['app.js', 'en.js', 'qr.js', 'vai.js', 'admin/**/*.js', 'mesa/**/*.js'],
     languageOptions: { sourceType: 'script', globals: { ...globals.browser } },
     plugins: { 'no-unsanitized': nounsanitized },
     rules: { 'no-unsanitized/property': ['error', escapa], 'no-unsanitized/method': ['error', escapa] },

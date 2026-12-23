@@ -22,14 +22,21 @@ export function doApp(nomes, antes = '', devolve = []) {
 const feitos = new Map();
 function recorta(nomes, antes, devolve) {
   const linhas = le('app.js').split('\n'),
-    fica = new Array(linhas.length).fill(false);
-  for (const nome of nomes) {
+    fica = new Array(linhas.length).fill(false),
+    todos = [...nomes];
+  // quase toda função fala com a pessoa: o diz e o R$ em html vêm junto sem ninguém pedir. O português é o de sempre;
+  // com um globalThis.TEXTOS_EN (o ingles.test.mjs põe), o recorte sai em inglês
+  antes = `const EN = globalThis.TEXTOS_EN || null, LOCALE = EN ? 'en-GB' : 'pt-BR';${antes}`;
+  for (let k = 0; k < todos.length; k++) {
+    const nome = todos[k];
     const ini = linhas.findIndex((l) => new RegExp(`^  (?:async )?(?:function ${nome}\\(|const ${nome} =)`).test(l));
     if (ini < 0) throw new Error(`não achei ${nome} no app.js`);
     // a declaração vai até a próxima linha que abre outra coisa no nível do IIFE (fecha-chave e fecha-parêntese são dela)
     let fim = ini + 1;
     while (fim < linhas.length && !/^ {2}[^\s}\])]/.test(linhas[fim])) fim++;
     for (let i = ini; i < fim; i++) fica[i] = true;
+    for (const junto of ['diz', 'CIFRA'])
+      if (!todos.includes(junto) && new RegExp(`\\b${junto}\\b`).test(linhas.slice(ini, fim).join('\n'))) todos.push(junto);
   }
   const codigo = linhas.map((l, i) => (fica[i] ? l : ''));
   codigo[0] = `(() => {${antes.replace(/\n/g, ' ')}`; // numa linha só, pro número da linha continuar certo

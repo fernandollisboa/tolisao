@@ -466,12 +466,6 @@
   })();
   const temGalera = () => GALERA || emTeste() || device().galeraOn === true;
   (() => {
-    // o ?foto virou o ?mesa: quem já tinha ligado a foto continua com ela (o fotoOn sai na mesma gravação)
-    if (device().fotoOn !== undefined)
-      mexe(DEVICE, (o) => {
-        o.mesaOn ??= o.fotoOn;
-        delete o.fotoOn;
-      });
     const q = new URLSearchParams(location.search);
     if (q.has('mesa')) setDevice('mesaOn', q.get('mesa') === '0' ? undefined : true);
   })();

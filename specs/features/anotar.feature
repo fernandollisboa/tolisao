@@ -28,10 +28,13 @@ Funcionalidade: Anotar um gasto
     Então a lista tem o "Cerveja" e o "Gelo"
 
   Cenário: o gasto anotado enquanto o anterior ainda grava sobe junto
-    Com a rede lenta, o segundo gasto ficava só no aparelho até a próxima volta da nota.
+    Com a rede lenta, o segundo gasto ficava só no aparelho até a próxima volta da nota,
+    e, com o celular guardado no bolso, nem isso.
     Dado que a rede tá lenta
     Quando eu abro o evento como Lia
     E eu anoto "Cerveja" e depois "Gelo", os dois de R$ 20,00 divididos igualmente
+    E eu guardo o celular no bolso
+    E a rede melhora
     E eu abro o evento como Fernando em outro aparelho
     Então a lista tem o "Cerveja" e o "Gelo"
 

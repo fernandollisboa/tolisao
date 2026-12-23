@@ -351,3 +351,24 @@ test('trocou de evento enquanto o quitei conferia: o pagamento não cai no outro
   );
   assert.deepEqual(ev.pagos(), []);
 });
+
+// o sync pedido no meio de outro roda de novo no fim (o deNovo). Aqui não tem poll, e a mudança vai pelo commit(), como
+// a edição e o apagar: o anotar não serve pra conferir, que o syncFresco() dele fica esperando e sobe o gasto sozinho (#490)
+test('o que mudou enquanto o anterior ainda gravava sobe junto, sem esperar o poll', async () => {
+  const ev = evento(),
+    bia = ev.aparelho('bia', 4);
+  const anota = (id) => {
+    bia.aba.state.expenses.push(gasto(id, 20, 'bia', ['ana', 'bia']));
+    bia.commit();
+  };
+  ev.banco.segura();
+  anota('cerveja');
+  while (!ev.banco.presas && !bia.aba.parado) await espera(1);
+  anota('gelo');
+  assert.equal(ev.banco.solta(), 1, 'a primeira gravação não ficou presa');
+  while (!bia.aba.parado) await espera(1);
+  assert.deepEqual(
+    ev.banco.arvore.rooms[ev.id].expenses.map((e) => e.id),
+    ['g1', 'cerveja', 'gelo'],
+  );
+});

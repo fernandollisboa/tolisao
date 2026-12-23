@@ -75,8 +75,6 @@ When('eu anoto {string} e depois {string}, os dois de R$ {num} divididos igualme
     if (desc === b) await p.click('#okBtn');
     await p.waitForSelector('#sheet', { state: 'hidden' });
   }
-  // rede lenta (o "a rede tá lenta"): a primeira gravação só volta agora, com os dois já anotados
-  if (mundo.banco.solta) expect(mundo.banco.solta(), 'o primeiro gasto nem chegou a ir pro banco').toBeGreaterThan(0);
 });
 Then('a aba igual fica marcada', async ({ mundo }) => {
   const aba = mundo.p.locator('#splitSeg [data-modo="equal"]'); await expect(aba).toHaveClass(/\bon\b/); await expect(aba).toHaveAttribute('aria-selected', 'true');
@@ -170,8 +168,14 @@ When('outro aparelho anota {string} de R$ {num} bem na hora que eu gravo o {stri
     return true;
   };
 });
-// rede lenta no bar: a gravação da sala só volta quando o passo seguinte soltar
-Given('que a rede tá lenta', async ({ mundo }) => { mundo.banco.segura(); });
+// rede lenta no bar: a gravação da sala só volta no "a rede melhora". A sala vai completa, como o app grava: sem o v e o
+// updatedAt ele regrava ela já na abertura, e era essa gravação que ficava presa, não a do primeiro gasto
+Given('que a rede tá lenta', async ({ mundo }) => { Object.assign(mundo.evento, { v: 2, updatedAt: AGORA - 86400000 }); mundo.banco.segura(); });
+When('a rede melhora', async ({ mundo }) => { expect(mundo.banco.solta(), 'nada tava indo pro banco').toBeGreaterThan(0); });
+// a aba escondida não faz o poll, que numa máquina lenta podia gravar o que o sync deixou pra trás antes do Então (#490)
+When('eu guardo o celular no bolso', async ({ mundo }) => {
+  await mundo.p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+});
 // o outro aparelho abre a nota do zero: o que ele vê é o que ficou gravado
 Then('a lista tem o {string} e o {string}', async ({ mundo }, a, b) => {
   for (const nome of [a, b]) await expect(item(mundo.p, nome)).toHaveCount(1);

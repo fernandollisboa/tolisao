@@ -118,19 +118,3 @@ jobs:
       - env:
           NEEDS: ${{ toJSON(needs) }}
         run: echo "$NEEDS" | jq -e 'all(.[]; .result == "success")'
-
-  # temporário, sai antes do merge: os prints do antes e do depois, em base64 no log
-  fotos:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --only-shell chromium
-      - run: git fetch -q --depth=1 origin main && git worktree add ../antes FETCH_HEAD && ln -s "$PWD/node_modules" ../antes/node_modules
-      - run: mkdir -p /tmp/fotos && node specs/_foto.cjs
-      - run: for f in /tmp/fotos/*.png; do echo "FOTO:$(basename $f)"; base64 -w 4000 $f; echo "FIM:$(basename $f)"; done

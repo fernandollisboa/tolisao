@@ -387,8 +387,9 @@ class ErroRpc extends Error {
   }
 }
 
-/** quem pode chamar de dentro de um navegador. O Claude chama do servidor dele, sem Origin @param {string} origem */
-const claudeOk = (origem) => origem === 'https://claude.ai' || origem === 'https://claude.com';
+/** quem mais pode chamar com Origin, além do site: o Claude. A doc dele avisa que servidor que confere Origin demais
+ * recusa os pedidos, sem dizer qual ele manda: valem os domínios dele @param {string} origem */
+const claudeOk = (origem) => /^https:\/\/([a-z0-9-]+\.)*(claude\.ai|claude\.com|anthropic\.com)$/.test(origem);
 
 /** o Mcp-Name pode vir em =?base64?…?= @param {string | null} v */
 function doCabecalho(v) {

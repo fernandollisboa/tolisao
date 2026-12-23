@@ -167,11 +167,23 @@ test('pedido torto leva erro, e o GET e o DELETE levam 405', async (t) => {
 test('o Origin do /mcp: o Claude e o site passam, outro site não; e as outras rotas não abrem pro Claude', async (t) => {
   const w = await novo(t);
   const ping = { jsonrpc: '2.0', id: 1, method: 'ping' };
-  for (const Origin of ['https://claude.ai', 'https://claude.com', 'https://tolisa.com.br', 'http://localhost:6274']) {
+  for (const Origin of [
+    'https://claude.ai',
+    'https://claude.com',
+    'https://api.anthropic.com',
+    'https://tolisa.com.br',
+    'http://localhost:6274',
+  ]) {
     const r = await w.rpc(ping, { Origin });
     assert.deepEqual([r.status, r.headers.get('Access-Control-Allow-Origin')], [200, Origin]);
   }
-  for (const Origin of ['https://mal.com', 'https://claude.ai.mal.com', 'null'])
+  for (const Origin of [
+    'https://mal.com',
+    'https://claude.ai.mal.com',
+    'https://malclaude.ai',
+    'http://claude.ai',
+    'null',
+  ])
     assert.equal((await w.rpc(ping, { Origin })).status, 403, Origin);
   assert.equal((await w.pede('/chave', { metodo: 'GET', origem: 'https://claude.ai' })).status, 403);
 });

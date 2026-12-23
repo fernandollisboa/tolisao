@@ -152,11 +152,16 @@ const avisos = (modo, f) =>
   });
 const lista = (x) =>
   (Array.isArray(x) ? x : x && typeof x === 'object' ? Object.values(x) : []).filter((v) => v && typeof v === 'object');
+// a língua do aparelho, que a página guarda na gaveta ({ sala: 'lingua', lang }). O en.js é das telas; aqui são só estas
+// frases, uma do lado da outra
+let ingles = false;
+const diz = (pt, en) => (ingles ? en : pt);
 const reais = (c) => {
-  const [i, d] = (Math.abs(c) / 100).toFixed(2).split('.');
-  return 'R$ ' + i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + d;
+  const [i, d] = (Math.abs(c) / 100).toFixed(2).split('.'),
+    milhar = (sep) => i.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+  return diz(`R$ ${milhar('.')},${d}`, `${milhar(',')}.${d}`);
 };
-const juntos = (ns) => (ns.length > 1 ? ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1] : ns[0]);
+const juntos = (ns) => (ns.length > 1 ? ns.slice(0, -1).join(', ') + diz(' e ', ' and ') + ns[ns.length - 1] : ns[0]);
 /** o que caiu pra mim num evento desde o último aviso: { texto, code } ou null.
  *  de passagem, refaz a bolinha (contas.n), guarda o mêsversário de uma dívida comigo (contas.niver)
  *  e a cobrança de evento parado (contas.cobra) */
@@ -182,12 +187,16 @@ async function novidade(a, contas) {
     // a diva cobra sozinha: a API manda push pra quem tem a receber em evento parado. se nenhum pagamento
     // novo explicar o push, o aviso é a cobrança do primeiro evento parado em que me devem
     const meus = st.filter((t) => t.to === a.me),
-      quem = meus.map((t) => nome(t.from));
+      quem = meus.map((t) => nome(t.from)),
+      devem = meus.reduce((s, t) => s + t.c, 0);
     if (!contas.cobra && meus.length && agora - (+sala.updatedAt || agora) >= PARADO_MS)
       contas.cobra = {
         code: a.code,
         tag: 'cobra:' + a.code,
-        texto: `🧾 ${juntos(quem)} te deve${quem.length > 1 ? 'm' : ''} ${reais(meus.reduce((s, t) => s + t.c, 0))}${evento}. bora cobrar?`,
+        texto: diz(
+          `🧾 ${juntos(quem)} te deve${quem.length > 1 ? 'm' : ''} ${reais(devem)}${evento}. bora cobrar?`,
+          `🧾 ${juntos(quem)} owe${quem.length > 1 ? '' : 's'} you ${reais(devem)}${evento}. time to ask?`,
+        ),
       };
     // a API manda push no mêsversário de uma dívida comigo: a dívida conta do último gasto em que o devedor entrou
     // (o aniversario() do app.js). O toque abre a cobrança dele; o que já avisou não avisa de novo (a.nivers)
@@ -199,7 +208,9 @@ async function novidade(a, contas) {
       const at = Math.max(0, ...gastos.filter((e) => membros(e).includes(t.from)).map((e) => e.at)),
         n = at && ultimoNiver(at, agora);
       if (!n || hoje - n.dia >= NIVER_PRAZO * DIA || ja.includes(`${t.from}:${n.dia}`)) continue;
-      const idade = n.meses ? `${n.meses} ${n.meses > 1 ? 'meses' : 'mês'}` : `${NIVER_DIAS} dias`,
+      const idade = n.meses
+          ? `${n.meses} ${n.meses > 1 ? diz('meses', 'months') : diz('mês', 'month')}`
+          : `${NIVER_DIAS} ${diz('dias', 'days')}`,
         ehHoje = n.dia === hoje;
       contas.niver = {
         a,
@@ -207,7 +218,10 @@ async function novidade(a, contas) {
         code: a.code,
         cobra: t.from,
         tag: `niver:${a.code}:${t.from}`,
-        texto: `🎂 ${ehHoje ? 'hoje ' : ''}a dívida de ${nome(t.from)} ${ehHoje ? 'faz' : 'fez'} ${idade}: ${reais(t.c)}${evento}. toca pra cobrar 💅`,
+        texto: diz(
+          `🎂 ${ehHoje ? 'hoje ' : ''}a dívida de ${nome(t.from)} ${ehHoje ? 'faz' : 'fez'} ${idade}: ${reais(t.c)}${evento}. toca pra cobrar 💅`,
+          `🎂 ${nome(t.from)}'s debt ${ehHoje ? 'is' : 'turned'} ${idade} old${ehHoje ? ' today' : ''}: ${reais(t.c)}${evento}. tap to ask 💅`,
+        ),
       };
       break;
     }
@@ -234,7 +248,7 @@ async function novidade(a, contas) {
     const quem = [...new Set(pra.map((e) => nome(e.payer)))];
     return {
       code: a.code,
-      texto: `💸 ${juntos(quem)} ${quem.length > 1 ? 'te pagaram' : 'te pagou'} ${soma(pra)}${evento}`,
+      texto: `💸 ${juntos(quem)} ${diz(quem.length > 1 ? 'te pagaram' : 'te pagou', 'paid you')} ${soma(pra)}${evento}`,
     };
   }
   // o perdão avisa quem devia
@@ -243,7 +257,7 @@ async function novidade(a, contas) {
     const quem = [...new Set(perdoes.map((e) => nome(recebe(e))))];
     return {
       code: a.code,
-      texto: `🙏 ${juntos(quem)} ${quem.length > 1 ? 'perdoaram' : 'perdoou'} teus ${soma(perdoes)}${evento}`,
+      texto: `🙏 ${juntos(quem)} ${diz(quem.length > 1 ? 'perdoaram teus' : 'perdoou teus', 'forgave your')} ${soma(perdoes)}${evento}`,
     };
   }
   // o gasto novo avisa quem divide (com a parte dele) e quem pagou
@@ -253,15 +267,25 @@ async function novidade(a, contas) {
     (e) => e.kind === undefined && !fora.has(e.id) && (membros(e).includes(a.me) || e.payer === a.me),
   );
   if (gastos.length) {
-    const quem = [...new Set(gastos.map((e) => String(e.by || 'alguém').slice(0, 30)))],
-      anotou = quem.length > 1 ? 'anotaram' : 'anotou';
+    const quem = [...new Set(gastos.map((e) => String(e.by || diz('alguém', 'someone')).slice(0, 30)))],
+      anotou = diz(quem.length > 1 ? 'anotaram' : 'anotou', 'added');
     if (gastos.length > 1)
-      return { code: a.code, texto: `🧾 ${juntos(quem)} ${anotou} ${gastos.length} gastos com você${evento}` };
+      return {
+        code: a.code,
+        texto: `🧾 ${juntos(quem)} ${anotou} ${gastos.length} ${diz('gastos com você', 'expenses with you')}${evento}`,
+      };
     const e = gastos[0],
-      oque = e.desc ? String(e.desc).slice(0, 40) : 'um gasto';
+      oque = e.desc ? String(e.desc).slice(0, 40) : diz('um gasto', 'an expense');
     if (e.payer === a.me)
-      return { code: a.code, texto: `🧾 ${quem[0]} anotou ${oque} (${soma([e])}), que você pagou${evento}` };
-    return { code: a.code, texto: `🧾 ${quem[0]} anotou ${oque}: tua parte é ${reais(parte(e, a.me, ids))}${evento}` };
+      return {
+        code: a.code,
+        texto: `🧾 ${quem[0]} ${anotou} ${oque} (${soma([e])}), ${diz('que você pagou', 'paid by you')}${evento}`,
+      };
+    const minha = reais(parte(e, a.me, ids));
+    return {
+      code: a.code,
+      texto: `🧾 ${quem[0]} ${anotou} ${oque}: ${diz('tua parte é', 'your share is')} ${minha}${evento}`,
+    };
   }
   return null;
 }
@@ -349,6 +373,7 @@ self.addEventListener('push', (e) =>
         const todos = await avisos('readonly', (s) => s.getAll()),
           bol = todos.find((a) => a.sala === 'bolinha'),
           contas = { eu: { ...(bol && bol.eu) }, n: {} };
+        ingles = todos.some((a) => a.sala === 'lingua' && a.lang === 'en');
         for (const a of todos) if ((aviso = await novidade(a, contas).catch(() => null))) break;
         aviso = aviso || contas.niver || contas.cobra || null;
         // o mêsversário avisado fica anotado no evento: o próximo push conta o da próxima dívida
@@ -382,7 +407,12 @@ self.addEventListener('push', (e) =>
       } catch {}
       // o navegador exige uma notificação por push: sem achar o pagamento nem a cobrança, vai a genérica, que não afirma
       // nada (push de inscrição velha, de evento que o aparelho já esqueceu, também cai aqui)
-      let { texto = 'tem novidade no tô lisa', code = '', tag = 'pago:' + code, cobra = '' } = aviso || {};
+      let {
+        texto = diz('tem novidade no tô lisa', "there's news on flat broke"),
+        code = '',
+        tag = 'pago:' + code,
+        cobra = '',
+      } = aviso || {};
       // o botão de testar do admin guardou a hora do toque ({ sala: 'teste', em }): o aviso diz quanto demorou e conta pra página
       const teste = await avisos('readonly', (s) => s.get('teste')).catch(() => null);
       if (teste && typeof teste.em === 'number' && Date.now() - teste.em < 10 * 60 * 1000) {
@@ -393,7 +423,7 @@ self.addEventListener('push', (e) =>
         for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
           c.postMessage({ teste: ms, texto });
       }
-      await self.registration.showNotification('tô lisa', {
+      await self.registration.showNotification(diz('tô lisa', 'flat broke'), {
         body: texto,
         icon: 'ficha-192.png',
         tag,

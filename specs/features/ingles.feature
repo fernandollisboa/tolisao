@@ -23,3 +23,9 @@ Funcionalidade: O app em inglês
     Quando eu abro o evento em inglês como Lia
     E eu quito a primeira linha de Minha conta
     Então o pagamento "Lia → Fernando" está carimbado "PAID"
+
+  Cenário: o link em inglês abre em inglês pra quem nunca escolheu, e o pé da nota troca
+    Quando eu abro o endereço "en/?evento=bailedamada"
+    Então o pé da nota diz "theme: paper"
+    Quando eu troco a língua no pé da nota
+    Então o pé da nota diz "tema: papel"

@@ -28,3 +28,4 @@ fiado
 c
 pago
 quitado
+en

@@ -27,7 +27,7 @@ Funcionalidade: A linha dos itens
     Cada item diz a minha parte, e a soma fecha com o que Minha conta diz: dá pra conferir sem perguntar no grupo.
     Quando eu abro o evento como Júlia
     E eu toco na linha dos itens
-    Então o "Airbnb" diz "minha parte 102,00"
+    Então a minha parte no "Airbnb" é 102,00
     E o fim da lista fecha a minha conta:
       | o quê       | valor     |
       | minha parte | 136,00    |

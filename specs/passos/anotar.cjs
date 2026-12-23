@@ -131,6 +131,7 @@ Then('o {string} aparece riscado, apagado por {word}', async ({ mundo }, nome, q
   await expect(r.locator('.small')).toContainText(`apagado por ${quem}`);
 });
 Then('o fim da lista diz {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#goneToggle')).toHaveText(txt); });
+Then('a minha parte no {string} é {word}', async ({ mundo }, nome, valor) => { await expect(item(mundo.p, nome).locator('.small')).toContainText(`minha parte ${valor}`); });
 Then('o fim da lista fecha a minha conta:', async ({ mundo }, tabela) => {
   const limpo = t => t.replace(/\s+/g, ' ').trim();
   await expect.poll(() => mundo.p.locator('#deOnde .row').evaluateAll(ls => ls.map(l => [l.querySelector('.l').textContent, l.querySelector('.v').textContent])))

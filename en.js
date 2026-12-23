@@ -292,6 +292,36 @@
   'copiar link do evento': 'copy the event link',
   'marcar todos': 'tick everyone',
 
+  // ---------- o zap e o aniversário da dívida ----------
+  '1 dia': '1 day',
+  '{} dias': '{} days',
+  '1 mês': '1 month',
+  '{} meses': '{} months',
+  '1 ano': '1 year',
+  '{} anos': '{} years',
+  '🎂 hoje a dívida completa 1 semana. já saiu da maternidade 🏥':
+    '🎂 the debt is 1 week old today. it just left the maternity ward 🏥',
+  '🎂 hoje a dívida completa {}': '🎂 the debt is {} old today',
+  '🎂🎉 hoje a dívida faz 1 aninho! já anda, já fala, só não se paga':
+    "🎂🎉 the debt turns 1 today! it walks, it talks, it just won't pay itself",
+  '🎂 hoje é mêsversário da dívida: {}': '🎂 today the debt is exactly {} old',
+  '. já tá comendo papinha 🥣': ". it's on solid food now 🥣",
+  '. já tá na escolinha 🎒': '. it starts preschool soon 🎒',
+  '✅ {}, te paguei {} do *{}* 👍': '✅ {}, I paid you {} for *{}* 👍',
+  acerto: 'the tab',
+  '🎉 tá tudo quitado no *{}*!': '🎉 *{}* is all settled!',
+  '💅 meu bem, o *{}* faz {} dias e tem {} pendurado. fiado tem limite, viu?':
+    '💅 darling, *{}* is {} days old and still has {} hanging. a tab has its limits, you know',
+  '👀 lembra do *{}*? faz {} dias e ainda tem {} pendurado…':
+    "👀 remember *{}*? it's been {} days and {} is still hanging…",
+  '🧾 acerto do *{}*': '🧾 the tab for *{}*',
+  '👉 pra *{}*': '👉 to *{}*',
+  'tudo aqui 👉 {}': 'all here 👉 {}',
+  rolê: 'the bill',
+  '🍻 bora rachar o *{}*? cada um anota o que pagou e a conta sai sozinha 👉 {}':
+    "🍻 let's split *{}*: everyone adds what they paid and the math does itself 👉 {}",
+  English: 'português',
+
   // ---------- listas: não são tradução uma a uma, cada língua tem as suas ----------
   // os exemplos que passam no campo do nome do evento
   EXEMPLOS_ANO: [
@@ -315,5 +345,103 @@
     "dan's birthday",
     'book club',
     'the big move',
+  ],
+  // as falas da diva no rodapé: o mesmo tom de dona de boteco, com piada que existe em inglês
+  SIGNOFF: {
+    owe: [
+      'Pay up, darling.',
+      'No tabs today. Maybe tomorrow, love.',
+      "I don't take checks, honey.",
+      "Closing the app won't pay the tab.",
+      'You drank it, you pay it, sweetheart.',
+      'Cash, card, kidney. I am flexible.',
+      'Flat broke? Pay anyway, darling.',
+      'In debt and ordering another? Bold.',
+      'Pay now, the group is already planning the next one.',
+      'Your wallet called. It says stop hiding.',
+      'Venmo exists, darling. So do I.',
+      'I never forget a face. Or an amount.',
+    ],
+    owed: [
+      'Ask for it, darling. No shame.',
+      "Asking isn't rude. Forgetting is.",
+      'No interest. For now.',
+      'A tab runs on trust. Trust has a due date.',
+      'Good fences, good neighbors. Paid tabs, good friends.',
+      'You write it down, I collect it.',
+      'My little notebook never forgets, honey.',
+      'I am sitting right here until they pay.',
+      'Ask nicely. But ask.',
+      'Flat broke, but technically rich.',
+      'Even my patience has a credit limit.',
+      'Whoever owes me, pays me. Simple.',
+    ],
+    even: [
+      "You're clean. Have a seat.",
+      'Clean slate, love.',
+      'Thanks, darling!',
+      'Nothing in the notebook, honey.',
+      'Flat broke, but debt free.',
+      'Go on, order another one.',
+      'Good name at the bar, angel.',
+      'Owes nobody, chases nobody. A rare bird.',
+    ],
+    all: [
+      "Everyone's square. Hallelujah!",
+      'Nobody owes anybody. A miracle!',
+      'All settled. Shall we start another, darling?',
+      'Empty notebook. Bless you all.',
+      'Everybody paid. Who would have thought.',
+      'No tabs left hanging. Close the book.',
+      'Pull down the shutters, it is all paid.',
+    ],
+    none: [
+      'Thanks, darling!',
+      'Come back soon, sweetheart!',
+      'Open until the last one pays.',
+      'Sit down, love, make yourself at home.',
+      "Tell me who you are and I'll show you the tab.",
+      'No name, no tab, honey.',
+      'Come on in, the beer is cold.',
+    ],
+  },
+  // o recado do perdão no zap: (nome, valor, evento)
+  PERDOES: [
+    (n, v, ev) => `🙏 ${n}, I forgive the ${v} from *${ev}*. clean name in the notebook ✨`,
+    (n, v, ev) => `🕊️ ${n}, let the ${v} from *${ev}* go: debt forgiven 💖`,
+    (n, v, ev) => `🕊️ ${n}, let the ${v} from *${ev}* go: debt forgiven 💖`,
+    (n, v, ev) => `💅 ${n}, I don't get out of bed for ${v}. we're good on *${ev}*`,
+    (n, v, ev) => `😇 ${n}, the ${v} from *${ev}* is on me 🎁`,
+  ],
+  // a cobrança no zap, no tom da idade da dívida: (nome, valor, quem recebe, evento)
+  COBRANCAS: [
+    {
+      ate: 7,
+      frases: [
+        (n, v, eu, ev) => `💅 ${n}, not asking, just reminding: ${v} to ${eu} for *${ev}*`,
+        (n, v, eu, ev) => `🍻 ${n}, *${ev}* was great, right? just ${v} to ${eu} to go`,
+        (n, v, eu, ev) => `🧾 ${n}, the notebook of *${ev}* says ${v} to ${eu}`,
+        (n, v, eu, ev) => `🙂 ${n}, no pressure (well, a little): ${v} to ${eu} for *${ev}*`,
+        (n, v, eu, ev) => `🧮 ${n}, I redid the math for *${ev}* and it's still ${v} to ${eu}`,
+        (n, v, eu, ev) => `📌 ${n}, just so it doesn't slip your mind: ${v} to ${eu} for *${ev}*`,
+      ],
+    },
+    {
+      ate: 30,
+      frases: [
+        (n, v, eu, ev) => `🙈 ${n}, I hate to be that person, but it's ${v} to ${eu} for *${ev}*`,
+        (n, v, eu, ev) => `👀 ${n}, me again: ${v} to ${eu} for *${ev}*`,
+        (n, v, eu, ev) => `😇 ${n}, I know you didn't forget, but it's ${v} to ${eu} for *${ev}*`,
+      ],
+    },
+    {
+      ate: Infinity,
+      frases: [
+        (n, v, eu, ev) => `🥲 ${n}, I'm flat broke, send help: ${v} to ${eu} for *${ev}*`,
+        (n, v, eu, ev) => `😭 ${n}, my bank balance is a horror movie: ${v} to ${eu} for *${ev}*`,
+        (n, v, eu, ev) => `🕯️ ${n}, I lit a candle for the ${v} from *${ev}* to find its way back to ${eu}`,
+        (n, v, eu, ev) => `🥀 ${n}, it's instant noodles until payday: ${v} to ${eu} for *${ev}*`,
+      ],
+    },
   ],
 };

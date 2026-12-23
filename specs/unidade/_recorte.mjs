@@ -44,16 +44,22 @@ function recorta(nomes, antes, devolve) {
   return new vm.Script(codigo.join('\n'), { filename: path.join(raiz, 'app.js') });
 }
 
-/** o sw.js inteiro, com um `self` de mentira (no topo ele só registra os eventos), e as funções da conta */
-export function doSw() {
+/** o sw.js inteiro, com um `self` de mentira (no topo ele só registra os eventos), e as funções da conta. Quem testa o
+ *  texto do aviso passa a `sala` que o banco devolve: a novidade() lê ela e escreve na gaveta, que aqui não guarda nada */
+export function doSw(sala = null) {
   const self = { addEventListener() {} };
+  const nada = {};
+  const loja = { put: () => nada, get: () => nada },
+    db = { close() {}, transaction: () => { const t = { objectStore: () => loja }; queueMicrotask(() => t.oncomplete()); return t; } };
+  const indexedDB = { open: () => { const p = { result: db }; queueMicrotask(() => p.onsuccess()); return p; } };
+  const fetch = async () => ({ ok: true, json: async () => sala });
   const f = vm.runInThisContext(
-    `(function (self) {${le('sw.js')}\nreturn { acerto, partesDe, semMigalha, ultimoNiver };\n})`,
+    `(function (self, indexedDB, fetch) {${le('sw.js')}\nreturn { acerto, partesDe, semMigalha, ultimoNiver, novidade, emIngles: (sim) => { ingles = sim; } };\n})`,
     {
       filename: path.join(raiz, 'sw.js'),
     },
   );
-  return f(self);
+  return f(self, indexedDB, fetch);
 }
 
 /** as regras do banco, pra conferir o clean() contra o .validate */

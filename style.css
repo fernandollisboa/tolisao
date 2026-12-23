@@ -7,6 +7,8 @@
   --placa:#fffdf6;--placaSombra:#fffdf6;--apagado:#b5a69b;--vidro:#a99b91;--ponta:#1d1411}
 *{box-sizing:border-box}
 html{background:var(--wood);overflow-x:hidden}
+/* a VT323 junta o "fl" numa letra só: o título virava "ﬂat broke" */
+html[lang="en"]{font-variant-ligatures:none}
 /* clip, não hidden: hidden num eixo força o outro a `auto`, e o body virava um
    scroller à parte — a ficha voando pra dentro punha uma segunda barra na tela.
    O hidden fica de reserva pra quem não conhece clip (Safari < 16). */
@@ -358,7 +360,7 @@ input::placeholder{color:#9a8a6a;text-transform:uppercase}
 .campoEx.anda input::placeholder{color:transparent}
 .campoEx.anda input:placeholder-shown + .exemplo{display:flex}
 .campoEx .janela{flex:1;min-width:0;overflow:hidden}
-.campoEx .exemplo:before{content:"ex:\a0"}
+.campoEx .exemplo:before{content:"ex:\a0"} html[lang="en"] .campoEx .exemplo:before{content:"e.g.\a0"}
 .campoEx .trilho{display:inline-block}
 .campoEx .trilho:before{content:attr(data-t)}
 form{display:grid;gap:10px}

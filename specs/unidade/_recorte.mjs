@@ -24,7 +24,7 @@ function recorta(nomes, antes, devolve) {
   const linhas = le('app.js').split('\n'),
     fica = new Array(linhas.length).fill(false),
     todos = [...nomes];
-  // quase toda função fala com a pessoa: o diz e o R$ em html vêm junto sem ninguém pedir. O português é o de sempre;
+  // quase toda função fala com a pessoa: o diz, o R$ em html e o "3 pessoas" vêm junto sem ninguém pedir. O português é o de sempre;
   // com um globalThis.TEXTOS_EN (o ingles.test.mjs põe), o recorte sai em inglês
   antes = `const EN = globalThis.TEXTOS_EN || null, LOCALE = EN ? 'en-GB' : 'pt-BR';${antes}`;
   for (let k = 0; k < todos.length; k++) {
@@ -35,7 +35,7 @@ function recorta(nomes, antes, devolve) {
     let fim = ini + 1;
     while (fim < linhas.length && !/^ {2}[^\s}\])]/.test(linhas[fim])) fim++;
     for (let i = ini; i < fim; i++) fica[i] = true;
-    for (const junto of ['diz', 'CIFRA'])
+    for (const junto of ['diz', 'CIFRA', 'quantos'])
       if (!todos.includes(junto) && new RegExp(`\\b${junto}\\b`).test(linhas.slice(ini, fim).join('\n'))) todos.push(junto);
   }
   const codigo = linhas.map((l, i) => (fica[i] ? l : ''));

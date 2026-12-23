@@ -10,7 +10,10 @@ import { doApp } from './_recorte.mjs';
 const le = (f) => fs.readFileSync(path.join(import.meta.dirname, '..', '..', f), 'utf8');
 const window = {};
 vm.runInThisContext(`(function (window) {${le('en.js')}\n})`, { filename: 'en.js' })(window);
-const EN = window.TEXTOS_EN;
+// em maiúscula, as listas que cada língua tem a sua (EXEMPLOS_ANO): não são frase por frase
+const TUDO = window.TEXTOS_EN,
+  ehLista = (chave) => /^[A-Z_]+$/.test(chave) && typeof TUDO[chave] !== 'string',
+  EN = Object.fromEntries(Object.entries(TUDO).filter(([k]) => !ehLista(k)));
 
 /** onde acaba o texto que abre em `i` (aspas ou crase), pulando o que tem dentro de cada ${} */
 const fecha = (js, i) => {
@@ -79,7 +82,7 @@ test('nenhuma frase do en.js sobrou, e cada uma usa os mesmos valores', () => {
 
 /** as mesmas funções do app, com o aparelho em inglês */
 const emIngles = (nomes, ...resto) => {
-  globalThis.TEXTOS_EN = EN;
+  globalThis.TEXTOS_EN = TUDO;
   try {
     return doApp(nomes, ...resto);
   } finally {

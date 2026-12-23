@@ -105,6 +105,11 @@ Then('baixa a imagem {string}', async ({ mundo }, nome) => {
   expect(fs.readFileSync(arq).subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
 });
 
+Then('a minha linha diz que eu devo {string}, só com o botão {string}', async ({ mundo }, valor, botao) => {
+  const linha = mundo.p.locator('#mineRows .row.sub').first();
+  await expect(linha.locator('.v')).toHaveText(valor);
+  await expect(linha.locator('button')).toHaveText([botao]);
+});
 Then('os botões da minha linha são {string} e {string}', async ({ mundo }, um, outro) => {
   await mundo.p.waitForSelector('#mineRows [data-pix]', { timeout: 8000 });
   expect(await mundo.p.$$eval('#mineRows .dupla > button', l => l.map(b => b.textContent.trim()))).toEqual(expect.arrayContaining([um, outro]));

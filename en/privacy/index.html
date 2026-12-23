@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- o aviso de privacidade em inglês: a tradução do admin/privacidade/, que é o que vale. Mudou lá, mude aqui -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>flat broke · privacy</title>
+<link rel="icon" type="image/png" href="../../ficha-192.png">
+<style>
+@font-face{font-family:'VT323';src:url(../../fonts/vt323.woff2) format('woff2');font-display:swap}
+:root{--wood:#6b4a2b;--paper:#f6efdc;--ink:#222;--ink2:#6a5a3c;--amber:#8f5600}
+@media (prefers-color-scheme:dark){:root{--wood:#160f0b;--paper:#1d1a17;--ink:#efe6d4;--ink2:#a69a88;--amber:#f0a640}}
+*{box-sizing:border-box}
+html{background:var(--wood)}
+body{margin:0;min-height:100vh;color:var(--ink);font:20px/1.35 'VT323',ui-monospace,monospace;font-variant-ligatures:none;padding:28px 16px 48px;background:var(--wood)}
+main{position:relative;background:var(--paper);max-width:560px;margin:0 auto;padding:22px 20px 30px;box-shadow:0 14px 30px rgba(0,0,0,.35)}
+main:before,main:after{content:"";position:absolute;left:0;right:0;height:14px;background:linear-gradient(135deg,transparent 7px,var(--paper) 7px) 0 0/14px 14px,linear-gradient(-135deg,transparent 7px,var(--paper) 7px) 7px 0/14px 14px;background-repeat:repeat-x}
+main:before{top:-13px}main:after{bottom:-13px;transform:scaleY(-1)}
+h1{text-align:center;font-size:40px;margin:0;letter-spacing:2px;text-transform:uppercase;font-weight:normal}
+h2{text-align:center;font-size:20px;letter-spacing:1px;margin:0 0 8px;text-transform:uppercase;font-weight:normal}
+.c{text-align:center}.muted{color:var(--ink2)}
+.hr{border-top:2px dashed var(--ink2);margin:18px 0}
+p{margin:6px 0}
+ul{margin:6px 0;padding-left:22px}
+li{margin:4px 0}
+a{color:var(--amber);text-underline-offset:3px}
+b{font-weight:normal;color:var(--amber)}
+</style>
+</head>
+<body>
+<main>
+  <h1>flat broke</h1>
+  <div class="c muted">privacy · updated Dec 23, 2026</div>
+  <div class="hr"></div>
+
+  <p>flat broke is the English version of <a href="../../">tô lisa</a>. It splits expenses between friends with no
+    sign-up: nobody gives an email, a phone number or a password. Still, a few things are stored so the math works. Here
+    is what, why, where, who sees it and how to ask for it to be deleted.</p>
+  <p>The site and this data are looked after by <b>Fernando Lisboa</b>, a private individual in Brazil, with no company
+    behind it. Contact: <a href="mailto:tolisamesmo@gmail.com">tolisamesmo@gmail.com</a>.</p>
+
+  <div class="hr"></div>
+  <h2>*** what is stored ***</h2>
+  <ul>
+    <li><b>In the event:</b> its name, the names (or nicknames) of the people in it, the expenses (what, how much, who
+      paid, split between whom) and the payments marked, with who added each one.</li>
+    <li><b>The pix key</b> someone added to get paid, in the Portuguese version (pix is Brazil's instant payment system):
+      a tax ID, phone, email or random key. Anyone with the event link can see it.</li>
+    <li><b>Phone notifications</b>, if you turn them on: the address your browser gives for sending them, plus the event
+      and who you are in it. It is not your phone number.</li>
+    <li><b>The photo of the bill</b>, when someone takes one to split by item (being tested). It may show a tax ID or a
+      name on a card: crop it first if you like.</li>
+    <li><b>Saving with your fingerprint</b>, if you use it (being tested): the links to the events on that device and who
+      you are in each one, so you can open them on another.</li>
+    <li><b>The visit count:</b> how many devices opened the site each day, just the number. And cookie-free traffic
+      statistics (Cloudflare Web Analytics), which get the address opened (with the event link, if there is one), the
+      browser and the IP, but do not know who you are.</li>
+    <li><b>On your device:</b> who you are in each event, the events you opened, the theme, the language and your
+      preferences. This only leaves the device if you turn on notifications or the fingerprint.</li>
+  </ul>
+
+  <div class="hr"></div>
+  <h2>*** what for ***</h2>
+  <ul>
+    <li>Doing the math and showing who owes who.</li>
+    <li>Notifying whoever turned notifications on: new expenses, payments and an automatic reminder to ask for the money
+      (15 days into the debt, then every month, and every week if the event sits still with money owed).</li>
+    <li>Counting visits and, when someone asks, finding a lost event or handling a deletion request.</li>
+  </ul>
+  <p class="muted">The math and the notifications exist because you asked for them. The reminder, the statistics and a
+    name typed by someone else rest on the legitimate interest of making the split work. Don't want it? Just ask.</p>
+
+  <div class="hr"></div>
+  <h2>*** who sees it ***</h2>
+  <ul>
+    <li><b>Whoever has the event link</b> sees everything in the event, and can add and change things too. The link is the
+      password and it can't be changed: only share it with the people involved. If it leaks, ask for the event to be
+      deleted.</li>
+    <li><b>The site owner</b> can read the database and open any event, including through links saved with the
+      fingerprint, to fix problems, find lost events and answer requests. It is never sold, lent or used for
+      advertising.</li>
+    <li><b>The services that store and deliver the site</b> (Google/Firebase, Cloudflare, GitHub and your phone's
+      notification service) get only what they need to work. No ads and no third-party cookies.</li>
+  </ul>
+
+  <div class="hr"></div>
+  <h2>*** where it is kept ***</h2>
+  <ul>
+    <li>Events, pix keys, photos of bills and the visit count: on Google's Firebase, in the United States.</li>
+    <li>Phone notifications, saving with your fingerprint and the traffic statistics: on Cloudflare, on servers around the
+      world.</li>
+    <li>The site is served by GitHub Pages, in the United States.</li>
+  </ul>
+  <p class="muted">Your data may leave your country because that is where these services run, to deliver what you asked
+    for.</p>
+
+  <div class="hr"></div>
+  <h2>*** for how long ***</h2>
+  <ul>
+    <li><b>An event</b> with no changes for 2 years is deleted, along with its pix keys and photo. Until then it stays:
+      debts sometimes take months to be paid.</li>
+    <li><b>Phone notifications</b> stop when the phone turns them off or when you forget the event on the device.</li>
+    <li><b>Saving with your fingerprint</b> stays until you ask for it to be deleted.</li>
+  </ul>
+
+  <div class="hr"></div>
+  <h2>*** deleting ***</h2>
+  <ul>
+    <li><b>An expense or payment:</b> anyone with the link can delete it in the event, but an expense stays in the list of
+      deleted items (the last 50), so nobody can make one vanish without a trace.</li>
+    <li><b>Your pix key:</b> the device that added it can change or delete it, in the Portuguese version.</li>
+    <li><b>Everything else</b> (an item in the deleted list, the photo of a bill, a lost device's pix key, saving with
+      your fingerprint, a whole event, your name): ask by email at
+      <a href="mailto:tolisamesmo@gmail.com">tolisamesmo@gmail.com</a>, with the event link and your name in it. Don't send
+      ID numbers.</li>
+  </ul>
+  <p>At the same address you can find out if there is data about you here, see it, correct it, delete it, get a copy, know
+    who it is shared with and object to a use, as Brazil's data protection law (LGPD, Law 13,709/2018) guarantees. You get
+    an answer within 15 days. If that doesn't solve it, you can complain to Brazil's data protection authority, the ANPD
+    (<a href="https://www.gov.br/anpd">gov.br/anpd</a>).</p>
+  <p class="muted">This is a translation. If the two differ, the <a href="../../admin/privacidade/">Portuguese version</a>
+    is the one that counts.</p>
+
+  <div class="hr"></div>
+  <p class="c"><a href="../">back to flat broke</a></p>
+</main>
+</body>
+</html>

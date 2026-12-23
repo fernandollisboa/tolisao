@@ -109,3 +109,10 @@ jobs:
             sleep 5
           done
           echo "o $URL/chave não respondeu"; exit 1
+      - name: Confere o MCP (só lê, não cria evento)
+        run: |
+          for i in $(seq 1 6); do
+            if node confere-mcp.mjs "$URL"; then exit 0; fi
+            sleep 5
+          done
+          echo "o $URL/mcp não respondeu como devia"; exit 1

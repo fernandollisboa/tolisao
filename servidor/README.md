@@ -133,7 +133,7 @@ Os testes não falam com rede nenhuma: o KV, o Firebase, o serviço de push e o 
 
 **Subir**: é automático. Mudou algo em `servidor/**` na `main`, o `.github/workflows/servidor.yml` roda
 `npm ci` e `npm test`, acha ou cria o KV, sobe o Worker (gerando as chaves VAPID se for a primeira vez), liga o
-painel do dono e confere `GET /chave`. O `pages.yml` não publica esta pasta.
+painel do dono e confere `GET /chave` e o `/mcp` (o `confere-mcp.mjs`, que só lê). O `pages.yml` não publica esta pasta.
 
 ## Mapa dos arquivos
 
@@ -142,6 +142,7 @@ painel do dono e confere `GET /chave`. O `pages.yml` não publica esta pasta.
 - `src/mcp.js`: o MCP, o protocolo e as três ferramentas.
 - `src/vapid.js`: assinatura VAPID (JWT ES256) e o envio do push.
 - `src/digital.js`: a passkey. `src/visitas.js`: o painel do dono.
+- `confere-mcp.mjs`: fala com o `/mcp` de um endereço de verdade, só lendo.
 - `chaves.mjs`: gera as chaves VAPID (só o `servidor.yml` usa).
 - `wrangler.toml`: nome, KV, variáveis e o cron.
 - `test/`: os testes de unidade (`node --test`) e o mundo de mentira (`_mundo.cjs`).

@@ -181,6 +181,10 @@ When('eu marco que recebi da/do {word}', async ({ mundo }, nome) => {
   await linhaDe(mundo.p, nome).locator('[data-recebi]').click(); await mundo.p.click('#okBtn');
   await expect(mundo.p.locator('#toast')).toContainText(/Recebido|quitado/);
 });
+When('eu marco que recebi só R$ {num} da/do {word}', async ({ mundo }, valor, nome) => {
+  await linhaDe(mundo.p, nome).locator('[data-recebi]').click(); await mundo.p.fill('#quitaValor', valor.toFixed(2)); await mundo.p.click('#okBtn');
+  await expect(mundo.p.locator('#toast')).toContainText('Recebido');
+});
 // abre o cartão do recebi de cada linha e vê se ele oferece o perdoar
 const perdoaveis = async (p) => {
   const quem = [];

@@ -3,7 +3,7 @@
 // imagem e fonte sem ?v=: abre com a cópia na hora e a rede atualiza o cache por trás, pra próxima vez.
 // a página continua rede primeiro (é ela que traz o ?v= novo), com prazo curto: com sinal ruim, cada arquivo
 // esperando o prazo em série (página, css, app.js) fazia o app instalado levar 12 s pra abrir do cache
-const CACHE = 'tolisa-v8';
+const CACHE = 'tolisa-v9';
 const PRAZO_MS = 3000;
 const PRAZO_PAGINA_MS = 1500;
 const IMAGEM_FONTE = /\.(woff2?|ttf|otf|png|jpe?g|webp|gif|svg|ico)$/i;
@@ -45,6 +45,8 @@ self.addEventListener('fetch', (e) => {
   let grava = Promise.resolve();
   const busca = () =>
     fetch(pedido).then((r) => {
+      // o /en vira /en/ no Pages, e o navegador recusa como página a resposta que já seguiu um redirecionamento
+      if (nav && r.redirected) return Response.redirect(r.url);
       if (r.ok) {
         const copia = r.clone();
         grava = caches.open(CACHE).then((c) => guarda(c, chave, copia));

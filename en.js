@@ -313,6 +313,38 @@
     "🍻 let's split *{}*: everyone adds what they paid and the math does itself 👉 {}",
   English: 'português',
 
+  // ---------- a comanda e o instalar ----------
+  'TÔ LISA': 'FLAT BROKE',
+  'FALTA PAGAR': 'STILL OWED',
+  'TUDO QUITADO': 'ALL SETTLED',
+  PAGA: 'PAYS',
+  QUITE: 'SQUARE',
+  ITENS: 'ITEMS',
+  'NADA ANOTADO': 'NOTHING YET',
+  PAGOU: 'PAID',
+  'DEVE TUDO': 'OWES IT ALL',
+  'DEVEM TUDO': 'OWE IT ALL',
+  '{} pagou · ÷{} todos': '{} paid · ÷{} everyone',
+  '+ {} ITENS · TUDO NO LINK': '+ {} ITEMS · ALL IN THE LINK',
+  'aponta a câmera pra entrar': 'point your camera to join',
+  'Instalado! 🎉': 'Installed! 🎉',
+  'Deixa pra próxima, meu bem.': 'Next time then, darling.',
+  Instalar: 'Install',
+  'Daqui não dá pra instalar: só pelo <b>Safari</b>. Copia o link, abre o Safari e cola lá em cima.':
+    "You can't install from here, only from <b>Safari</b>. Copy the link, open Safari and paste it at the top.",
+  'Link copiado. Agora cola no Safari.': 'Link copied. Now paste it in Safari.',
+  'Link pro Safari': 'Link for Safari',
+  Copiar: 'Copy',
+  Compartilhar: 'Share',
+  'toque em <b>Compartilhar</b>.': 'tap <b>Share</b>.',
+  'Adicionar aos Favoritos': 'Add to Favorites',
+  'Tela de Início': 'Home Screen',
+  'desça e toque em <b>Adicionar à Tela de Início</b>.': 'scroll down and tap <b>Add to Home Screen</b>.',
+  'toque no <b>•••</b> lá embaixo.': 'tap <b>•••</b> at the bottom.',
+  'toque no <b>{}</b> lá em cima.': 'tap <b>{}</b> at the top.',
+  'toque no <b>{}</b> lá embaixo.': 'tap <b>{}</b> at the bottom.',
+  entendi: 'got it',
+
   // ---------- listas: não são tradução uma a uma, cada língua tem as suas ----------
   // os exemplos que passam no campo do nome do evento
   EXEMPLOS_ANO: [

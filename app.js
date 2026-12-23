@@ -2646,7 +2646,9 @@
   /** " · minha parte 34,00" no item que divido igual com alguém; nas partes diferentes o meu valor já está escrito
    *  @param {Expense} e */
   const minhaParte = (e) =>
-    e.among.length > 1 && e.among.includes(me) && ehIgual(e) ? ` · minha parte ${reais(shareOf(e, e.among)[me])}` : '';
+    e.among.length > 1 && e.among.includes(me) && ehIgual(e)
+      ? ` · ${diz`minha parte ${reais(shareOf(e, e.among)[me])}`}`
+      : '';
   /** o fim da lista fecha a conta: as minhas partes, menos o que já paguei, dão o saldo de Minha conta
    *  @param {number} bal */
   function fechaConta(bal) {
@@ -2655,15 +2657,15 @@
     const l = (nome, cents) => (cents ? linha(nome, (cents < 0 ? '− ' : '') + reais(cents)) : '');
     const saldo =
       bal > 0
-        ? linha('me devem', valorHtml(bal), 'pos')
+        ? linha(diz('me devem'), valorHtml(bal), 'pos')
         : bal < 0
-          ? linha('eu devo', valorHtml(bal), 'neg')
-          : linha('tudo quite', valorHtml(0), 'ok');
+          ? linha(diz('eu devo'), valorHtml(bal), 'neg')
+          : linha(diz('tudo quite'), valorHtml(0), 'ok');
     return (
-      l('minha parte', c.parte) +
-      l('já paguei', -c.pagou) +
-      l('já recebi', c.recebeu) +
-      l(c.perdao > 0 ? 'me perdoaram' : 'perdoei', -c.perdao) +
+      l(diz('minha parte'), c.parte) +
+      l(diz('já paguei'), -c.pagou) +
+      l(diz('já recebi'), c.recebeu) +
+      l(c.perdao > 0 ? diz('me perdoaram') : diz('perdoei'), -c.perdao) +
       saldo
     );
   }

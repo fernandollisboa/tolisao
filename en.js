@@ -39,6 +39,17 @@
   'Offline · {}': 'Offline · {}',
   'a rede não respondeu': 'no answer from the network',
 
+  // ---------- os itens ----------
+  'minha parte {}': 'my share {}',
+  'minha parte': 'my share',
+  'já paguei': 'already paid',
+  'já recebi': 'already received',
+  'me perdoaram': 'forgiven for me',
+  perdoei: 'I forgave',
+  'me devem': "I'm owed",
+  'eu devo': 'I owe',
+  'tudo quite': 'all settled',
+
   // ---------- datas ----------
   agora: 'just now',
   hoje: 'today',

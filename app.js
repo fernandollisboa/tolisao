@@ -665,8 +665,8 @@
   async function apiPut(id, data, etag) {
     // passa pelo clean() na ida também: as regras do banco só aceitam a sala nesse formato
     // (nome até 40, pessoa até 30, item até 60…), e um campo a mais recusaria a gravação inteira
-    // ?print=silent: o banco responde 204 sem corpo, em vez de devolver a sala inteira que acabou de receber
-    const r = await noBanco(`${roomUrl(id)}?print=silent`, {
+    // sem ?print=silent: o Firebase recusa ele junto do if-match, com 400, e nada grava
+    const r = await noBanco(roomUrl(id), {
       method: 'PUT',
       headers: etag ? { 'if-match': etag } : {},
       body: JSON.stringify(clean(data)),

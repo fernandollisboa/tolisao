@@ -43,7 +43,8 @@ async function baixa(env, id) {
  * @param {{ FIREBASE_DB: string }} env @param {string} id @param {any} sala @param {string | null} etag */
 async function sobe(env, id, sala, etag) {
   if (!etag) throw new Error('o banco não mandou o ETag'); // sem ele a gravação passaria por cima dos outros
-  const r = await fetch(`${env.FIREBASE_DB}/rooms/${id}.json?print=silent`, {
+  // sem ?print=silent: o Firebase recusa ele junto do if-match, com 400
+  const r = await fetch(`${env.FIREBASE_DB}/rooms/${id}.json`, {
     method: 'PUT',
     headers: { 'if-match': etag },
     body: JSON.stringify(sala),

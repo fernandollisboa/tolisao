@@ -87,6 +87,8 @@ class Banco {
       // as regras antes do if-match: o Firebase recusa a sala fora do .validate de rooms/$room com 401
       if (this.recusa(partes, v)) return nega();
       const se = cab['if-match'];
+      // o Firebase não mistura os dois: 400, e nada grava
+      if (se && silencio) return json(400, { error: "Mixing 'print=silent' and if-match requests is not supported" });
       if (se && se !== tag()) return comTag(412, this.pega(partes));
       if (!this.congelado) this.poe(partes, v);
       // ?print=silent: 204 sem corpo, como o Firebase

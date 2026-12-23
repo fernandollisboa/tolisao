@@ -27,6 +27,7 @@
   const APERTO_VISITAS = 3; // o aperto dos itens só nas primeiras visitas, e nunca depois de abrir a lista
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // rodando na máquina: não conta visita
   const JA_ANOTADO_H = 12; // gasto com o mesmo valor e o mesmo pagante, anotado há menos que isso: o anotar pergunta se não é o mesmo
+  const TODOS_DESDE = 5; // com tanta gente no evento, o anotar ganha o "desmarcar todos"; com menos, tirar um por um é igual
   const MIGALHA = 2; // em centavos: saldo até aqui ninguém cobra, vira quite (o balances() e o sw.js e o servidor)
   const PERDOA_ATE = 5000; // em centavos: dívida abaixo disso, com 1 dia ou mais, se perdoa no cartão do recebi
   // o dono do aparelho é o nome que mais fui nos eventos daqui. Com 1 evento o aparelho pergunta se sou ele; a partir
@@ -2416,7 +2417,23 @@
       casa.insertAdjacentHTML('beforebegin', chips);
     } else {
       // eslint-disable-next-line no-unsanitized/property -- html do app; o que vem do banco passou por esc()
-      box.innerHTML = chips + '<button type="button" class="chip mais" data-mais-pessoa>+ pessoa</button>';
+      box.innerHTML =
+        chips +
+        '<button type="button" class="chip mais" data-mais-pessoa>+ pessoa</button>' +
+        (state.people.length >= TODOS_DESDE
+          ? '<button type="button" class="chip mais" data-todos>desmarcar todos</button>'
+          : '');
+    }
+    updateHint();
+  }
+  /** o Uber de dois num rolê de dez: um toque desmarca todo mundo, e aí é só marcar quem foi. Com alguém de fora, marca
+   *  todos de volta (o updateHint é que troca o nome do botão) */
+  function trocaTodos() {
+    const chips = inputs('#splitChips input[type=checkbox]'),
+      marca = !chips.every((c) => c.checked);
+    for (const c of chips) {
+      c.checked = marca;
+      c.closest('.chip').classList.toggle('on', marca);
     }
     updateHint();
   }
@@ -2771,6 +2788,8 @@
     const payer = $('#payer').value;
     const h = $('#splitHint');
     const custom = splitMode === 'custom';
+    const todos = $('#splitChips [data-todos]');
+    if (todos) todos.textContent = among.length === state.people.length ? 'desmarcar todos' : 'marcar todos';
     for (const b of inputs('#splitSeg button')) {
       const on = b.dataset.modo === splitMode;
       b.classList.toggle('on', on);
@@ -5043,6 +5062,7 @@
     ['#fotoGrandeVoltar', closeOverlay],
     ['#splitSeg button', escolheAba],
     ['[data-mais-pessoa]', abreNovaPessoa],
+    ['[data-todos]', trocaTodos],
     ['[data-resto]', poeResto],
     ['#restoIgual', divideResto],
     // no caderno em branco a pessoa toca na caixa que fala do ✎, não no ✎: ela abre o anotar também

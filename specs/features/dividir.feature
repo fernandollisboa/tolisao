@@ -30,6 +30,6 @@ Funcionalidade: Quanto fica pra cada um
     Exemplo: o gasto com centavo sobrando continua dividido igualmente
       Quando eu abro o evento como Ana
       E eu anoto "Mercado" de R$ 100,00 dividido igualmente
-      Então embaixo dele está escrito "Ana pagou · ÷3"
+      Então embaixo dele está escrito "Ana pagou · ÷3 · minha parte 33,32"
       Quando eu edito o "Mercado"
       Então a aba igual fica marcada

@@ -131,6 +131,11 @@ Then('o {string} aparece riscado, apagado por {word}', async ({ mundo }, nome, q
   await expect(r.locator('.small')).toContainText(`apagado por ${quem}`);
 });
 Then('o fim da lista diz {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#goneToggle')).toHaveText(txt); });
+Then('o fim da lista fecha a minha conta:', async ({ mundo }, tabela) => {
+  const limpo = t => t.replace(/\s+/g, ' ').trim();
+  await expect.poll(() => mundo.p.locator('#deOnde .row').evaluateAll(ls => ls.map(l => [l.querySelector('.l').textContent, l.querySelector('.v').textContent])))
+    .toEqual(tabela.hashes().map(l => [l['o quê'], limpo(l.valor).replace('R$ ', 'R$')]));
+});
 When('eu abro os itens apagados', async ({ mundo }) => { await mundo.p.click('#goneToggle'); });
 Then('nenhum item aparece riscado', async ({ mundo }) => { await expect(mundo.p.locator('.item.apagado')).toHaveCount(0); });
 Then('o total dos itens fica {word}', async ({ mundo }, v) => { await expect(mundo.p.locator('#total')).toContainText(v); });

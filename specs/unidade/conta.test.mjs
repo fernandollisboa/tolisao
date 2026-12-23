@@ -12,6 +12,7 @@ const app = doApp(
     'semMigalha',
     'soma',
     'settlements',
+    'contaDe',
     'sharesDoPagante',
     'sharesGirando',
     'ehIgual',
@@ -50,6 +51,30 @@ test('os saldos somam zero e ninguém fica com migalha de mais', () => {
       `sala(${semente})`,
     );
   }
+});
+
+test('o fim da lista fecha com o saldo: pagou, menos a minha parte e o que recebi, com o perdão à parte', () => {
+  for (let semente = 1; semente <= SALAS; semente++) {
+    const s = noBanco(sala(semente)),
+      saldos = new Map(s.people.map((p) => [p.id, 0]));
+    // o saldo de antes de tirar a migalha (semMigalha), que é onde a conta fecha no centavo
+    for (const e of s.expenses) app.soma(saldos, e);
+    for (const [id, saldo] of saldos) {
+      const c = app.contaDe(id, s);
+      assert.equal(c.pagou + c.perdao - c.parte - c.recebeu, saldo, `sala(${semente}), ${id}`);
+    }
+  }
+  const s = {
+    people: [{ id: 'ana' }, { id: 'bia' }],
+    expenses: [
+      { id: 'g1', amount: 90, payer: 'ana', among: ['ana', 'bia'] },
+      { id: 'g2', amount: 10, payer: 'bia', among: ['ana', 'bia'] },
+      { id: 'p1', kind: 'payment', amount: 30, payer: 'bia', among: ['ana'] },
+      { id: 'p2', kind: 'payment', forgiven: true, amount: 10, payer: 'bia', among: ['ana'] },
+    ],
+  };
+  assert.deepEqual(app.contaDe('bia', s), { parte: 5000, pagou: 4000, recebeu: 0, perdao: 1000 });
+  assert.deepEqual(app.contaDe('ana', s), { parte: 5000, pagou: 9000, recebeu: 3000, perdao: -1000 });
 });
 
 test('pagar o acerto deixa todo mundo quite, em no máximo n−1 pix', () => {

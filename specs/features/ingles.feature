@@ -29,3 +29,7 @@ Funcionalidade: O app em inglês
     Então o pé da nota diz "theme: paper"
     Quando eu troco a língua no pé da nota
     Então o pé da nota diz "tema: papel"
+
+  Cenário: a plaquinha de mesa sai em inglês
+    Quando eu abro a plaquinha de mesa em inglês
+    Então a plaquinha se chama "flat broke"

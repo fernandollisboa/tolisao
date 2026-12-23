@@ -41,7 +41,13 @@ When('eu aviso no zap', async ({ mundo }) => { await mundo.p.click('#waAviso'); 
 When('eu quito a primeira linha de Minha conta', async ({ mundo }) => { await quita(mundo.p, '#quitOk'); });
 When('eu quito a primeira linha de Minha conta e aviso no zap', async ({ mundo }) => { await quita(mundo.p, '#waAviso'); });
 const pago = (p, txt) => p.locator('#settle .row.paid').filter({ has: p.locator('.n', { hasText: txt }) });
-const desfaz = async (p, txt) => { await pago(p, txt).locator('[data-undo]').click({ clickCount: 3 }); await p.waitForSelector('#okBtn'); };
+// os três toques no carimbo. O render do sync pode trocar o carimbo bem no meio de um deles, e aí o navegador não conta
+// esse toque: a pessoa toca de novo, e aqui também (o 1 s passa dos 600 ms em que o app soma os toques)
+const tocaTresVezes = (p, selo) => expect(async () => {
+  const cartao = p.locator('#okBtn'); if (await cartao.isVisible()) return;
+  await selo.click({ clickCount: 3, timeout: 1000 }); await cartao.waitFor({ timeout: 1000 });
+}).toPass({ timeout: 15000 });
+const desfaz = (p, txt) => tocaTresVezes(p, pago(p, txt).locator('[data-undo]'));
 Then('nenhum cartão abre', async ({ mundo }) => { await expect(mundo.p.locator('#overlay')).toBeHidden(); });
 When('eu desfaço o pagamento {string}', async ({ mundo }, txt) => { await desfaz(mundo.p, txt); await mundo.p.click('#okBtn'); });
 Then('o pagamento {string} está carimbado {string}', async ({ mundo }, txt, selo) => { await expect(pago(mundo.p, txt).locator('.stamp', { hasText: selo })).toHaveCount(1); });
@@ -217,7 +223,7 @@ Then('o zap abre com o perdão dos R$ {num} da/do {word}', async ({ mundo }, val
 });
 Then('só a/o {word} pode ser perdoado em Minha conta', async ({ mundo }, nome) => { expect(await perdoaveis(mundo.p)).toEqual([nome]); });
 When('eu começo a desfazer o perdão {string}', async ({ mundo }, txt) => {
-  await pago(mundo.p, txt).locator('[data-undo]', { hasText: 'PERDOADO' }).click({ clickCount: 3 }); await mundo.p.waitForSelector('#okBtn');
+  await tocaTresVezes(mundo.p, pago(mundo.p, txt).locator('[data-undo]', { hasText: 'PERDOADO' }));
 });
 Then('o cartão pergunta {string}', async ({ mundo }, txt) => { await expect(mundo.p.locator('#overlayBox h2')).toHaveText(txt); });
 // a festa inteira anda no tempo junto: o último gasto fica com a idade pedida

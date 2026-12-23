@@ -12,3 +12,14 @@ Funcionalidade: O app em inglês
     Então o pé da nota diz "theme: paper"
     Quando eu recarrego a página
     Então o pé da nota diz "theme: paper"
+
+  Cenário: em inglês o valor vai sem moeda e não tem pix
+    Dado que o Fernando tem a chave pix "fernando@exemplo.com"
+    Quando eu abro o evento em inglês como Lia
+    Então o subtítulo diz "who do I owe?"
+    E a minha linha diz que eu devo "30.00", só com o botão "✔ I paid"
+
+  Cenário: quito em inglês
+    Quando eu abro o evento em inglês como Lia
+    E eu quito a primeira linha de Minha conta
+    Então o pagamento "Lia → Fernando" está carimbado "PAID"

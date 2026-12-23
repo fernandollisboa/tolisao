@@ -46,15 +46,18 @@ const frasesDo = (js) =>
     return vm.runInThisContext('`' + chave.replaceAll('${', '\\${') + '`');
   });
 /** o que o index.html já traz escrito e a pessoa vê (ou o leitor de tela lê) */
-const frasesDoHtml = () =>
-  // o comentário e o <script> entram na busca só pra serem pulados inteiros
-  [
-    ...le('index.html').matchAll(
-      /<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script>|>([^<>]+)(?=<)|\s(?:title|aria-label|placeholder)="([^"]+)"/g,
+const frasesDoHtml = () => {
+  // só o <title> e o corpo até o último pedaço da tela: o que vem depois (e o resto do <head>) é script
+  const html = le('index.html'),
+    entre = (de, ate) => html.slice(html.indexOf(de), html.indexOf(ate));
+  return [
+    ...(entre('<title>', '<meta name="description"') + entre('<body>', '<div id="toast"')).matchAll(
+      />([^<>]+)(?=<)|\s(?:title|aria-label|placeholder)="([^"]+)"/g,
     ),
   ]
-    .map((m) => (m[1] ?? m[2] ?? '').trim())
+    .map((m) => (m[1] ?? m[2]).trim())
     .filter((f) => /\p{L}{2}|\d,\d/u.test(f));
+};
 // frases que o app monta por nome (diz(nome)): o tema do pé da nota
 const PELO_NOME = ['papel', 'neon', 'grafite', 'celular'];
 

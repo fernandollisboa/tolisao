@@ -5,18 +5,20 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { doApp } from './_recorte.mjs';
 
-const { putPix, poe } = doApp(
+const { putPix, poe, tela } = doApp(
   ['sorteia', 'putPix'],
   `let groupId = '', me = '', gavetas = {}, cheio = false, enviados = [], aparelho = {}, pixKeys = {};
    const roomKey = (id) => 'tolisa:' + id, room = () => gavetas[roomKey(groupId)] || {};
    const mexe = (k, f) => { if (cheio) return false; const o = structuredClone(gavetas[k] || {}); f(o); gavetas[k] = o; return true; };
    const device = () => aparelho, setDevice = (k, v) => { if (v === undefined) delete aparelho[k]; else aparelho[k] = v; };
-   const tokDaDigital = async () => null, gravaPix = async (sala, pid, key, tok) => (enviados.push({ sala, pid, key, tok }), { ok: true, status: 200 });
-   const toast = () => {}, render = () => {}, quemAberto = () => false, showWho = () => {}, ehCpf = () => false, nameOf = (id) => id;
+   const tokDaDigital = async () => null, gravaPix = async (sala, pid, key, tok) => (enviados.push({ sala, pid, key, tok }), tela.subiu(), { ok: true, status: 200 });
+   const tela = { subiu: () => {}, avisos: [], quem: 0, troca: (sala, eu, nomes, chaves) => { groupId = sala; me = eu; gente = nomes; pixKeys = chaves; }, chaves: () => pixKeys };
+   let gente = null;
+   const toast = (t) => tela.avisos.push(t), render = () => {}, quemAberto = () => true, showWho = () => { tela.quem++; }, ehCpf = () => false, nameOf = (id) => (gente ? gente[id] || '?' : id);
    const navigator = {};
-   const poe = (o) => { ({ sala: groupId, eu: me } = o); gavetas = o.gavetas || {}; cheio = !!o.cheio; enviados = []; aparelho = o.aparelho || {};
+   const poe = (o) => { ({ sala: groupId, eu: me } = o); gavetas = o.gavetas || {}; cheio = !!o.cheio; enviados = []; aparelho = o.aparelho || {}; tela.avisos.length = tela.quem = 0; tela.subiu = () => {};
      return { gavetas: () => gavetas, enviados: () => enviados, aparelho: () => aparelho }; };`,
-  ['poe'],
+  ['poe', 'tela'],
 );
 const A = 'a'.repeat(64),
   B = 'b'.repeat(64);
@@ -44,4 +46,22 @@ test('sem espaço pra guardar o tok, a chave não sobe: subiria presa pra sempre
   const m = poe({ sala: B, eu: 'lia', cheio: true });
   await putPix('lia', 'lia@exemplo.com');
   assert.deepEqual(m.enviados(), []);
+});
+
+test('trocou de evento enquanto a chave subia: ela não aparece no outro, e o nome guardado é o de quem salvou', async () => {
+  for (const [key, chaves, aparelho] of [
+    ['lia@exemplo.com', {}, { pixKey: 'lia@exemplo.com', pixName: 'Lia' }], // cadastrou
+    ['', { lia: 'lia@exemplo.com' }, {}], // apagou, e a do aparelho era ela
+  ]) {
+    const m = poe({ sala: A, eu: 'lia', aparelho: key ? {} : { pixKey: 'lia@exemplo.com', pixName: 'Lia' } });
+    tela.troca(A, 'lia', { lia: 'Lia' }, chaves);
+    // na praia a Lia tem o mesmo id (a turma trazida), outra chave e outro nome
+    tela.subiu = () => tela.troca(B, 'lia', { lia: 'Lia Souza' }, { lia: 'praia@exemplo.com' });
+    await putPix('lia', key);
+    assert.equal(m.enviados()[0].sala, A);
+    assert.deepEqual(m.aparelho(), aparelho);
+    assert.deepEqual(tela.chaves(), { lia: 'praia@exemplo.com' });
+    assert.equal(tela.quem, 0, 'o quem é você da praia não se refaz');
+    assert.deepEqual(tela.avisos, [key ? 'Pix salvo. Agora é só esperar cair.' : 'Chave apagada.']);
+  }
 });

@@ -1345,8 +1345,10 @@
   const botaoMinhaChave = (id, k) =>
     `<button class="ico amb minha" id="${id}">${PIX_SVG}${KEY_SVG} usar minha chave pix ·&nbsp;<span class="chave">${esc(k)}</span></button>`;
   async function putPix(pid, key) {
-    const sala = groupId, // a digital demora: o evento e a pessoa são os de quando tocou
-      eu = me;
+    const sala = groupId, // a digital e a rede demoram: o evento, a pessoa e a chave de antes são os de quando tocou
+      eu = me,
+      nome = nameOf(eu),
+      velha = pixKeys[pid];
     let tok = (room().pixTokens || {})[pid];
     if (typeof tok !== 'string' || !tok) {
       // com a digital, o tok sai dela e volta depois de limpar o navegador; sem, é sorteado como sempre.
@@ -1372,18 +1374,21 @@
         // o CPF não fica lembrado (minhaChave): a chave de antes continua pros outros eventos
         if (key && !ehCpf(key)) {
           setDevice('pixKey', key);
-          setDevice('pixName', nameOf(eu));
-        } else if (!key && device().pixKey === pixKeys[pid]) {
+          setDevice('pixName', nome);
+        } else if (!key && device().pixKey === velha) {
           setDevice('pixKey', undefined);
           setDevice('pixName', undefined);
         }
       }
       // apagar grava a chave vazia: o nó fica, e a regra deixa qualquer aparelho cadastrar de novo
-      if (key) pixKeys[pid] = key;
-      else delete pixKeys[pid];
-      render();
-      // o quem é você aberto enquanto a chave subia ainda oferecia cadastrar: passa a mostrar a chave (#334)
-      if (quemAberto()) showWho();
+      // Trocou de evento no meio: a nota aberta é outra, e as chaves dela também (#480)
+      if (groupId === sala) {
+        if (key) pixKeys[pid] = key;
+        else delete pixKeys[pid];
+        render();
+        // o quem é você aberto enquanto a chave subia ainda oferecia cadastrar: passa a mostrar a chave (#334)
+        if (quemAberto()) showWho();
+      }
       toast(key ? 'Pix salvo. Agora é só esperar cair.' : 'Chave apagada.');
     } catch (e) {
       toast('A chave não salvou, tenta de novo');
@@ -1645,11 +1650,13 @@
       c.charCodeAt(0),
     );
   /** o segredo dos avisos desse evento: quem ligou primeiro manda, como o tok do pix */
-  const pushTok = () => {
-    let tok = room().pushTok;
+  const pushTok = (sala) => {
+    let tok = gaveta(roomKey(sala)).pushTok;
     if (typeof tok !== 'string' || !/^[a-z0-9]{16,64}$/.test(tok)) {
       const novo = (tok = sorteia(32));
-      setRoom('pushTok', novo);
+      mexe(roomKey(sala), (o) => {
+        o.pushTok = novo;
+      });
     }
     return tok;
   };
@@ -1718,8 +1725,11 @@
       if (link) link.onclick = () => copia(shareUrl(me), 'Link copiado. Cola no tô lisa instalado.', 'Link do evento');
       return;
     }
+    // ligar demora, e dá pra trocar de evento no meio: tudo daqui pra baixo é do evento em que tocou (#480)
     const quem = me,
-      sala = groupId;
+      sala = groupId,
+      code = roomName,
+      nome = calado ? '' : nameOf(quem); // sozinho não fala nada, e a nota pode nem ter chegado
     mexendoAviso = true;
     try {
       // no Android dá pra receber sem instalar, mas instalado o aviso abre o app: aproveita o toque e convida, uma vez só
@@ -1740,16 +1750,18 @@
         const { chave } = await r.json();
         sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytesDe(chave) });
       }
-      const tok = pushTok(),
-        antes = room().pushOn;
-      await avisosDb('readwrite', (s) => s.put({ sala, me: quem, code: roomName, db: DB }));
+      const tok = pushTok(sala),
+        antes = gaveta(roomKey(sala)).pushOn;
+      await avisosDb('readwrite', (s) => s.put({ sala, me: quem, code, db: DB }));
       const r = await postaApi('/inscreve', { sala, pessoa: quem, sub: sub.toJSON(), tok });
-      if (r.status === 403) return calado || toast('O aviso de ' + nameOf(quem) + ' tá ligado em outro celular');
+      if (r.status === 403) return calado || toast('O aviso de ' + nome + ' tá ligado em outro celular');
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       // trocou de pessoa neste aparelho: o aviso da anterior sai, senão ela continuava chegando aqui
       if (typeof antes === 'string' && antes !== quem)
         postaApi('/desinscreve', { sala, pessoa: antes, endpoint: sub.endpoint, tok }).catch(() => {});
-      setRoom('pushOn', quem);
+      mexe(roomKey(sala), (o) => {
+        o.pushOn = quem;
+      });
       setDevice('avisoSim', true);
       render();
       if (!calado) toast('Aviso ligado 🔔 gasto contigo e pix pra ti chegam aqui');

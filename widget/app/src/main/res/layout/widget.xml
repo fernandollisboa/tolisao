@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- o id background com clipToOutline avisa o Android 12+ pra não arredondar os cantos: a nota tem serrilha -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    tools:targetApi="31">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/serra_cima" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/papel"
+        android:orientation="vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="4dp">
+
+        <TextView
+            android:id="@+id/destaque"
+            style="@style/Texto"
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:autoSizeMaxTextSize="25sp"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="center_vertical"
+            android:text="@string/app"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/devo"
+            style="@style/Texto"
+            android:textColor="@color/apagada"
+            android:visibility="gone" />
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="3dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:src="@drawable/tracejado" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout android:id="@+id/linha1" style="@style/Linha">
+                <TextView android:id="@+id/quem1" style="@style/Quem" />
+                <TextView android:id="@+id/valor1" style="@style/Texto" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/linha2" style="@style/Linha">
+                <TextView android:id="@+id/quem2" style="@style/Quem" />
+                <TextView android:id="@+id/valor2" style="@style/Texto" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/linha3" style="@style/Linha">
+                <TextView android:id="@+id/quem3" style="@style/Quem" />
+                <TextView android:id="@+id/valor3" style="@style/Texto" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/linha4" style="@style/Linha">
+                <TextView android:id="@+id/quem4" style="@style/Quem" />
+                <TextView android:id="@+id/valor4" style="@style/Texto" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingTop="3dp">
+
+            <TextView
+                android:id="@+id/sobra"
+                style="@style/Texto"
+                android:layout_marginEnd="8dp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/rodape"
+                style="@style/Texto"
+                android:layout_width="0dp"
+                android:layout_height="16dp"
+                android:layout_weight="1"
+                android:autoSizeMaxTextSize="11sp"
+                android:autoSizeMinTextSize="7sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="end|center_vertical"
+                android:text="@string/lendo"
+                android:textColor="@color/apagada" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/serra_baixo" />
+
+</LinearLayout>

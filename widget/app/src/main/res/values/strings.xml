@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">tô lisa</string>
+    <string name="descricao">quem me deve, nos meus eventos</string>
+    <string name="explica">Cole o código pessoal do tô lisa. Ele está no site, em "Meus eventos". O widget só lê, e o código fica só neste aparelho.</string>
+    <string name="dica">código pessoal</string>
+    <string name="salva">pôr o widget</string>
+    <string name="lendo">lendo…</string>
+    <string name="codigo_torto">O código tem 32 letras e números.</string>
+    <string name="codigo_nao_vale">Esse código não vale.</string>
+    <string name="sem_leitura">Não consegui ler agora. Tente de novo.</string>
+</resources>

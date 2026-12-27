@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- as cores do papel do style.css; as do escuro estão em values-night -->
+    <color name="madeira">#6b4a2b</color>
+    <color name="papel">#f6efdc</color>
+    <color name="tinta">#222222</color>
+    <color name="apagada">#6b5c3f</color>
+    <color name="regua">#7a6a4a</color>
+    <color name="recebe">#15703a</color>
+    <color name="deve">#9b1c1c</color>
+    <bool name="claro">true</bool>
+    <style name="Tema" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/papel</item>
+        <item name="android:statusBarColor">@color/papel</item>
+        <item name="android:navigationBarColor">@color/madeira</item>
+        <item name="android:windowLightStatusBar">@bool/claro</item>
+        <item name="android:textColorPrimary">@color/tinta</item>
+        <item name="android:colorAccent">@color/recebe</item>
+    </style>
+    <style name="Texto">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">@color/tinta</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+    <!-- a linha encolhe só o nome: o valor nunca é cortado -->
+    <style name="Linha">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingTop">3dp</item>
+        <item name="android:visibility">gone</item>
+    </style>
+    <style name="Quem" parent="Texto">
+        <item name="android:layout_weight">1</item>
+    </style>
+</resources>

@@ -27,15 +27,5 @@
         <item name="android:textColor">@color/tinta</item>
         <item name="android:textSize">13sp</item>
     </style>
-    <!-- a linha encolhe só o nome: o valor nunca é cortado -->
-    <style name="Linha">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:orientation">horizontal</item>
-        <item name="android:paddingTop">3dp</item>
-        <item name="android:visibility">gone</item>
-    </style>
-    <style name="Quem" parent="Texto">
-        <item name="android:layout_weight">1</item>
-    </style>
+    <style name="Invisivel" parent="android:Theme.NoDisplay" />
 </resources>

@@ -2,7 +2,9 @@ package br.com.tolisa.widget;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
@@ -11,14 +13,21 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.ListView;
 import android.widget.TextView;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.file.Files;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
+import org.json.JSONException;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -52,21 +61,49 @@ public class WidgetTest {
     private static final String CHEIA = conta("1234.5", "30.1", "",
             p("Ana", "20"), p("Bia", "1000"), p("Caio", "100.5"), p("Duda", "60"), p("Edu", "50"), p("Fê", "4"));
 
-    private View mostra(String json, String resultado, int altura) {
+    private void guarda(String json, String resultado) {
         Leitura.gaveta(c).edit()
                 .putString("conta", json).putString("resultado", resultado).putLong("quando", QUANDO).commit();
-        FrameLayout pai = new FrameLayout(c);
-        View v = Widget.monta(c, altura).apply(c, pai);
+    }
+
+    /** o widget na largura e altura dadas, com a lista que o launcher montaria */
+    private View mostra(Tamanho t, int altura) {
+        View v = Widget.monta(c, t, 1).apply(c, new FrameLayout(c));
+        Linhas.Fabrica f = new Linhas.Fabrica(c, t, 1);
+        f.onDataSetChanged();
+        ((ListView) v.findViewById(R.id.lista)).setAdapter(new BaseAdapter() {
+            public int getCount() { return f.getCount(); }
+            public Object getItem(int i) { return i; }
+            public long getItemId(int i) { return i; }
+            public View getView(int i, View x, ViewGroup pai) { return f.getViewAt(i).apply(c, pai); }
+        });
         float d = c.getResources().getDisplayMetrics().density;
-        v.measure(View.MeasureSpec.makeMeasureSpec((int) (340 * d), View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec((int) ((altura > 0 ? altura : 190) * d), View.MeasureSpec.EXACTLY));
+        v.measure(View.MeasureSpec.makeMeasureSpec((int) (t.largura * d), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec((int) (altura * d), View.MeasureSpec.EXACTLY));
         v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
         return v;
     }
 
-    private static String texto(View v, int id) {
-        TextView t = v.findViewById(id);
-        return t.isShown() || t.getVisibility() == View.VISIBLE ? t.getText().toString().replace('\u00a0', ' ') : null;
+    private static String diz(View v, int id) {
+        View x = v.findViewById(id);
+        return x == null || x.getVisibility() != View.VISIBLE || x.getContentDescription() == null
+                ? null : x.getContentDescription().toString().replace('\u00a0', ' ');
+    }
+
+    /** cada linha da lista como a pessoa lê */
+    private List<String> linhas(Tamanho t) {
+        Linhas.Fabrica f = new Linhas.Fabrica(c, t, 1);
+        f.onDataSetChanged();
+        List<String> r = new ArrayList<>();
+        for (int i = 0; i < f.getCount(); i++) {
+            View v = f.getViewAt(i).apply(c, new FrameLayout(c));
+            StringBuilder s = new StringBuilder();
+            for (int id : new int[] {R.id.nome, R.id.evento, R.id.valor}) {
+                if (diz(v, id) != null) s.append(s.length() > 0 ? " · " : "").append(diz(v, id));
+            }
+            r.add(s.toString());
+        }
+        return r;
     }
 
     private static String quando() {
@@ -77,67 +114,73 @@ public class WidgetTest {
     public void dinheiroComVirgula() {
         assertEquals("R$\u00a00,00", Conta.reais(0));
         assertEquals("R$\u00a020,05", Conta.reais(2005));
-        assertEquals("R$\u00a01.234.567,80", Conta.reais(123456780));
+        assertEquals("1.234.567,80", Conta.numero(123456780));
     }
 
     @Test
-    public void mostraAsQuatroMaioresEOResto() {
-        View v = mostra(CHEIA, "BOA", 190);
-        assertEquals("Me devem R$ 1.234,50", texto(v, R.id.destaque));
-        assertEquals("Eu devo R$ 30,10", texto(v, R.id.devo));
-        assertEquals("Bia · praia", texto(v, R.id.quem1));
-        assertEquals(" · R$ 1.000,00", texto(v, R.id.valor1));
-        assertEquals("Caio · praia", texto(v, R.id.quem2));
-        assertEquals("Edu · praia", texto(v, R.id.quem4));
-        assertEquals("+2", texto(v, R.id.sobra));
-        assertEquals("atualizado " + quando(), texto(v, R.id.rodape));
-    }
-
-    @Test
-    public void baixinhoMostraMenosLinhasSemCortar() {
-        for (int altura = 116; altura <= 200; altura += 6) {
-            View v = mostra(CHEIA, "BOA", altura);
-            int n = Widget.cabem(altura, 1);
-            assertEquals("+" + (6 - n), texto(v, R.id.sobra));
-            View ultima = v.findViewById(new int[] {R.id.linha1, R.id.linha2, R.id.linha3, R.id.linha4}[n - 1]);
-            assertTrue("cortou em " + altura, ultima.getBottom() <= ((View) ultima.getParent()).getHeight());
-        }
+    public void todoMundoDoMaiorProMenorComAHoraNoFim() {
+        guarda(CHEIA, "BOA");
+        assertEquals(List.of("Bia · praia · 1.000,00", "Caio · praia · 100,50", "Duda · praia · 60,00", "Edu · praia · 50,00",
+                "Ana · praia · 20,00", "Fê · praia · 4,00", "eu devo · 30,10", "atualizado " + quando()), linhas(Tamanho.MAIOR));
+        assertEquals(linhas(Tamanho.MAIOR), linhas(Tamanho.EM_PE));
+        assertEquals("Bia · 1.000,00", linhas(Tamanho.PEQUENO).get(0));
+        for (Tamanho t : Tamanho.values()) assertEquals("R$ 1.234,50", diz(mostra(t, 257), R.id.total));
     }
 
     @Test
     public void tudoQuite() {
-        View v = mostra(conta("0", "0", ""), "BOA", 190);
-        assertEquals("Tudo quite", texto(v, R.id.destaque));
-        assertEquals(View.GONE, v.findViewById(R.id.devo).getVisibility());
-        assertEquals(View.GONE, v.findViewById(R.id.sobra).getVisibility());
+        guarda(conta("0", "0", ""), "BOA");
+        for (Tamanho t : Tamanho.values()) {
+            assertEquals("Tudo quite", diz(mostra(t, 257), R.id.total));
+            assertEquals(List.of("atualizado " + quando()), linhas(t));
+        }
     }
 
     @Test
-    public void avisaQueFaltamEventos() {
-        View v = mostra(conta("20", "0", ",\"nao_consegui_ler\":1", p("Ana", "20")), "BOA", 190);
-        assertEquals("faltam eventos · atualizado " + quando(), texto(v, R.id.rodape));
+    public void avisosVemEmCima() {
+        guarda(conta("20", "0", ",\"nao_consegui_ler\":1", p("Ana", "20")), "SEM_LEITURA");
+        assertEquals(List.of("não atualizou", "valor de " + quando(), "faltam eventos", "Ana · 20,00"), linhas(Tamanho.PEQUENO));
+        guarda(CHEIA, "CODIGO_NAO_VALE");
+        assertEquals("o código não vale", linhas(Tamanho.MAIOR).get(0));
+        assertEquals("R$ 1.234,50", diz(mostra(Tamanho.MAIOR, 257), R.id.total));
     }
 
     @Test
-    public void leituraFalhouFicaOUltimoValorComAHoraDele() {
-        View v = mostra(CHEIA, "SEM_LEITURA", 190);
-        assertEquals("Me devem R$ 1.234,50", texto(v, R.id.destaque));
-        assertEquals("não atualizou · de " + quando(), texto(v, R.id.rodape));
-        assertEquals("código não vale · de " + quando(), texto(mostra(CHEIA, "CODIGO_NAO_VALE", 190), R.id.rodape));
+    public void nadaPassaDaLargura() {
+        String longo = "Maria Aparecida do Nascimento Albuquerque de Souza";
+        guarda(conta("1234567.89", "0", "", p(longo, "1234567.89")).replace("praia", longo), "BOA");
+        float d = c.getResources().getDisplayMetrics().density;
+        for (Tamanho t : Tamanho.values()) {
+            View v = mostra(t, 257);
+            int lista = v.findViewById(R.id.lista).getWidth();
+            assertTrue(t + " total", largura(v, R.id.total) <= lista - t.botoes * d + 1);
+            View l = ((ListView) v.findViewById(R.id.lista)).getChildAt(0);
+            assertTrue(t + " linha " + largura(l, R.id.nome) + "+" + largura(l, R.id.valor) + " de " + lista, largura(l, R.id.nome) + largura(l, R.id.valor) + 10 * d <= lista + 1);
+            assertEquals(t + " valor inteiro", largura(l, R.id.valor), l.findViewById(R.id.valor).getWidth());
+        }
+    }
+
+    private static int largura(View v, int id) {
+        return ((ImageView) v.findViewById(id)).getDrawable().getIntrinsicWidth();
     }
 
     @Test
-    public void rodapeCompridoNaoCortaAHora() {
-        String json = CHEIA.replace(",\"eventos\"", ",\"nao_consegui_ler\":1,\"eventos\"");
-        TextView rodape = mostra(json, "CODIGO_NAO_VALE", 190).findViewById(R.id.rodape);
-        assertTrue(rodape.getText().toString().startsWith("faltam eventos · código não vale · de "));
-        assertEquals(0, rodape.getLayout().getEllipsisCount(0));
+    public void aCorSegueAPessoa() throws JSONException {
+        List<Conta.Linha> gente = new Conta(CHEIA).linhas;
+        int[] cores = Conta.cores(gente);
+        assertEquals(6, java.util.Arrays.stream(cores).distinct().count());
+        List<Conta.Linha> repete = List.of(gente.get(0), new Conta.Linha("BIA ", "bar", 5));
+        assertEquals(Conta.cores(repete)[0], Conta.cores(repete)[1]);
+    }
+
+    private Activity configura(int id) {
+        Intent i = new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+        return Robolectric.buildActivity(Configura.class, i).create().get();
     }
 
     @Test
     public void codigoTortoNaoGuardaNada() {
-        Intent i = new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 7);
-        Activity a = Robolectric.buildActivity(Configura.class, i).setup().get();
+        Activity a = configura(7);
         ((TextView) a.findViewById(R.id.codigo)).setText("abc");
         a.findViewById(R.id.salva).performClick();
         assertEquals(c.getString(R.string.codigo_torto), ((TextView) a.findViewById(R.id.recado)).getText().toString());
@@ -145,28 +188,54 @@ public class WidgetTest {
     }
 
     @Test
-    public void nomeCompridoNaoCortaOValor() {
-        View v = mostra(conta("20", "0", "", p("Maria Aparecida do Nascimento Albuquerque de Souza", "20")), "BOA", 190);
-        TextView valor = v.findViewById(R.id.valor1);
-        assertEquals(0, valor.getLayout().getEllipsisCount(0));
-        assertTrue(((TextView) v.findViewById(R.id.quem1)).getLayout().getEllipsisCount(0) > 0);
-        assertFalse(((View) valor.getParent()).getRight() > ((View) valor.getParent().getParent()).getWidth());
+    public void oSegundoWidgetNaoPedeOCodigoDeNovo() {
+        Leitura.gaveta(c).edit().putString("codigo", "a".repeat(32)).commit();
+        Activity a = configura(8);
+        assertTrue(a.isFinishing());
+        assertEquals(Activity.RESULT_OK, shadowOf(a).getResultCode());
+        // abrir de novo no mesmo widget é pra trocar o código
+        assertFalse(configura(8).isFinishing());
     }
 
-    /** gera as imagens com -Dfotos=<pasta>; se tiver um real.json lá, usa ele */
+    @Test
+    public void oBalaoAbreOClaudeSemOCodigo() {
+        Leitura.gaveta(c).edit().putString("codigo", "a".repeat(32)).commit();
+        Activity a = Robolectric.buildActivity(Conversa.class).create().get();
+        Intent i = shadowOf(a).getNextStartedActivity();
+        assertNotNull(i);
+        assertEquals("claude.ai", i.getData().getHost());
+        assertEquals(Conversa.CLAUDE, i.getPackage());
+        assertFalse(i.toUri(0).contains("aaaa"));
+    }
+
+    @Test
+    public void tirarOUltimoApagaOCodigo() {
+        Leitura.gaveta(c).edit().putString("codigo", "a".repeat(32)).commit();
+        new WidgetPequeno().onDisabled(c);
+        assertTrue(Leitura.gaveta(c).getAll().isEmpty());
+    }
+
+    /** gera as imagens com -Dfotos=<pasta>; se tiver um real.json lá, faz as dele também */
     @Test
     public void fotos() throws Exception {
         String pasta = System.getProperty("fotos", "");
         if (pasta.isEmpty()) return;
         File real = new File(pasta, "real.json");
-        String json = real.exists() ? new String(Files.readAllBytes(real.toPath()), "UTF-8") : CHEIA;
         for (String tema : new String[] {"notnight", "night"}) {
             RuntimeEnvironment.setQualifiers("+" + tema);
-            foto(mostra(CHEIA, "BOA", 190), pasta, "exemplo-" + tema);
-            foto(mostra(json, "BOA", 190), pasta, "real-" + tema);
-            foto(mostra(CHEIA, "SEM_LEITURA", 190), pasta, "falhou-" + tema);
-            foto(mostra(CHEIA, "BOA", 130), pasta, "baixo-" + tema);
-            foto(mostra(conta("0", "0", ",\"nao_consegui_ler\":1"), "BOA", 190), pasta, "quite-" + tema);
+            for (Tamanho t : Tamanho.values()) {
+                int altura = t == Tamanho.PEQUENO ? 122 : 257;
+                String fim = "-" + t.name().toLowerCase(Locale.ROOT) + "-" + tema;
+                guarda(CHEIA, "BOA");
+                foto(mostra(t, altura), pasta, "exemplo" + fim);
+                guarda(CHEIA, "SEM_LEITURA");
+                foto(mostra(t, altura), pasta, "falhou" + fim);
+                guarda(conta("0", "0", ""), "BOA");
+                foto(mostra(t, altura), pasta, "quite" + fim);
+                if (!real.exists()) continue;
+                guarda(new String(Files.readAllBytes(real.toPath()), "UTF-8"), "BOA");
+                foto(mostra(t, altura), pasta, "real" + fim);
+            }
         }
     }
 

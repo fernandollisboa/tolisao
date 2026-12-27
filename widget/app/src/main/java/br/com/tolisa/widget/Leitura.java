@@ -23,6 +23,11 @@ final class Leitura {
         return c.getSharedPreferences("tolisa", Context.MODE_PRIVATE);
     }
 
+    /** como foi a leitura, pro aviso do widget */
+    static void anota(Context c, Resultado r) {
+        gaveta(c).edit().putString("resultado", r.name()).remove("lendo").apply();
+    }
+
     /** Lê e guarda. Se falhar, a conta de antes fica como está. Não roda na thread da tela. */
     static Resultado le(Context c, String codigo) {
         try {

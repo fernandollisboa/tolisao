@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app">tô lisa</string>
-    <string name="descricao">quem me deve, nos meus eventos</string>
+    <string name="descricao">quem me deve, com a bolinha de cada um</string>
+    <string name="descricao_pequeno">o pequeno: o total e quem me deve</string>
+    <string name="descricao_em_pe">o em pé: quem me deve e em que evento</string>
+    <string name="conversa">abrir o Claude</string>
+    <string name="atualiza">atualizar</string>
     <string name="explica">Cole o código pessoal do tô lisa. Ele está no site, em "Meus eventos". O widget só lê, e o código fica só neste aparelho.</string>
     <string name="dica">código pessoal</string>
     <string name="salva">pôr o widget</string>

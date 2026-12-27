@@ -25,6 +25,11 @@ public final class Configura extends Activity {
             finish();
             return;
         }
+        // o segundo widget usa o código do primeiro. Quem já está na tela e abriu de novo quer trocar o código
+        if (Leitura.gaveta(this).contains("codigo") && !Leitura.gaveta(this).contains(posto())) {
+            pronto();
+            return;
+        }
         setContentView(R.layout.configura);
         findViewById(R.id.salva).setOnClickListener(v -> salva());
     }
@@ -46,7 +51,9 @@ public final class Configura extends Activity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (r == Leitura.Resultado.BOA) {
-                    pronto(codigo);
+                    Leitura.gaveta(this).edit().putString("codigo", codigo).apply();
+                    Leitura.anota(this, r);
+                    pronto();
                     return;
                 }
                 botao.setEnabled(true);
@@ -56,11 +63,12 @@ public final class Configura extends Activity {
         }).start();
     }
 
-    private void pronto(String codigo) {
-        Leitura.gaveta(this).edit()
-                .putString("codigo", codigo)
-                .putString("resultado", Leitura.Resultado.BOA.name())
-                .apply();
+    private String posto() {
+        return "posto:" + id;
+    }
+
+    private void pronto() {
+        Leitura.gaveta(this).edit().putBoolean(posto(), true).apply();
         Atualiza.agenda(this);
         Widget.desenhaTodos(this);
         setResult(RESULT_OK, resposta());

@@ -7,98 +7,109 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.View;
 import android.widget.RemoteViews;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
 import org.json.JSONException;
 
-public final class Widget extends AppWidgetProvider {
-    private static final int[] LINHA = {R.id.linha1, R.id.linha2, R.id.linha3, R.id.linha4};
-    private static final int[] QUEM = {R.id.quem1, R.id.quem2, R.id.quem3, R.id.quem4};
-    private static final int[] VALOR = {R.id.valor1, R.id.valor2, R.id.valor3, R.id.valor4};
+/** 3x2: o maior, com a bolinha de cada um. Os outros dois herdam tudo; o que muda está no Tamanho. */
+public class Widget extends AppWidgetProvider {
+    static final String LE_AGORA = "br.com.tolisa.widget.LE_AGORA";
+
+    @Override
+    public void onReceive(Context c, Intent i) {
+        if (!LE_AGORA.equals(i.getAction())) {
+            super.onReceive(c, i);
+            return;
+        }
+        if (c.getSystemService(ConnectivityManager.class).getActiveNetwork() == null) {
+            Leitura.anota(c, Leitura.Resultado.SEM_LEITURA);
+        } else {
+            Leitura.gaveta(c).edit().putBoolean("lendo", true).apply();
+            Atualiza.agora(c);
+        }
+        desenhaTodos(c);
+    }
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-        for (int id : ids) desenha(c, m, id);
+        for (int id : ids) desenha(c, m, Tamanho.de(getClass()), id);
+        if (Leitura.gaveta(c).getString("codigo", null) == null) return;
         Atualiza.agenda(c);
         Atualiza.agora(c);
     }
 
     @Override
     public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle opcoes) {
-        desenha(c, m, id);
+        desenha(c, m, Tamanho.de(getClass()), id);
     }
 
-    /** tirou o último widget: some tudo do aparelho, o código junto */
+    /** tirou o último widget, dos três: some tudo do aparelho, o código junto */
     @Override
     public void onDisabled(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        for (Tamanho t : Tamanho.values()) if (ids(c, m, t).length > 0) return;
         Atualiza.para(c);
         Leitura.gaveta(c).edit().clear().apply();
     }
 
+    private static int[] ids(Context c, AppWidgetManager m, Tamanho t) {
+        return m.getAppWidgetIds(new ComponentName(c, t.provedor));
+    }
+
     static void desenhaTodos(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        for (int id : m.getAppWidgetIds(new ComponentName(c, Widget.class))) desenha(c, m, id);
+        for (Tamanho t : Tamanho.values()) for (int id : ids(c, m, t)) desenha(c, m, t, id);
     }
 
-    private static void desenha(Context c, AppWidgetManager m, int id) {
-        // MAX_HEIGHT é a altura com o celular em pé
-        int altura = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
-        m.updateAppWidget(id, monta(c, altura));
+    private static void desenha(Context c, AppWidgetManager m, Tamanho t, int id) {
+        m.updateAppWidget(id, monta(c, t, id));
+        m.notifyAppWidgetViewDataChanged(id, R.id.lista);
     }
 
-    /** quantas linhas cabem na altura (em dp); sem altura, as 4 */
-    static int cabem(int altura, float letra) {
-        if (altura <= 0) return LINHA.length;
-        // o que não é linha: serrilha 12, respiro 8, destaque 32, tracejado 10, "eu devo" e rodapé
-        float resto = altura - 62 - (16 + 19) * letra;
-        return Math.max(1, Math.min(LINHA.length, (int) (resto / (3 + 16 * letra))));
+    /** a largura do conteúdo com o celular em pé, em dp, sem as margens do papel */
+    static float largura(Context c, Tamanho t, int id) {
+        int w = AppWidgetManager.getInstance(c).getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+        return (w > 0 ? w : t.largura) - 24;
     }
 
-    static RemoteViews monta(Context c, int altura) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
+    static RemoteViews monta(Context c, Tamanho t, int id) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), t.layout);
+        PendingIntent site = tela(c, new Intent(Intent.ACTION_VIEW, Uri.parse("https://tolisa.com.br/")));
+        v.setOnClickPendingIntent(android.R.id.background, site);
+        v.setPendingIntentTemplate(R.id.lista, site);
+        v.setOnClickPendingIntent(R.id.conversa, tela(c, new Intent(c, Conversa.class)));
         v.setOnClickPendingIntent(
-                android.R.id.background,
-                PendingIntent.getActivity(
-                        c,
-                        0,
-                        new Intent(Intent.ACTION_VIEW, Uri.parse("https://tolisa.com.br/")),
-                        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+                R.id.atualiza,
+                PendingIntent.getBroadcast(
+                        c, 0, new Intent(c, Widget.class).setAction(LE_AGORA), PendingIntent.FLAG_IMMUTABLE));
 
+        Intent linhas = new Intent(c, Linhas.class)
+                .putExtra(Linhas.TAMANHO, t.name())
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+        // o Android compara o endereço, não os extras: sem isso dois widgets dividem a mesma lista
+        linhas.setData(Uri.parse(linhas.toUri(Intent.URI_INTENT_SCHEME)));
+        v.setRemoteAdapter(R.id.lista, linhas);
+
+        Letra letra = new Letra(c);
         SharedPreferences g = Leitura.gaveta(c);
-        String resultado = g.getString("resultado", "");
-        boolean naoVale = resultado.equals(Leitura.Resultado.CODIGO_NAO_VALE.name());
-        boolean falhou = naoVale || resultado.equals(Leitura.Resultado.SEM_LEITURA.name());
-        Conta conta;
+        String rotulo = "lendo…", total = "tô lisa";
         try {
-            conta = new Conta(g.getString("conta", ""));
+            Conta conta = new Conta(g.getString("conta", ""));
+            total = conta.quite() ? "Tudo quite" : Conta.reais(conta.meDevem);
+            if (!g.getBoolean("lendo", false)) rotulo = conta.quite() ? "tô lisa" : "me devem";
         } catch (JSONException e) {
-            return v; // ainda sem conta: fica o "lendo…" do layout
+            // ainda sem conta: fica o "lendo…"
         }
-
-        v.setTextViewText(R.id.destaque, conta.quite() ? "Tudo quite" : "Me devem " + Conta.reais(conta.meDevem));
-        v.setViewVisibility(R.id.devo, conta.quite() ? View.GONE : View.VISIBLE);
-        v.setTextViewText(R.id.devo, "Eu devo " + Conta.reais(conta.euDevo));
-
-        int mostra = Math.min(conta.linhas.size(), cabem(altura, c.getResources().getConfiguration().fontScale));
-        for (int i = 0; i < LINHA.length; i++) {
-            v.setViewVisibility(LINHA[i], i < mostra ? View.VISIBLE : View.GONE);
-            if (i >= mostra) continue;
-            v.setTextViewText(QUEM[i], conta.linhas.get(i).quem());
-            v.setTextViewText(VALOR[i], " · " + Conta.reais(conta.linhas.get(i).centavos()));
-        }
-        int sobra = conta.linhas.size() - mostra;
-        v.setViewVisibility(R.id.sobra, sobra > 0 ? View.VISIBLE : View.GONE);
-        v.setTextViewText(R.id.sobra, "+" + sobra);
-
-        // com o dia junto: sem rede o widget passa a noite com a mesma hora
-        String quando = new SimpleDateFormat("dd/MM HH:mm", Locale.ROOT).format(new Date(g.getLong("quando", 0)));
-        String hora = naoVale ? "código não vale · de " : falhou ? "não atualizou · de " : "atualizado ";
-        v.setTextViewText(R.id.rodape, (conta.faltam ? "faltam eventos · " : "") + hora + quando);
+        float cabe = largura(c, t, id) - t.botoes;
+        letra.escreveInteiro(v, R.id.total, total, t.letraTotal, R.color.recebe, cabe);
+        if (t != Tamanho.PEQUENO) letra.escreve(v, R.id.rotulo, rotulo, 16, R.color.apagada, cabe);
+        if (t == Tamanho.EM_PE) letra.escreve(v, R.id.conversa_texto, "Claude", 19, R.color.papel, cabe);
         return v;
+    }
+
+    private static PendingIntent tela(Context c, Intent i) {
+        return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 }

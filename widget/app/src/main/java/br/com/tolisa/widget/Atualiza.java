@@ -6,6 +6,7 @@ import android.app.job.JobScheduler;
 import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
+import android.os.Build;
 
 /** Lê a conta de 30 em 30 minutos, quando tem rede. */
 public final class Atualiza extends JobService {
@@ -19,7 +20,12 @@ public final class Atualiza extends JobService {
     }
 
     static void agora(Context c) {
-        c.getSystemService(JobScheduler.class).schedule(pedido(c, AGORA).build());
+        JobInfo.Builder b = pedido(c, AGORA);
+        // sem a pressa, o toque no atualizar pode esperar a bateria
+        if (Build.VERSION.SDK_INT >= 31) b.setExpedited(true);
+        JobScheduler j = c.getSystemService(JobScheduler.class);
+        // acabou a cota de pressa do dia: vai do jeito comum
+        if (j.schedule(b.build()) == JobScheduler.RESULT_FAILURE) j.schedule(pedido(c, AGORA).build());
     }
 
     static void para(Context c) {
@@ -39,7 +45,9 @@ public final class Atualiza extends JobService {
         if (codigo == null) return false;
         new Thread(() -> {
             Leitura.Resultado r = Leitura.le(this, codigo);
-            Leitura.gaveta(this).edit().putString("resultado", r.name()).apply();
+            // o último widget saiu no meio da leitura: não deixa nada pra trás
+            if (Leitura.gaveta(this).getString("codigo", null) == null) Leitura.gaveta(this).edit().clear().apply();
+            else Leitura.anota(this, r);
             Widget.desenhaTodos(this);
             jobFinished(p, false);
         }).start();
@@ -48,6 +56,9 @@ public final class Atualiza extends JobService {
 
     @Override
     public boolean onStopJob(JobParameters p) {
+        // o Android cortou no meio: tira o "lendo…"
+        Leitura.gaveta(this).edit().remove("lendo").apply();
+        Widget.desenhaTodos(this);
         return false;
     }
 }

@@ -15,6 +15,16 @@ DIGITAL_ORIGENS = "https://tolisa.com.br"
 [triggers]
 crons = ["0 22 * * *"]
 
+# o freio do código pessoal (src/leitura.js): 30 por minuto por código (ler) e por aparelho (guardar, cancelar)
+[[ratelimits]]
+name = "FREIO"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
+
+# o registro das chamadas fica desligado: o código pessoal pode vir no endereço, e não é pra ficar escrito em lugar nenhum
+[observability]
+enabled = false
+
 [[kv_namespaces]]
 binding = "KV"
 id = "__KV_ID__"

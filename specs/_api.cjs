@@ -1,6 +1,6 @@
 // imita a API do aviso (servidor/): só anota o que o app pediu. O push de verdade
 // (navegador → serviço de push → sw.js) não dá pra testar aqui: confere à mão no celular.
-// A digital (/digital/…) é o Worker de verdade, com um KV em memória: a assinatura se confere igual
+// A digital (/digital/…) e o código pessoal (/leitura/…) são o Worker de verdade, com um KV em memória
 const { API_FALSA } = require('./_serve.cjs');
 const path = require('path'), { pathToFileURL } = require('url');
 const worker = import(pathToFileURL(path.join(__dirname, '..', 'servidor', 'src', 'index.js')).href);
@@ -32,6 +32,7 @@ class Api {
   // a API numa função, como o banco: a rota do playwright e o npm run dev chamam a mesma
   responde(m, rota, texto, origem = '') {
     const json = (status, v) => ({ status, corpo: v, cabecalhos: { 'access-control-allow-origin': '*' } });
+    if (rota.startsWith('/leitura/')) { this.pedidos.push({ rota, corpo: JSON.parse(texto || 'null') }); return this.worker(m, rota, texto, origem); }
     if (rota.startsWith('/digital/')) { this.pedidos.push({ rota, corpo: null }); return this.worker(m, rota, texto, origem); }
     if (m === 'GET' && rota === '/chave') return json(200, { chave: 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U' });
     if (m !== 'POST') return json(405, { erro: 'só POST' });

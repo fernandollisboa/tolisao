@@ -12,7 +12,7 @@
   //   → a conta: limpar e mesclar (clean, merge) → o banco (sync) → dinheiro
   //   → a conta: saldos e quem paga quem (balances, settlements) → cores
   //   → fila das animações → desenhos (ícones) → pix → aviso no celular → a nota (render) → o anotar
-  //   → cartões (overlays) → entrar num evento → meus eventos → a digital → botões → cliques
+  //   → cartões (overlays) → entrar num evento → meus eventos → o código pessoal → a digital → botões → cliques
   //   → imagem da comanda → instalar → a ficha do rodapé → código de barras → início
   // o QR (qrMatriz, qrSvg) mora no qr.js, que o index.html carrega antes: a plaquinha de mesa (mesa/) usa o mesmo.
   // tudo começa na última seção, "início": lê o ?evento= do endereço e abre o evento.
@@ -112,6 +112,8 @@
   const QUITADO_LISTA = 3;
   const QUITADO_HORAS = 24;
   const ESQUECIDO_DIAS = 30; // daí em diante a cobrança é da diva
+  const MAX_NO_CODIGO = 40; // eventos que o código pessoal mostra, os últimos mexidos: o MAX_EVENTOS do servidor/src/leitura.js
+  const RENOVA_CODIGO_DIAS = 30; // sem mudar nada, a lista vai de novo uma vez por mês: parada 6 meses, o servidor apaga
   // guardar e entrar com a digital (passkey, #168), protótipo: desligado pra todo mundo. O dono liga só no
   // aparelho dele abrindo o site com ?digital (fica lembrado; ?digital=0 desliga)
   const DIGITAL = false;
@@ -185,13 +187,15 @@
     },
   };
   // o que fica no aparelho, em duas gavetas de JSON:
-  //   tolisa         { visits, countedDay, installPrompted, itemsOpened, myName, pixKey, pixName, passkeyOn, passkeyId, pixDigital, avisoSim, galeraOn, mesaOn, testesOn, tema }
+  //   tolisa         { visits, countedDay, installPrompted, itemsOpened, myName, pixKey, pixName, passkeyOn, passkeyId, pixDigital, avisoSim, galeraOn, mesaOn, testesOn, tema, readCode }
   //                  (myName: o último nome que escolhi; pixKey: a minha última chave pix, nunca o tok; pixName: de quem é ela;
   //                  passkeyOn: a digital ligada neste aparelho pelo ?digital; passkeyId: a passkey que guardou a lista; pixDigital: o id da passkey do pix, ou false se a digital daqui não tem PRF;
   //                  avisoSim: já disse sim ao 🔔 uma vez, os outros eventos ligam sozinhos;
   //                  galeraOn: a galera de sempre no Quem vai?, pelo ?galera; mesaOn: o modo mesa (a foto da conta), pelo ?mesa;
   //                  testesOn: tudo que está em teste de uma vez, pelo ?testes;
-  //                  tema: o tema escolhido no pé da nota ('papel' é o papel; sem ele, vale o TEMA))
+  //                  tema: o tema escolhido no pé da nota ('papel' é o papel; sem ele, vale o TEMA);
+  //                  readCode: o código pessoal de Meus eventos, { code, tok, sent, at }: o tok, que troca a lista e cancela, nunca aparece;
+  //                  sent é a última lista que o servidor recebeu, e at, quando)
   //   tolisa:<sala>  { code, openedAt, changedAt, hidden, me, lastSeen, pixTokens: {pessoa: tok}, lightsSeen: [pessoa], paysSeen: [id], unsentPays: {pagamento: {owed, seen}}, snapshot,
   //                  pushTok, pushOn, pushTry, charged, naoSou }  (naoSou: a pessoa que eu disse que não sou, pra não perguntar de novo; pushTok: o segredo dos avisos desse evento, como o tok do pix; pushOn: quem ligou o aviso;
   //                  pushTry: pra quem o aviso já tentou ligar sozinho, pra não insistir a cada render;
@@ -1983,6 +1987,7 @@
     renderAcerto(hasMe, acerto, pays, nMeus);
     renderItens();
     atualizaBolinha();
+    atualizaCodigo();
   }
   // a minha conta zerou com a página aberta: a nota se arruma de cima pra baixo, a caixa do quite, a linha dos itens,
   // o título (que se reescreve à máquina) e as linhas do Falta pagar. Quem quitou espera o cartão do Quitado! fechar.
@@ -3427,10 +3432,8 @@
       ${estreia()}`
       : '';
     // os títulos da tela ficam no meio da linha de corte (o .corte, como na nota), sem os ***: a linha já separa as seções.
-    // Com a digital à mão, o título vira botão: abre o menuzinho de guardar e entrar com a digital
-    const titulo = temDigital()
-      ? `<h2 class="corte"><button type="button" id="evMenu" class="evMenu" aria-haspopup="true" aria-expanded="false" aria-controls="evMenuBox"><span class="nome">${diz('Meus eventos')}</span></button></h2>${menuDigital(evs.length > 0)}`
-      : `<h2 class="corte">${diz('Meus eventos')}</h2>`;
+    // O título é botão: abre o código pessoal, ou, com a digital à mão, o menuzinho dos dois
+    const titulo = `<h2 class="corte"><button type="button" id="evMenu" class="evMenu" ${temDigital() ? 'aria-haspopup="true" aria-expanded="false" aria-controls="evMenuBox"' : 'aria-haspopup="dialog"'}><span class="nome">${diz('Meus eventos')}</span></button></h2>${temDigital() ? menuDigital(evs.length > 0) : ''}`;
     // sem evento, a tela é só o convite e o campo: nem Meus eventos nem Criar evento. O extrato fecha a lista, como o total da nota
     const lista = evs.length
       ? `${titulo}${listaEventos(evs, true)}${extratoEventos(evs)}<h2 class="corte">${diz('Outro evento')}</h2>`
@@ -3480,6 +3483,7 @@
     ligaEventos(evs, esquece);
     atualizaDatas(evs, true, esquece);
     ligaDigital();
+    if ($('#evMenu') && !temDigital()) $('#evMenu').onclick = cartaoCodigo;
     $('#gateForm').onsubmit = async (ev) => {
       ev.preventDefault();
       const btn = ev.target.querySelector('button');
@@ -4340,6 +4344,7 @@
     ) {
       esconde(e.id);
       atualizaBolinha();
+      atualizaCodigo();
       const desliga = desligaAviso(e.id);
       if (e.id === groupId) return desliga.then(leave);
     }
@@ -4387,6 +4392,103 @@
     const total = Object.values(n).reduce((a, b) => a + b, 0);
     (total ? navigator.setAppBadge(total) : navigator.clearAppBadge()).catch(() => {});
     avisosDb('readwrite', (st) => st.put({ sala: 'bolinha', n, eu: quem })).catch(() => {});
+  }
+
+  // #endregion
+  // #region o código pessoal
+  // ---------- o código pessoal (Meus eventos fora do app) ----------
+  // um código só de leitura, pro widget do Claude ou pro MCP mostrar os eventos deste aparelho, quem me deve e o que eu
+  // devo. O servidor (servidor/src/leitura.js) guarda quais eventos são e quem eu sou em cada um; o nome e a conta ele lê
+  // no banco na hora. Entrou, saiu ou troquei de pessoa num evento: o atualizaCodigo() manda a lista nova
+  /** @returns {{ code: string, tok: string, sent: string, at: number } | null} */
+  const meuCodigo = () => {
+    const c = device().readCode;
+    return c && [c.code, c.tok].every((x) => typeof x === 'string' && /^[a-z0-9]{32}$/.test(x)) ? c : null;
+  };
+  /** os eventos que o código mostra: os que eu sei quem sou, sempre na mesma ordem (a da lista muda a cada gasto) */
+  const listaDoCodigo = () =>
+    meusEventos()
+      .filter((e) => e.me)
+      .slice(0, MAX_NO_CODIGO)
+      .map((e) => ({ sala: e.id, me: e.me }))
+      .sort((a, b) => (a.sala < b.sala ? -1 : 1));
+  let mandandoCodigo = false;
+  /** a lista mudou (ou faz um mês que foi): manda a nova. Calado: falhou, vai na próxima. A API grava pouco por dia, então
+   * lista igual não vai */
+  async function atualizaCodigo() {
+    const c = meuCodigo();
+    if (!c || mandandoCodigo) return;
+    const eventos = listaDoCodigo(),
+      sent = JSON.stringify(eventos);
+    if (sent === c.sent && Date.now() - c.at < RENOVA_CODIGO_DIAS * 86400000) return;
+    mandandoCodigo = true;
+    try {
+      const r = await postaApi('/leitura/guarda', { codigo: c.code, tok: c.tok, eventos });
+      if (meuCodigo()?.code !== c.code) return; // cancelado (ou trocado) enquanto ia
+      if (r.ok) setDevice('readCode', { ...c, sent, at: Date.now() });
+      // venceu lá: sai daqui também. O que nasceu há pouco fica, que o servidor demora até um minuto pra ver ele
+      else if (r.status === 404 && Date.now() - c.at > 86400000) setDevice('readCode', undefined);
+    } catch {
+    } finally {
+      mandandoCodigo = false;
+    }
+  }
+  /** o cartão do Meus eventos: cria, copia e cancela o código. Voltar é pra lista, de onde ele veio */
+  function cartaoCodigo() {
+    const c = meuCodigo();
+    overlay(
+      `<h2>${diz('Meu código')}</h2>${
+        c
+          ? `<p class="muted recado">${diz('mostra os eventos deste aparelho e quem te deve. guarda como senha.')}</p><code class="box" style="width:calc(16ch + 20px);margin:0 auto 14px">${esc(c.code)}</code><button id="codCopia" class="big">${diz('copiar código')}</button><div class="c voltar"><button id="codCancela" class="ghost" style="color:var(--red)">${diz('cancelar código')}</button></div>`
+          : `<p class="muted recado">${diz('um código pra ver teus eventos e quem te deve fora daqui, como num widget do Claude.')}</p><p class="muted recado">${diz('ele só lê, mas quem tiver ele vê os nomes e os valores. pra funcionar, a lista dos teus eventos fica no nosso servidor.')}</p><button id="codCria" class="big">${diz('criar código')}</button>`
+      }<div class="c voltar"><button id="cancelBtn" class="ghost">${diz('voltar')}</button></div>`,
+    );
+    overlayCancel = () => showGate();
+    $('#cancelBtn').onclick = fechaPorFora;
+    if ($('#codCria')) $('#codCria').onclick = criaCodigo;
+    if ($('#codCancela')) $('#codCancela').onclick = cancelaCodigo;
+    if ($('#codCopia'))
+      $('#codCopia').onclick = () =>
+        copia(c.code, diz('Código copiado'), diz('Meu código'), () => toast(diz('toque e segure pra copiar')));
+  }
+  async function criaCodigo() {
+    const btn = $('#codCria'),
+      eventos = listaDoCodigo(),
+      novo = { code: sorteia(32), tok: sorteia(32), sent: JSON.stringify(eventos), at: Date.now() };
+    btn.disabled = true;
+    try {
+      const r = await postaApi('/leitura/guarda', { codigo: novo.code, tok: novo.tok, eventos, novo: true });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      setDevice('readCode', novo);
+      // fechou o cartão enquanto criava: o código tá lá quando voltar
+      if (btn.isConnected) cartaoCodigo();
+    } catch {
+      btn.disabled = false;
+      toast(diz('Não deu pra criar o código agora'));
+    }
+  }
+  async function cancelaCodigo() {
+    const c = meuCodigo();
+    const sim = await ask(
+      diz('Cancelar o código?'),
+      diz('quem usa ele, como o teu widget, para de ver teus eventos.'),
+      diz('cancelar código'),
+      true,
+    );
+    cartaoCodigo();
+    if (!sim || !c) return;
+    const btn = $('#codCancela');
+    btn.disabled = true;
+    try {
+      const r = await postaApi('/leitura/apaga', { codigo: c.code, tok: c.tok });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      setDevice('readCode', undefined);
+      toast(diz('Código cancelado. Em até 1 minuto ele para de funcionar.'));
+      if (btn.isConnected) cartaoCodigo();
+    } catch {
+      btn.disabled = false;
+      toast(diz('Não deu pra cancelar agora. O código ainda vale.'));
+    }
   }
 
   // #endregion
@@ -4502,10 +4604,12 @@
       .replace(/=+$/, '');
   /** o menuzinho do título de Meus eventos: guardar só aparece com evento pra guardar */
   const menuDigital = (temEventos) =>
-    `<div class="menuDigital hidden" id="evMenuBox" role="group" aria-label="digital">${temEventos ? '<a class="link" id="digGuarda" role="button" tabindex="0">guardar com a digital</a>' : ''}<a class="link" id="digEntra" role="button" tabindex="0">entrar com a digital</a></div>`;
+    `<div class="menuDigital hidden" id="evMenuBox" role="group" aria-label="digital">${temEventos ? `<a class="link" id="evCodigo" role="button" tabindex="0">${diz('meu código')}</a><a class="link" id="digGuarda" role="button" tabindex="0">guardar com a digital</a>` : ''}<a class="link" id="digEntra" role="button" tabindex="0">entrar com a digital</a></div>`;
   function ligaDigital() {
     const g = $('#digGuarda'),
-      e = $('#digEntra');
+      e = $('#digEntra'),
+      c = $('#evCodigo');
+    if (c) c.onclick = cartaoCodigo;
     const m = $('#evMenu');
     if (m)
       m.onclick = () => {
@@ -6464,6 +6568,7 @@
   // ---------- início ----------
   // colar outro link de evento na mesma aba: mudar a query já recarrega a página sozinho
   atualizaBolinha();
+  atualizaCodigo();
   desligaEsquecidos();
   (async () => {
     // ?senha= é o nome antigo do parâmetro: link velho no zap continua abrindo

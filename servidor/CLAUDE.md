@@ -24,6 +24,8 @@ resto do projeto (pt-BR em tudo, resposta curta, issues proativas); aqui fica s�
 - **a sala que o MCP grava passa pelo `limpa()`** (`src/conta.js`), que espelha o `clean()` do `app.js`: campo novo na
   sala entra nos dois, senão o gasto anotado pelo Claude tira o campo da sala. O `partesIguais()` espelha o
   `sharesGirando()`. O `specs/unidade/conta.test.mjs` compara os três com o app.
+- **o código pessoal (`leitura.js`) só lê** e a resposta dele não leva link, código nem id de evento: quem tem o id grava
+  na sala. Ele nunca vai pro registro (nem em mensagem de erro), e no KV só entra o sha-256.
 - **o MCP só grava com `if-match`**, e nunca marca pagamento, mexe em pix, edita ou apaga: a IA erra.
 - **`PARADO_MS` espelha o `PARADO_DIAS` do `app.js`.**
 - **CORS não é segurança**: o Worker recusa origem de fora, mas curl passa (sem `Origin`). A segurança é o `tok`,
@@ -42,7 +44,7 @@ pegaria ele, quase sempre a unidade.
   `aviso` (o push vazio, a marca de 1 dia, o 404, a inscrição morta, o JWT VAPID), `cobranca` (as marcas do cron,
   os 50 fetch, o evento apagado, o saldo, o mêsversário), `digital` (a segurança da passkey) e `admin` (secrets,
   token, janela de leitura, resumo das visitas), `mcp` (o protocolo, os nomes, o centavo, dois anotando juntos, com o
-  banco falso do site e as regras de verdade). Tabela de casos onde der.
+  banco falso do site e as regras de verdade), `leitura` (o código pessoal: quem muda, o que fica guardado, o freio). Tabela de casos onde der.
 - `test/_mundo.cjs`: o mundo de mentira dos dois tipos de teste: KV em memória (conta gravações), o `fetch` de
   mentira (Firebase, serviço de push, Google), as chaves VAPID e a conta de serviço de verdade (geradas uma vez),
   o `pede()` que chama `api.fetch` e guarda `this.resposta`, o `cron()`, o `instante("há 8 dias" | "2026-03-01")`
@@ -52,7 +54,7 @@ pegaria ele, quase sempre a unidade.
   fora liga o aviso, 5 aparelhos), `aviso` (quem é avisado), `cobranca` (quem a diva cobra e quando), `digital` (a
   lista volta) e `admin` (o painel e o botão de testar). O `npm run regras` da raiz barra palavra de implementação
   nelas (banco, tok, KV, cron, código HTTP…): precisou dela, o teste é de unidade.
-  `mcp` (o que a pessoa vê na conversa com o Claude).
+  `mcp` (o que a pessoa vê na conversa com o Claude) e `codigo` (os meus eventos com o código pessoal).
 - `specs/passos/*.cjs`: os passos. Vocabulário: `a Ana se inscreveu com o aparelho N`, `o aviso vai só para o
   aparelho N`, `o aviso da Ana chega nos aparelhos …`, `dá 19h`, e a tabela `os lançamentos do evento são:`
   (`id | tipo | valor | pagou | para | por | quando`). Reaproveite antes de criar passo. Passos que importam o

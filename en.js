@@ -161,6 +161,24 @@
   'racha a conta do rolê.': 'split the bill with your friends.',
   'sem app, sem cadastro.': 'no app, no sign-up.',
   'Meus eventos': 'My events',
+  'meu código': 'my code',
+  'Meu código': 'My code',
+  'um código pra ver teus eventos e quem te deve fora daqui, como num widget do Claude.':
+    'a code to see your events and who owes you outside this site, like in a Claude widget.',
+  'ele só lê, mas quem tiver ele vê os nomes e os valores. pra funcionar, a lista dos teus eventos fica no nosso servidor.':
+    'it is read-only, but whoever has it sees the names and the amounts. for it to work, the list of your events stays on our server.',
+  'criar código': 'create code',
+  'mostra os eventos deste aparelho e quem te deve. guarda como senha.':
+    'it shows the events on this device and who owes you. keep it like a password.',
+  'copiar código': 'copy code',
+  'Código copiado': 'Code copied',
+  'cancelar código': 'cancel code',
+  'Cancelar o código?': 'Cancel the code?',
+  'quem usa ele, como o teu widget, para de ver teus eventos.':
+    'whatever uses it, like your widget, stops seeing your events.',
+  'Código cancelado. Em até 1 minuto ele para de funcionar.': 'Code cancelled. It stops working within a minute.',
+  'Não deu pra criar o código agora': "Couldn't create the code right now",
+  'Não deu pra cancelar agora. O código ainda vale.': "Couldn't cancel it right now. The code still works.",
   'Outro evento': 'Another event',
   'qualquer nome serve!': 'any name works!',
   'ex: praia, churras': 'e.g. beach, bbq',

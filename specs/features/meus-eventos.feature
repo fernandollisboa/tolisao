@@ -108,6 +108,29 @@ Funcionalidade: Meus eventos
     Quando eu digito o código "praia"
     Então o site pergunta se é um evento novo
 
+  Regra: o código pessoal mostra meus eventos fora daqui, só pra ler
+    Um toque em "Meus eventos" cria um código, que um widget usa pra ver quem me deve. Dá pra copiar e cancelar.
+    O que o código mostra está em servidor/specs/features/codigo.feature.
+
+    Exemplo: crio o código e ele fica à mão pra copiar de novo
+      Dado que neste aparelho eu sou Lia no "churras"
+      Quando eu abro o tô lisa
+      E eu crio meu código pessoal
+      E eu copio meu código pessoal
+      Então o código copiado é o que está na tela
+      Quando eu abro o site sem código
+      Então meu código pessoal continua o mesmo
+
+    Exemplo: cancelo o código, e só depois de confirmar
+      Dado que neste aparelho eu sou Lia no "churras"
+      Quando eu abro o tô lisa
+      E eu crio meu código pessoal
+      E eu cancelo meu código pessoal
+      Então o site pergunta "Cancelar o código?" com o botão vermelho
+      Quando eu confirmo
+      Então aparece o aviso "Código cancelado. Em até 1 minuto ele para de funcionar."
+      E o site oferece criar um código
+
   Regra: com o app instalado, a bolinha no ícone diz quantos acertos faltam
     Conta as linhas do acerto que são minhas, devendo ou recebendo, em todos os eventos do aparelho.
     Só o número: a bolinha nunca mostra dinheiro.

@@ -107,6 +107,18 @@ jobs:
       # vermelho, o log diz qual auditoria passou do limite e o valor achado
       - run: npx --yes @lhci/cli@0.18.0 autorun --collect.url='http://localhost:8000${{ matrix.pagina }}'
 
+  fotos: # temporário: os prints pro Fernando, sai antes do merge
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install --only-shell chromium
+      - run: node specs/_fotos-codigo.cjs
+
   # o check que a main exige se chama `test`: só passa se os quatro passaram. O always() é obrigatório: sem ele,
   # um job de cima falhando deixa este "skipped", e skipped conta como verde na proteção da branch
   test:

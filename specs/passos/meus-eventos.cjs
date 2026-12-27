@@ -93,6 +93,19 @@ When('a/o {word} paga R$ {num} pra/pro {word} no {string}, em outro aparelho', a
   sala.updatedAt = AGORA + 60000;
 });
 
+// o código pessoal: mora no título de Meus eventos
+const abreCodigo = async (p) => { await p.getByRole('button', { name: 'Meus eventos' }).click(); };
+When('eu crio meu código pessoal', async ({ mundo }) => {
+  await abreCodigo(mundo.p); await mundo.p.getByRole('button', { name: 'criar código' }).click();
+  await expect(mundo.p.locator('#overlayBox code')).toHaveText(/^[a-z0-9]{32}$/);
+  mundo.codigo = await mundo.p.locator('#overlayBox code').textContent();
+});
+When('eu copio meu código pessoal', async ({ mundo }) => { await mundo.p.getByRole('button', { name: 'copiar código' }).click(); });
+Then('o código copiado é o que está na tela', async ({ mundo }) => { await expect.poll(() => mundo.p.evaluate(() => window.__copiado)).toBe(mundo.codigo); });
+Then('meu código pessoal continua o mesmo', async ({ mundo }) => { await abreCodigo(mundo.p); await expect(mundo.p.locator('#overlayBox code')).toHaveText(mundo.codigo); });
+When('eu cancelo meu código pessoal', async ({ mundo }) => { await mundo.p.getByRole('button', { name: 'cancelar código' }).click(); await mundo.p.waitForSelector('#okBtn'); });
+Then('o site oferece criar um código', async ({ mundo }) => { await expect(mundo.p.getByRole('button', { name: 'criar código' })).toBeVisible(); });
+
 // a bolinha no ícone do app instalado
 Given('que meu celular mostra bolinha no ícone do app', async ({ mundo }) => { mundo.celularComBolinha = true; });
 Then('a bolinha no ícone diz {int}', async ({ mundo }, n) => { await expect.poll(() => mundo.p.evaluate(() => window.__bolinha)).toBe(n); });

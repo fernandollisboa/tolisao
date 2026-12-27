@@ -78,7 +78,7 @@ test('cliente de initialize: abre, avisa que abriu, lista e chama, sem sessão',
   const l = await w.rpc({ jsonrpc: '2.0', id: 'a', method: 'tools/list' }, cab);
   assert.deepEqual(
     l.corpo.result.tools.map((f) => f.name),
-    ['criar_evento', 'anotar_gasto', 'ver_conta'],
+    ['criar_evento', 'anotar_gasto', 'ver_conta', 'meus_eventos'],
   );
   assert.equal(l.corpo.result.resultType, undefined);
   assert.deepEqual((await w.rpc({ jsonrpc: '2.0', id: 2, method: 'ping' }, cab)).corpo.result, {});
@@ -104,7 +104,7 @@ test('cliente da 2026-07-28: descobre, lista e chama, cada pedido sozinho', asyn
   assert.equal(d.resultType, 'complete');
   assert.equal(d._meta['io.modelcontextprotocol/serverInfo'].name, 'tolisa');
   const l = (await w.rpc(...novaEra('tools/list'))).corpo.result;
-  assert.deepEqual([l.resultType, l.cacheScope, typeof l.ttlMs, l.tools.length], ['complete', 'public', 'number', 3]);
+  assert.deepEqual([l.resultType, l.cacheScope, typeof l.ttlMs, l.tools.length], ['complete', 'public', 'number', 4]);
   const c = await w.rpc(...novaEra('tools/call', { name: 'ver_conta', arguments: { evento: LINK } }));
   assert.equal(c.status, 200);
   assert.equal(c.corpo.result.structuredContent.evento, 'praia');

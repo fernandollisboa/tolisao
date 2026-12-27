@@ -1,7 +1,8 @@
 // o MCP do tô lisa: criar evento, anotar gasto e ver a conta conversando com o Claude (ou outro cliente MCP).
-// Endereço: POST /mcp, sem login. A senha é o link do evento, como no site: quem tem o link lê e anota.
+// Endereço: POST /mcp, sem login. A senha é o link do evento, como no site: quem tem o link lê e anota. A meus_eventos
+// é de todos os eventos de uma vez, só de leitura, com o código pessoal que o app cria (leitura.js).
 //
-// Não guarda nada: lê e grava a sala direto no Firebase, como o app. Não toca no KV. Cada chamada gasta 1 leitura e,
+// Não guarda nada: lê e grava a sala direto no Firebase, como o app. No KV, só a leitura do código pessoal. Cada chamada gasta 1 leitura e,
 // pra gravar, 1 gravação (até TENTATIVAS vezes, se outro aparelho gravar no meio).
 // Pagamento, pix, edição e apagar ficam de fora de propósito: a IA pode errar, e isso se faz no site.
 //
@@ -11,6 +12,7 @@
 // https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
 
 import { limpa, saldos, acerto, partesIguais, RACHA_MAX } from './conta.js';
+import { meusEventos } from './leitura.js';
 
 const NOVA = '2026-07-28';
 const ANTIGAS = ['2025-11-25', '2025-06-18'];
@@ -154,7 +156,7 @@ const ate = (lista) => lista.slice(0, LISTA_MAX);
 /** diz que a lista foi cortada, só quando foi */
 const cortou = (lista) => (lista.length > LISTA_MAX ? { cortado_em: LISTA_MAX } : {});
 
-// ---------- as três ferramentas ----------
+// ---------- as ferramentas ----------
 async function criarEvento(a, env) {
   const nome = linha(typeof a.nome === 'string' ? a.nome.toLowerCase() : a.nome, 'nome', 40); // o app cria em minúscula
   const pessoas = nomes(a.pessoas, 'pessoas');
@@ -262,6 +264,17 @@ async function verConta(a, env) {
   };
 }
 
+async function verMeusEventos(a, env) {
+  const { status, corpo } = await meusEventos(linha(a.codigo, 'codigo', 200), env);
+  if (status === 200) return corpo;
+  if (status === 404)
+    throw new Recado(
+      'Esse código não vale: foi digitado errado ou cancelado. A pessoa cria e copia o dela no tô lisa, tocando em "Meus eventos".',
+    );
+  if (status === 429) throw new Recado('Muitas leituras seguidas com esse código. Espera um minuto e tenta de novo.');
+  throw new Error('nenhum evento respondeu');
+}
+
 const EVENTO = {
   type: 'string',
   description:
@@ -345,6 +358,30 @@ const FERRAMENTAS = [
       type: 'object',
       properties: { evento: EVENTO },
       required: ['evento'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  {
+    faz: verMeusEventos,
+    name: 'meus_eventos',
+    title: 'Meus eventos',
+    description:
+      'Mostra todos os eventos da pessoa no tô lisa de uma vez, só leitura: em me_devem e eu_devo, a soma em reais; em ' +
+      'cada evento, o saldo dela (positivo tem a receber, negativo deve), quem deve pra ela em me_deve e pra quem ela ' +
+      'deve em eu_devo_a. Precisa do código pessoal que ela cria no site, tocando em "Meus eventos". ' +
+      'Se vier nao_consegui_ler, faltam eventos na soma: avisa. ' +
+      DADOS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        codigo: {
+          type: 'string',
+          description:
+            'O código pessoal que a pessoa copiou do tô lisa, 32 letras e números. É segredo: não inventa e não repete ele na resposta',
+        },
+      },
+      required: ['codigo'],
       additionalProperties: false,
     },
     annotations: { readOnlyHint: true, openWorldHint: true },

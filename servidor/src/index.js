@@ -10,6 +10,7 @@
 //   POST /admin {chave}                        → o painel do dono (tolisa.com.br/admin): visitas e busca, ver visitas.js
 //   POST /admin {chave, teste: {endpoint}}     → o botão de testar o aviso: um push pro aparelho do dono (testa())
 //   POST /mcp                                   → o MCP: criar evento, anotar gasto e ver a conta pelo Claude, ver mcp.js
+//   POST /leitura/…, GET /meus-eventos          → o código pessoal, só de leitura, de "Meus eventos": ver leitura.js
 //   cron todo dia, 19h de Brasília             → a diva cobra sozinha: lembra quem tem a receber em evento parado,
 //                                                e no mêsversário da dívida (15 dias, depois todo mês) avisa quem recebe
 //
@@ -25,6 +26,7 @@ import { empurra } from './vapid.js';
 import * as digital from './digital.js';
 import { admin } from './visitas.js';
 import { mcp } from './mcp.js';
+import * as leitura from './leitura.js';
 import { valores, saldo, acerto } from './conta.js';
 
 export { saldo, acerto };
@@ -33,7 +35,7 @@ const SALA = /^[0-9a-f]{64}$/;
 const ID = /^[a-z0-9]{1,32}$/;
 const TOK = /^[a-z0-9]{16,64}$/;
 const MAX_CORPO = 4096;
-const MAX_CORPO_DIGITAL = 16384; // a lista de eventos (até 100) e o que a passkey assinou
+const MAX_CORPO_LISTA = 16384; // a digital e o código pessoal mandam a lista de eventos (até 100)
 const MAX_POR_PESSOA = 5;
 const JANELA_MS = 10 * 60 * 1000;
 const PARADO_MS = 7 * 86400 * 1000; // o PARADO_DIAS do app.js: evento sem mudança há uma semana
@@ -403,6 +405,12 @@ export default {
       return new Response(null, { status: 302, headers: { Location: 'https://tolisa.com.br/admin/' } });
     // o MCP tem o Origin e o CORS dele: as outras rotas seguem só pro site
     if (new URL(req.url).pathname === '/mcp') return mcp(req, env, origemOk);
+    // a leitura com o código pessoal também: quem abre é o widget, de qualquer origem
+    if (new URL(req.url).pathname === '/meus-eventos')
+      return leitura.rotaMeusEventos(req, env).catch((err) => {
+        console.error(err);
+        return new Response(null, { status: 500, headers: { 'Access-Control-Allow-Origin': '*' } });
+      });
     const o = req.headers.get('Origin');
     // navegador de outro site: nem responde. sem Origin (curl, smoke test) passa: CORS não é segurança
     if (o && !origemOk(o)) return new Response(null, { status: 403 });
@@ -412,6 +420,7 @@ export default {
       if (!env.VAPID_PUBLIC) return json(503, { erro: 'sem chave ainda' }, o);
       return json(200, { chave: env.VAPID_PUBLIC }, o);
     }
+    const ip = req.headers.get('CF-Connecting-IP') || ''; // só pro freio, não se guarda
     const rota = {
       '/inscreve': inscreve,
       '/desinscreve': desinscreve,
@@ -419,6 +428,8 @@ export default {
       '/digital/desafio': (b, env, o) => digital.desafio(b, env, (s, c) => json(s, c, o)),
       '/digital/guarda': (b, env, o) => digital.guarda(b, env, (s, c) => json(s, c, o)),
       '/digital/entra': (b, env, o) => digital.entra(b, env, (s, c) => json(s, c, o)),
+      '/leitura/guarda': (b, env, o) => leitura.guarda(b, env, (s, c) => json(s, c, o), ip),
+      '/leitura/apaga': (b, env, o) => leitura.apaga(b, env, (s, c) => json(s, c, o), ip),
       '/admin': (b, env, o) =>
         admin(
           b,
@@ -429,7 +440,7 @@ export default {
     }[pathname];
     if (!rota) return json(404, { erro: 'não tem' }, o);
     if (req.method !== 'POST') return json(405, { erro: 'só POST' }, o);
-    const b = await corpo(req, pathname.startsWith('/digital/') ? MAX_CORPO_DIGITAL : MAX_CORPO);
+    const b = await corpo(req, /^\/(digital|leitura)\//.test(pathname) ? MAX_CORPO_LISTA : MAX_CORPO);
     if (!b) return json(400, { erro: 'pedido torto' }, o);
     try {
       return await rota(b, env, o);

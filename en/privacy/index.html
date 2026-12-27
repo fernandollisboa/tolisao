@@ -55,11 +55,13 @@ b{font-weight:normal;color:var(--amber)}
       name on a card: crop it first if you like.</li>
     <li><b>Saving with your fingerprint</b>, if you use it (being tested): the links to the events on that device and who
       you are in each one, so you can open them on another.</li>
+    <li><b>The personal code</b>, if you create one in My events: which events are on that device's list and who you are in
+      each one, so you can see your tab outside the app, like in a widget. The code itself stays only on the device.</li>
     <li><b>The visit count:</b> how many devices opened the site each day, just the number. And cookie-free traffic
       statistics (Cloudflare Web Analytics), which get the address opened (with the event link, if there is one), the
       browser and the IP, but do not know who you are.</li>
     <li><b>On your device:</b> who you are in each event, the events you opened, the theme, the language and your
-      preferences. This only leaves the device if you turn on notifications or the fingerprint.</li>
+      preferences. This only leaves the device if you turn on notifications or the fingerprint, or create the personal code.</li>
   </ul>
 
   <div class="hr"></div>
@@ -79,20 +81,24 @@ b{font-weight:normal;color:var(--amber)}
     <li><b>Whoever has the event link</b> sees everything in the event, and can add and change things too. The link is the
       password and it can't be changed: only share it with the people involved. If it leaks, ask for the event to be
       deleted.</li>
+    <li><b>Whoever has your personal code</b> sees the names of the events on the list, who owes you and who you owe, with
+      the amounts. They don't see the event link or the pix key, and can't change anything. If it leaks, cancel it and
+      create another.</li>
     <li><b>The site owner</b> can read the database and open any event, including through links saved with the
-      fingerprint, to fix problems, find lost events and answer requests. It is never sold, lent or used for
+      fingerprint and the personal code's list, to fix problems, find lost events and answer requests. It is never sold, lent or used for
       advertising.</li>
     <li><b>The services that store and deliver the site</b> (Google/Firebase, Cloudflare, GitHub and your phone's
       notification service) get only what they need to work. No ads and no third-party cookies.</li>
     <li><b>An AI</b>, like Claude: if someone with the link uses flat broke through it, it gets the link, the names and the
-      bill. The pix key is not sent.</li>
+      bill. If you give it your personal code, it gets the code and your tab in each event on the list. The pix key is not
+      sent.</li>
   </ul>
 
   <div class="hr"></div>
   <h2>*** where it is kept ***</h2>
   <ul>
     <li>Events, pix keys, photos of bills and the visit count: on Google's Firebase, in the United States.</li>
-    <li>Phone notifications, saving with your fingerprint and the traffic statistics: on Cloudflare, on servers around the
+    <li>Phone notifications, saving with your fingerprint, the personal code's list and the traffic statistics: on Cloudflare, on servers around the
       world.</li>
     <li>The site is served by GitHub Pages, in the United States.</li>
   </ul>
@@ -106,6 +112,8 @@ b{font-weight:normal;color:var(--amber)}
       debts sometimes take months to be paid.</li>
     <li><b>Phone notifications</b> stop when the phone turns them off or when you forget the event on the device.</li>
     <li><b>Saving with your fingerprint</b> stays until you ask for it to be deleted.</li>
+    <li><b>The personal code</b> works until you cancel it. If the device that created it goes 6 months without opening the
+      app, it stops working and the list is deleted.</li>
   </ul>
 
   <div class="hr"></div>
@@ -114,8 +122,9 @@ b{font-weight:normal;color:var(--amber)}
     <li><b>An expense or payment:</b> anyone with the link can delete it in the event, but an expense stays in the list of
       deleted items (the last 50), so nobody can make one vanish without a trace.</li>
     <li><b>Your pix key:</b> the device that added it can change or delete it, in the Portuguese version.</li>
+    <li><b>The personal code:</b> cancel it in My events, on the device that created it. The list is deleted with it.</li>
     <li><b>Everything else</b> (an item in the deleted list, the photo of a bill, a pix key someone else
-      added with your tax ID, a lost device's pix key, saving with
+      added with your tax ID, a lost device's pix key or personal code, saving with
       your fingerprint, a whole event, your name): ask by email at
       <a href="mailto:tolisamesmo@gmail.com">tolisamesmo@gmail.com</a>, with the event link and your name in it. Don't send
       ID numbers.</li>

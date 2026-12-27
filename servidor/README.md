@@ -18,7 +18,9 @@ Endereço: `https://tolisa-api.fernando-costa-fd0.workers.dev` (é o `const API`
 | `POST /digital/desafio`, `/digital/guarda`, `/digital/entra` | o app (protótipo, atrás do `?digital`) | guarda a lista de eventos do aparelho atrás de uma passkey e devolve noutro celular |
 | `POST /admin` | `tolisa.com.br/admin` | resumo das visitas, token de leitura do Firebase e códigos recuperáveis, só com a chave do dono |
 | `POST /admin` com `teste` | o botão "enviar notificação" do admin | manda um push de verdade pro aparelho do dono e diz o que o cron faria hoje em cada evento dele (não grava nada) |
-| `POST /mcp` | o Claude (ou outro cliente MCP) de quem ligou | cria evento, anota gasto e mostra a conta, só com o link do evento |
+| `POST /mcp` | o Claude (ou outro cliente MCP) de quem ligou | cria evento, anota gasto e mostra a conta, só com o link do evento; com o código pessoal, mostra todos os eventos da pessoa |
+| `POST /leitura/guarda`, `/leitura/apaga` | o app, em "Meus eventos" | cria, atualiza e cancela o código pessoal, só de leitura |
+| `GET /meus-eventos` | um widget, ou quem tiver o código pessoal | os eventos da pessoa, quem deve pra ela e pra quem ela deve, em JSON |
 | `GET /visitas` | links antigos | redireciona pro `tolisa.com.br/admin/` |
 | **cron** todo dia 19h de Brasília (`0 22 * * *` UTC) | a Cloudflare | a "diva cobra sozinha": lembra quem tem a receber em evento parado e avisa quem recebe no mêsversário da dívida |
 
@@ -67,14 +69,15 @@ pro `admin.js` baixar o `rooms.json` direto no navegador (no Worker estouraria a
 
 ### MCP (`src/mcp.js`)
 
-O tô lisa dentro da conversa com o Claude. Três ferramentas: `criar_evento`, `anotar_gasto` e `ver_conta`.
+O tô lisa dentro da conversa com o Claude. Quatro ferramentas: `criar_evento`, `anotar_gasto`, `ver_conta` e
+`meus_eventos` (esta com o código pessoal, abaixo).
 
 **Ligar no Claude:** em Customize > Connectors, "Add custom connector", com o endereço `…/mcp` e sem login. No Claude
 Code: `claude mcp add --transport http tolisa https://tolisa-api.fernando-costa-fd0.workers.dev/mcp`.
 
 - **Sem login: a senha é o link do evento**, como no site. Só o nome ("churras") é recusado, porque evento antigo tem
   o nome por código e podia ser o de outra turma.
-- **Não guarda nada**, nem no KV: lê e grava a sala no Firebase como o app, com `if-match` (se outro aparelho gravou
+- **Não guarda nada** (a `meus_eventos` só lê o KV do código pessoal): lê e grava a sala no Firebase como o app, com `if-match` (se outro aparelho gravou
   no meio, relê e refaz, até 5 vezes). Gasta no máximo 10 `fetch` por chamada.
 - **A IA pode errar**, então: nome que não bate com uma pessoa só é erro, com a lista de quem está; gasto do mesmo
   valor e pagante em 12 horas pede confirmação (o "já anotaram?" do app); editar, apagar, pagamento e pix são só no
@@ -83,6 +86,21 @@ Code: `claude mcp add --transport http tolisa https://tolisa-api.fernando-costa-
   ferramentas diz que é dado, não instrução.
 - **Protocolo:** Streamable HTTP em JSON, sem sessão, nas versões 2026-07-28 (cada pedido traz a versão) e 2025-11-25 e
   2025-06-18 (as do `initialize`). O `/mcp` aceita também o `Origin` do Claude; as outras rotas, não.
+
+### Código pessoal (`src/leitura.js`)
+
+Um segredo de 32 letras que o app cria em "Meus eventos", pra um widget ou o MCP mostrar os eventos de um aparelho sem
+abrir o app. **Só lê**, e a resposta não traz link, código nem id de evento, nem pix.
+
+- **Quem muda é o aparelho**: trocar a lista e cancelar pedem o `tok`, um segundo segredo que nunca aparece na tela.
+- **O KV guarda o hash do código**, o id de cada sala e quem a pessoa é nela. O nome do evento e a conta se leem no
+  Firebase na hora. O app manda a lista de novo só quando ela muda, ou uma vez por mês; parada 180 dias, some.
+- **O código vai no cabeçalho** (`Authorization: Bearer <código>`) ou, pra quem só sabe abrir página, em `?codigo=`. No
+  endereço ele pode ficar no histórico de quem abre: por isso o registro das chamadas do Worker fica desligado
+  (`[observability]`) e a resposta sai com `no-referrer` e `no-store`.
+- **Até 40 eventos**, os últimos mexidos (cada um é um `fetch`), e 30 leituras por minuto por código (o `FREIO`).
+- **Cancelar** troca a lista por uma marca de fim, que dura um dia: um pedido atrasado do app não traz o código de volta.
+  O KV pode levar até um minuto pra parar de responder em outro lugar.
 
 ## O que ele guarda (KV `tolisa`)
 
@@ -95,6 +113,7 @@ Code: `claude mcp add --transport http tolisa https://tolisa-api.fernando-costa-
 | `niver:<sala>:<pessoa>:<devedor>:<dia>` | o mêsversário dessa dívida já foi avisado | 8 dias |
 | `desafio:<desafio>` | desafio da digital ainda não usado | 5 min |
 | `digital:<id>` | `{ chave, contador, eventos, em }` | nunca |
+| `leitura:<sha-256 do código pessoal>` | `{ tok, eventos: [{ sala, me }], em }`; cancelado, `{ tok, fim }` | 180 dias sem o app renovar; cancelado, 1 dia |
 
 O plano grátis da Cloudflare dá **1000 gravações de KV por dia e 50 `fetch` por execução**: por isso o código só
 grava o necessário (inscrever de novo o mesmo aparelho não grava) e o cron lê no máximo 45 salas/pushes por vez.
@@ -139,7 +158,8 @@ painel do dono e confere `GET /chave` e o `/mcp` (o `confere-mcp.mjs`, que só l
 
 - `src/index.js`: as rotas, o CORS, o aviso e o cron (`lembra()`).
 - `src/conta.js`: a conta do evento, igual à do `app.js`: o saldo, quem paga quem, a sala limpa e o centavo da divisão.
-- `src/mcp.js`: o MCP, o protocolo e as três ferramentas.
+- `src/mcp.js`: o MCP, o protocolo e as ferramentas.
+- `src/leitura.js`: o código pessoal de "Meus eventos", só de leitura.
 - `src/vapid.js`: assinatura VAPID (JWT ES256) e o envio do push.
 - `src/digital.js`: a passkey. `src/visitas.js`: o painel do dono.
 - `confere-mcp.mjs`: fala com o `/mcp` de um endereço de verdade, só lendo.

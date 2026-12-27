@@ -4439,7 +4439,7 @@
     overlay(
       `<h2>${diz('Meu código')}</h2>${
         c
-          ? `<p class="muted recado">${diz('mostra os eventos deste aparelho e quem te deve. guarda como senha.')}</p><code class="box">${esc(c.code)}</code><button id="codCopia" class="big">${diz('copiar código')}</button><div class="c voltar"><button id="codCancela" class="ghost" style="color:var(--red)">${diz('cancelar código')}</button></div>`
+          ? `<p class="muted recado">${diz('mostra os eventos deste aparelho e quem te deve. guarda como senha.')}</p><code class="box" style="width:calc(16ch + 20px);margin:0 auto 14px">${esc(c.code)}</code><button id="codCopia" class="big">${diz('copiar código')}</button><div class="c voltar"><button id="codCancela" class="ghost" style="color:var(--red)">${diz('cancelar código')}</button></div>`
           : `<p class="muted recado">${diz('um código pra ver teus eventos e quem te deve fora daqui, como num widget do Claude.')}</p><p class="muted recado">${diz('ele só lê, mas quem tiver ele vê os nomes e os valores. pra funcionar, a lista dos teus eventos fica no nosso servidor.')}</p><button id="codCria" class="big">${diz('criar código')}</button>`
       }<div class="c voltar"><button id="cancelBtn" class="ghost">${diz('voltar')}</button></div>`,
     );

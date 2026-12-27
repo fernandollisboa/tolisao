@@ -8,7 +8,8 @@ const escapa = { escape: { methods: ['esc', 'nomeHtml', 'valorHtml', 'comSifrao'
 
 export default [
   {
-    ignores: ['widget/', 
+    ignores: [
+      'widget/**',
       '**/node_modules/**',
       'specs/.gerado/**',
       'specs/.resultados/**',

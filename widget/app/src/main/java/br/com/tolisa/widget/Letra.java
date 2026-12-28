@@ -65,25 +65,6 @@ final class Letra {
         }
     }
 
-    /** a inicial de quem deve, na cor de gente do app */
-    Bitmap bolinha(String nome, int cor) {
-        int lado = Math.round(34 * tela.density);
-        Bitmap b = vazio(lado, lado);
-        Canvas k = new Canvas(b);
-        Paint fundo = new Paint(Paint.ANTI_ALIAS_FLAG);
-        fundo.setColor(cor);
-        k.drawCircle(lado / 2f, lado / 2f, lado / 2f, fundo);
-        String n = nome.trim();
-        if (n.isEmpty()) return b;
-        TextPaint p = pincel(23);
-        p.setTextSize(23 * tela.density); // a bolinha não cresce com a letra do celular
-        p.setColor(0xffffffff);
-        String inicial = n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase(java.util.Locale.ROOT);
-        Paint.FontMetrics m = p.getFontMetrics();
-        k.drawText(inicial, (lado - p.measureText(inicial)) / 2, (lado - m.ascent - m.descent) / 2, p);
-        return b;
-    }
-
     private TextPaint pincel(int sp) {
         TextPaint p = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         p.setTypeface(agora.getResources().getFont(R.font.vt323));

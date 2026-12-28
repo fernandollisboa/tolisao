@@ -27,7 +27,6 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-import org.json.JSONException;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -162,15 +161,6 @@ public class WidgetTest {
 
     private static int largura(View v, int id) {
         return ((ImageView) v.findViewById(id)).getDrawable().getIntrinsicWidth();
-    }
-
-    @Test
-    public void aCorSegueAPessoa() throws JSONException {
-        List<Conta.Linha> gente = new Conta(CHEIA).linhas;
-        int[] cores = Conta.cores(gente);
-        assertEquals(6, java.util.Arrays.stream(cores).distinct().count());
-        List<Conta.Linha> repete = List.of(gente.get(0), new Conta.Linha("BIA ", "bar", 5));
-        assertEquals(Conta.cores(repete)[0], Conta.cores(repete)[1]);
     }
 
     private Activity configura(int id) {

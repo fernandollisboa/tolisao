@@ -61,7 +61,7 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:layout_marginStart="8dp"
-                android:background="@color/recebe"
+                android:background="@drawable/circulo"
                 android:contentDescription="@string/conversa"
                 android:padding="10dp"
                 android:src="@drawable/balao"

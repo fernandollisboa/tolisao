@@ -13,7 +13,7 @@ import android.os.Bundle;
 import android.widget.RemoteViews;
 import org.json.JSONException;
 
-/** 3x2: o maior, com a bolinha de cada um. Os outros dois herdam tudo; o que muda está no Tamanho. */
+/** 3x2: o maior, com o valor grande. Os outros dois herdam tudo; o que muda está no Tamanho. */
 public class Widget extends AppWidgetProvider {
     static final String LE_AGORA = "br.com.tolisa.widget.LE_AGORA";
 
@@ -105,7 +105,6 @@ public class Widget extends AppWidgetProvider {
         float cabe = largura(c, t, id) - t.botoes;
         letra.escreveInteiro(v, R.id.total, total, t.letraTotal, R.color.recebe, cabe);
         if (t != Tamanho.PEQUENO) letra.escreve(v, R.id.rotulo, rotulo, 16, R.color.apagada, cabe);
-        if (t == Tamanho.EM_PE) letra.escreve(v, R.id.conversa_texto, "Claude", 19, R.color.papel, cabe);
         return v;
     }
 

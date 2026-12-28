@@ -47,9 +47,9 @@
                 android:layout_width="32dp"
                 android:layout_height="32dp"
                 android:layout_marginStart="8dp"
-                android:background="@color/recebe"
+                android:background="@drawable/circulo"
                 android:contentDescription="@string/conversa"
-                android:padding="6dp"
+                android:padding="7dp"
                 android:src="@drawable/balao"
                 android:tint="@color/papel" />
         </LinearLayout>

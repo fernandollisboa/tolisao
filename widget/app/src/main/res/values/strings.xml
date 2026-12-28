@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app">tô lisa</string>
-    <string name="descricao">quem me deve, com a bolinha de cada um</string>
+    <string name="descricao">o maior: quem me deve, com o valor grande</string>
     <string name="descricao_pequeno">o pequeno: o total e quem me deve</string>
     <string name="descricao_em_pe">o em pé: quem me deve e em que evento</string>
     <string name="conversa">abrir o Claude</string>

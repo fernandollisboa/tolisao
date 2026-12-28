@@ -2,7 +2,8 @@
 
 As opções desenhadas antes de escolher o visual do `widget/`. Nomes e valores inventados.
 
-- **Escolhidos:** o 2 (2x1), o 3 (2x2) e o **5c** (3x2, com a bolinha de cada um).
+- **Escolhidos:** o 2 (2x1), o 3 (2x2) e o **5b** (3x2, com o valor grande). O 5c chegou a ser
+  feito e saiu: o código da bolinha está no commit c0b35a4.
 - **Referência guardada: o 5a**, o 3x2 com pontilhado, como linha de nota fiscal. É a mesma linha do 3, só mais larga:
   pra trocar, no `Linhas.java` o `MAIOR` passa a usar a `linha_nota` em vez da `linha_pessoa`.
 

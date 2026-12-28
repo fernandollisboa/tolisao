@@ -27,7 +27,7 @@ public final class Linhas extends RemoteViewsService {
     }
 
     /** uma linha: pessoa null é aviso ou hora, só com o texto */
-    private record Item(Conta.Linha pessoa, String texto, int corBolinha, boolean eu) {}
+    private record Item(Conta.Linha pessoa, String texto, boolean eu) {}
 
     static final class Fabrica implements RemoteViewsFactory {
         private final Context c;
@@ -66,15 +66,14 @@ public final class Linhas extends RemoteViewsService {
                 r.add(aviso("valor de " + quando));
             }
             if (conta.faltam) r.add(aviso("faltam eventos"));
-            int[] cores = Conta.cores(conta.linhas);
-            for (int i = 0; i < cores.length; i++) r.add(new Item(conta.linhas.get(i), null, cores[i], false));
-            if (conta.euDevo > 0) r.add(new Item(new Conta.Linha("eu devo", "", conta.euDevo), null, 0, true));
+            for (Conta.Linha l : conta.linhas) r.add(new Item(l, null, false));
+            if (conta.euDevo > 0) r.add(new Item(new Conta.Linha("eu devo", "", conta.euDevo), null, true));
             if (!falhou) r.add(aviso("atualizado " + quando));
             return r;
         }
 
         private static Item aviso(String texto) {
-            return new Item(null, texto, 0, false);
+            return new Item(null, texto, false);
         }
 
         @Override
@@ -82,25 +81,24 @@ public final class Linhas extends RemoteViewsService {
             if (i >= itens.size()) return null;
             Item x = itens.get(i);
             Letra letra = new Letra(c);
-            boolean pessoa = x.pessoa != null, bolinha = pessoa && !x.eu && t == Tamanho.MAIOR;
+            boolean pessoa = x.pessoa != null, grande = pessoa && !x.eu && t == Tamanho.MAIOR;
             RemoteViews v = new RemoteViews(
                     c.getPackageName(),
-                    !pessoa ? R.layout.linha_aviso : bolinha ? R.layout.linha_pessoa : R.layout.linha_nota);
+                    !pessoa ? R.layout.linha_aviso : grande ? R.layout.linha_pessoa : R.layout.linha_nota);
             v.setOnClickFillInIntent(R.id.linha, new Intent());
             if (!pessoa) {
                 letra.escreve(v, R.id.nome, x.texto, 16, R.color.apagada, cabe);
                 return v;
             }
             String valor = Conta.numero(x.pessoa.centavos());
-            int sp = bolinha ? 25 : 19;
+            int sp = grande ? 32 : 19;
             float sobra = cabe - letra.escreve(v, R.id.valor, valor, sp, x.eu ? R.color.deve : R.color.recebe, cabe);
-            // bolinha e respiros, ou o pontilhado
-            sobra -= bolinha ? 34 + 10 + 8 : 10 + 8;
-            letra.escreve(v, R.id.nome, x.pessoa.nome(), bolinha ? 22 : 19, R.color.tinta, sobra);
+            // o respiro, ou o pontilhado
+            sobra -= grande ? 8 : 10 + 8;
+            letra.escreve(v, R.id.nome, x.pessoa.nome(), grande ? 22 : 19, R.color.tinta, sobra);
             boolean evento = t != Tamanho.PEQUENO && !x.eu;
             v.setViewVisibility(R.id.evento, evento ? View.VISIBLE : View.GONE);
-            if (evento) letra.escreve(v, R.id.evento, x.pessoa.evento(), 16, R.color.apagada, bolinha ? sobra : cabe);
-            if (bolinha) v.setImageViewBitmap(R.id.bolinha, letra.bolinha(x.pessoa.nome(), x.corBolinha));
+            if (evento) letra.escreve(v, R.id.evento, x.pessoa.evento(), 16, R.color.apagada, grande ? sobra : cabe);
             return v;
         }
 

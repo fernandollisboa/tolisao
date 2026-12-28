@@ -1,12 +1,12 @@
 # widget do Android
 
-Três widgets pra tela inicial com quem me deve, em todos os eventos: o pequeno (2x1), o em pé (2x2) e o maior (3x2, com a
-bolinha de cada um). A lista rola; o balão abre o Claude, o ↻ lê na hora e o resto abre o site. Java puro, sem dependência
+Três widgets pra tela inicial com quem me deve, em todos os eventos: o pequeno (2x1), o em pé (2x2) e o maior (3x2, com o
+valor grande). A lista rola; o balão abre o Claude, o ↻ lê na hora e o resto abre o site. Java puro, sem dependência
 no app; o Robolectric entra só nos testes. Não vai pro site. As opções de visual estão em `docs/widget/`.
 
 - O que muda de um pro outro está no `Tamanho.java`; as linhas, no `Linhas.java`.
 - O texto é imagem (`Letra.java`): o Android não deixa widget usar fonte própria. A `vt323.ttf` é a `fonts/vt323.woff2`
-  convertida (OFL 1.1). As cores das bolinhas são a `PALETTE` do `app.js`: mudou lá, mude no `Conta.java`.
+  convertida (OFL 1.1).
 - O balão abre `claude.ai/new` no app do Claude, com um começo de frase. O código pessoal não vai junto.
 - Lê o `GET /meus-eventos` da API com o código pessoal, de 30 em 30 minutos e só com rede (o Android pode atrasar).
   Só lê. Se falhar, fica o último valor com a hora dele.

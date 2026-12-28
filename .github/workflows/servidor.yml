@@ -116,3 +116,15 @@ jobs:
             sleep 5
           done
           echo "o $URL/mcp não respondeu como devia"; exit 1
+      - name: Confere o api.tolisa.com.br
+        # na primeira vez o certificado leva uns minutos: espera até 5
+        env:
+          PROPRIO: https://api.tolisa.com.br
+        run: |
+          for i in $(seq 1 30); do
+            if R=$(curl -fsS --max-time 8 "$PROPRIO/chave") && [ "$R" = "$(curl -fsS "$URL/chave")" ] && node confere-mcp.mjs "$PROPRIO"; then
+              echo "$PROPRIO/chave → $R"; exit 0
+            fi
+            sleep 10
+          done
+          echo "o $PROPRIO não respondeu igual ao $URL"; exit 1

@@ -329,15 +329,15 @@ function semMigalha(b) {
 // mexeu na conta do app.js (clean, balances, settlements), mexa aqui também
 const okId = (id) => typeof id === 'string' && /^[a-z0-9]{1,32}$/.test(id);
 const membros = (e) => (Array.isArray(e.among) ? e.among : Object.values(e.among || {}));
-/** a mesma conta do app.js (balances + settlements): quem paga quanto (c, em centavos) pra quem */
-function acerto(sala) {
+/** o saldo de cada um em centavos, a mesma conta do balances() do app.js; `gastos` são os itens que entram na soma */
+function saldos(sala, gastos) {
   const b = new Map(
     lista(sala && sala.people)
       .filter((p) => okId(p.id))
       .map((p) => [p.id, 0]),
   );
   const fora = new Set(Array.isArray(sala && sala.deleted) ? sala.deleted : []);
-  for (const e of lista(sala && sala.expenses)) {
+  for (const e of gastos) {
     const among = membros(e),
       ids = among.filter((id) => b.has(id)),
       c = Math.round(+e.amount * 100);
@@ -346,14 +346,24 @@ function acerto(sala) {
     const p = partesDe(e, among, ids, c);
     ids.forEach((id, i) => b.set(id, b.get(id) - p[i]));
   }
-  semMigalha(b);
+  return semMigalha(b);
+}
+/** a mesma conta do app.js (balances + settlements): quem paga quanto (c, em centavos) pra quem. A fila é a do saldo sem
+ *  os pagamentos: pagar uma parte não muda as duplas */
+function acerto(sala) {
+  const itens = lista(sala && sala.expenses),
+    fila = saldos(
+      sala,
+      itens.filter((e) => e.kind !== 'payment'),
+    ),
+    vez = (x, y) => Math.abs(fila.get(y.id) || 0) - Math.abs(fila.get(x.id) || 0);
   const d = [],
     cr = [];
-  for (const [id, v] of b)
+  for (const [id, v] of saldos(sala, itens))
     if (v < 0) d.push({ id, c: -v });
     else if (v > 0) cr.push({ id, c: v });
-  d.sort((x, y) => y.c - x.c);
-  cr.sort((x, y) => y.c - x.c);
+  d.sort(vez);
+  cr.sort(vez);
   const st = [];
   let i = 0,
     j = 0;

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- pra achar o app do Claude no botão da conversa -->
+    <queries>
+        <package android:name="com.anthropic.claude" />
+    </queries>
+
+    <!-- sem backup: o código pessoal não sai do aparelho -->
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/sem_backup"
+        android:icon="@mipmap/icone"
+        android:label="@string/app"
+        android:theme="@style/Tema">
+        <receiver
+            android:name=".Widget"
+            android:exported="true"
+            android:label="@string/app">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget" />
+        </receiver>
+        <receiver
+            android:name=".WidgetPequeno"
+            android:exported="true"
+            android:label="@string/app">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_pequeno" />
+        </receiver>
+        <receiver
+            android:name=".WidgetEmPe"
+            android:exported="true"
+            android:label="@string/app">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_em_pe" />
+        </receiver>
+        <activity
+            android:name=".Configura"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".Conversa"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Invisivel" />
+        <service
+            android:name=".Linhas"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <service
+            android:name=".Atualiza"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+    </application>
+</manifest>

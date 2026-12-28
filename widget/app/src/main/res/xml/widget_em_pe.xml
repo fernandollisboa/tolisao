@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- updatePeriodMillis fica em 0: quem atualiza é o Atualiza.java, de 30 em 30 minutos e só com rede -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="br.com.tolisa.widget.Configura"
+    android:description="@string/descricao_em_pe"
+    android:initialLayout="@layout/widget_em_pe"
+    android:minWidth="110dp"
+    android:minHeight="150dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="150dp"
+    android:previewImage="@drawable/previa_em_pe"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />

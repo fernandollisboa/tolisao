@@ -1,0 +1,46 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'br.com.tolisa.widget'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'br.com.tolisa.widget'
+        minSdk 26
+        targetSdk 35
+        versionCode 3
+        versionName '1.2'
+    }
+    // a chave fica fora do repo: gradle -Pchave=/caminho.jks -Psenha=...
+    signingConfigs {
+        release {
+            if (project.hasProperty('chave')) {
+                storeFile file(project.property('chave'))
+                storePassword project.property('senha')
+                keyAlias 'tolisa'
+                keyPassword project.property('senha')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    testOptions.unitTests {
+        includeAndroidResources true
+        all { systemProperty 'fotos', System.getProperty('fotos', '') }
+    }
+}
+
+// só nos testes: no app não entra dependência nenhuma
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}

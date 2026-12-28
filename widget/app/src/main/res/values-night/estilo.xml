@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="papel">#1f1a1c</color>
+    <color name="tinta">#eee3cf</color>
+    <color name="apagada">#c4b49a</color>
+    <color name="regua">#6f6259</color>
+    <color name="recebe">#46d98a</color>
+    <color name="deve">#ff6b6b</color>
+    <bool name="claro">false</bool>
+</resources>

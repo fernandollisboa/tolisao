@@ -77,11 +77,15 @@ Code: `claude mcp add --transport http tolisa https://tolisa-api.fernando-costa-
 
 - **Sem login: a senha é o link do evento**, como no site. Só o nome ("churras") é recusado, porque evento antigo tem
   o nome por código e podia ser o de outra turma.
-- **Não guarda nada** (a `meus_eventos` só lê o KV do código pessoal): lê e grava a sala no Firebase como o app, com `if-match` (se outro aparelho gravou
-  no meio, relê e refaz, até 5 vezes). Gasta no máximo 10 `fetch` por chamada.
+- **Só guarda a marca do aviso** (a `meus_eventos` só lê o KV do código pessoal): lê e grava a sala no Firebase como o app, com `if-match` (se outro aparelho gravou
+  no meio, relê e refaz, até 5 vezes). Gasta no máximo 10 `fetch` por chamada, mais os do aviso.
 - **A IA pode errar**, então: nome que não bate com uma pessoa só é erro, com a lista de quem está; gasto do mesmo
   valor e pagante em 12 horas pede confirmação (o "já anotaram?" do app); editar, apagar, pagamento e pix são só no
-  site. O gasto anotado por aqui não manda aviso no celular.
+  site.
+- **O aviso no celular** sai como no site, pra quem divide e quem pagou, quando o `anotar_gasto` leva o `quem_anota` (que
+  vira o `by`/`byId` do gasto e fica de fora do aviso). Sem ele o gasto entra e ninguém é avisado: a pessoa receberia o
+  aviso do próprio gasto. Custa 1 gravação de KV por gasto com alguém inscrito e até 39 pushes. Aviso que falha não vira
+  erro: o gasto já entrou.
 - **O que está no evento foi digitado por estranhos**: volta como JSON, com tamanho limitado, e a descrição das
   ferramentas diz que é dado, não instrução.
 - **Protocolo:** Streamable HTTP em JSON, sem sessão, nas versões 2026-07-28 (cada pedido traz a versão) e 2025-11-25 e

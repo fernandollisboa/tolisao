@@ -167,8 +167,8 @@ async function desinscreve(b, env, o) {
   return json(200, { ok: true }, o);
 }
 
-/** @param {any} b @param {Env} env @param {string | null} o */
-async function avisa(b, env, o) {
+/** @param {any} b @param {Env} env @param {string | null} o @param {number} [teto] quantos pushes cabem nesta execução */
+async function avisa(b, env, o, teto = FETCH_POR_VEZ) {
   if (!SALA.test(b.sala) || !ID.test(b.id)) return json(400, { erro: 'pedido torto' }, o);
   const r = await fetch(`${env.FIREBASE_DB}/rooms/${b.sala}.json`, { cache: 'no-store' });
   if (!r.ok) return json(502, { erro: 'banco fora' }, o);
@@ -189,9 +189,7 @@ async function avisa(b, env, o) {
   );
   if (!avisar.size) return json(200, { avisados: 0 }, o);
   // uma listagem só pra sala (o plano grátis conta as listagens), e o teto de fetch por execução
-  const subs = (await lista(env.KV, `sub:${b.sala}:`))
-    .filter((k) => avisar.has(k.name.split(':')[2]))
-    .slice(0, FETCH_POR_VEZ);
+  const subs = (await lista(env.KV, `sub:${b.sala}:`)).filter((k) => avisar.has(k.name.split(':')[2])).slice(0, teto);
   if (!subs.length) return json(200, { avisados: 0 }, o);
   const marca = `avisado:${b.sala}:${b.id}`;
   if (await env.KV.get(marca)) return json(200, { avisados: 0, repetido: true }, o);
@@ -404,7 +402,8 @@ export default {
     if (new URL(req.url).pathname === '/visitas')
       return new Response(null, { status: 302, headers: { Location: 'https://tolisa.com.br/admin/' } });
     // o MCP tem o Origin e o CORS dele: as outras rotas seguem só pro site
-    if (new URL(req.url).pathname === '/mcp') return mcp(req, env, origemOk);
+    if (new URL(req.url).pathname === '/mcp')
+      return mcp(req, env, origemOk, (b, env, teto) => avisa(b, env, null, teto));
     // a leitura com o código pessoal também: quem abre é o widget, de qualquer origem
     if (new URL(req.url).pathname === '/meus-eventos')
       return leitura.rotaMeusEventos(req, env).catch((err) => {

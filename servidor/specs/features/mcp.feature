@@ -20,6 +20,12 @@ Funcionalidade: Dividir a conta conversando com o Claude
       | Bia  | Ana      | 33,34 |
       | Caio | Ana      | 33,34 |
 
+  Cenário: o gasto que a Bia anotou na conversa avisa os outros, e não ela
+    Dado o evento "praia" do Claude com Ana, Bia e Caio
+    E que a Ana, a Bia e o Caio ligaram o aviso do evento, nos aparelhos 1, 2 e 3
+    Quando a Bia pede pro Claude anotar 90 de "gasolina" que a Ana pagou
+    Então o aviso vai para os aparelhos 1 e 3
+
   Cenário: nome que não está no evento não é adivinhado
     Dado o evento "praia" do Claude com Ana, Bia e Caio
     Quando eu peço pro Claude anotar 100 de "gasolina" que a Carla pagou

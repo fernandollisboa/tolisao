@@ -92,7 +92,7 @@
   // #region config
   // ---------- config ----------
   const DB = 'https://racha-77bc7-default-rtdb.firebaseio.com';
-  const API = 'https://tolisa-api.fernando-costa-fd0.workers.dev'; // o worker do aviso no celular (servidor/)
+  const API = 'https://api.tolisa.com.br'; // o worker do aviso no celular (servidor/)
   const POLL_MS = 6000;
   const REDE_MS = 8000; // prazo de cada ida ao banco: rede engasgada no bar vira "Offline" em vez de prender o sync
   const SEM_REDE = diz('a rede não respondeu'); // o rodapé diz isso e não o erro cru (HTTP 401, "Failed to fetch"…)

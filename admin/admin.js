@@ -3,7 +3,7 @@
 // de uma hora da conta de serviço só de leitura e os códigos guardados com a digital. A busca baixa o rooms.json do
 // Firebase com esse token, aqui no navegador. Tudo que vem do banco entra por textContent: o banco é hostil.
 (() => {
-  const API = 'https://tolisa-api.fernando-costa-fd0.workers.dev'; // o mesmo const API do app.js
+  const API = 'https://api.tolisa.com.br'; // o mesmo const API do app.js
   const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s));
   /** @param {string} tag @param {string} [cls] @param {string|number|null} [txt] */
   const el = (tag, cls, txt) => {

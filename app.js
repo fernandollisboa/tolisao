@@ -1346,6 +1346,8 @@
     pixKeys = out;
     pixReady = true;
     if (changed) render();
+    // quem recebe trocou de chave com o Quitar? aberto: o QR na tela não pode seguir mandando pra antiga
+    if (changed && $('#quitaQr')) $('#quitaValor').dispatchEvent(new Event('input'));
     // o quem é você aberto antes das chaves chegarem ficava sem a parte do pix. Aberto mesmo: o cartão
     // fechado guarda o html, e o #whoSel de quem já escolheu o nome reabria o cartão por cima da nota (#334)
     if (primeira && quemAberto() && !$('#whoPix')) showWho();
@@ -5233,6 +5235,9 @@
         `${diz`${nomeHtml(from)} pagou ${'<b id="quitaFrase" style="color:var(--green)"></b>'} pra ${nomeHtml(to)}`}${caixaDoValor(cents, diz('quanto pagou'))}${pix}`,
         diz('quitei'),
       );
+      // no computador o app do banco tá no outro aparelho: o QR leva o mesmo código do copiar, e segue o valor digitado
+      if (pix && matchMedia('(pointer: fine)').matches)
+        $('#quitaPix').insertAdjacentHTML('afterend', '<div id="quitaQr" class="qr"></div>');
       ligaValor(total, (c, parte) => {
         cents = c;
         $('#overlayBox h2').textContent = parte ? diz('Pagar?') : diz('Quitar?');
@@ -5245,6 +5250,10 @@
         bt.disabled = !noPix;
         bt.querySelector('span').textContent = comSifrao(noPix);
         $('#quitaPixCode')?.remove();
+        const qr = $('#quitaQr'),
+          chave = pixKeys[to];
+        // eslint-disable-next-line no-unsanitized/property -- o svg do qrSvg (qr.js), só retângulos
+        if (qr) qr.innerHTML = noPix && chave ? qrSvg(pixCode(chave, nameOf(to), noPix), 'QR do pix') : '';
       });
       return p;
     };

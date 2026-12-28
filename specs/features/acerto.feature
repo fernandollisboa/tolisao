@@ -130,6 +130,32 @@ Funcionalidade: Acertar as contas
       | 50,00    | 50,00  |
       | 500,00   | 117,84 |
 
+  Cenário: no computador, o cartão de pagar mostra o pix num QR
+    O app do banco tá no celular, então copiar no computador não serve: a câmera lê o QR.
+    Ele acompanha o valor digitado, como o copiar pix.
+    Dado que o Fernando tem a chave pix "7d9f2a1c-3b4e-4f5a-8c6d-0e1f2a3b4c5d"
+    Quando eu abro o evento como Lia
+    E eu toco no paguei da primeira linha de Minha conta
+    Então o QR do cartão é um pix de R$ 117,84 pro Fernando na chave "7d9f2a1c-3b4e-4f5a-8c6d-0e1f2a3b4c5d"
+    Quando eu troco o valor por R$ 50,00
+    Então o QR do cartão é um pix de R$ 50,00 pro Fernando na chave "7d9f2a1c-3b4e-4f5a-8c6d-0e1f2a3b4c5d"
+
+  Cenário: quem recebe troca a chave pix com o QR na minha tela
+    O dinheiro não pode cair na conta antiga: o QR vira o da chave nova.
+    Dado que o Fernando tem a chave pix "7d9f2a1c-3b4e-4f5a-8c6d-0e1f2a3b4c5d"
+    Quando eu abro o evento como Lia
+    E eu toco no paguei da primeira linha de Minha conta
+    E o Fernando troca a chave pix pra "fernando@exemplo.com"
+    Então o QR do cartão é um pix de R$ 117,84 pro Fernando na chave "fernando@exemplo.com"
+
+  Cenário: no celular, o cartão de pagar fica só com o copiar pix
+    Ninguém aponta a câmera pra tela do próprio celular.
+    Dado que eu tô no celular
+    E que o Fernando tem a chave pix "7d9f2a1c-3b4e-4f5a-8c6d-0e1f2a3b4c5d"
+    Quando eu abro o evento como Lia
+    E eu toco no paguei da primeira linha de Minha conta
+    Então o cartão tem copiar pix, mas não tem QR
+
   Cenário: sem chave pix, o cartão de pagar não oferece pix
     Quando eu abro o evento como Lia
     E eu toco no paguei da primeira linha de Minha conta

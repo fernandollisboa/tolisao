@@ -580,6 +580,8 @@ html[data-escuro] .row.nv:before{background:color-mix(in srgb,var(--ri,var(--ink
 #quitaValor{width:5ch;flex:none;padding:0;border:0;text-align:left;font-size:30px;color:var(--green)}
 /* o copiar pix do Quitar? acompanha o valor digitado; sem clipboard, o código cai logo embaixo */
 #quitaPix{display:flex;margin:12px auto 0;white-space:nowrap}
+/* no computador, o mesmo pix num QR embaixo do botão: o app do banco tá no celular */
+#quitaQr svg{max-width:200px;margin-top:12px} #quitaQr:empty{display:none}
 /* o perdoar mora no cartão do recebi, embaixo do recado, na terracota dele */
 #perdoaBtn{--tc:var(--perdoa);display:flex;margin:12px auto 0;white-space:nowrap} #quitaPixCode{margin-top:8px;text-align:left}
 .shares{display:grid;gap:4px}

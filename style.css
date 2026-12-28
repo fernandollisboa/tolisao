@@ -580,6 +580,8 @@ html[data-escuro] .row.nv:before{background:color-mix(in srgb,var(--ri,var(--ink
 #quitaValor{width:5ch;flex:none;padding:0;border:0;text-align:left;font-size:30px;color:var(--green)}
 /* o copiar pix do Quitar? acompanha o valor digitado; sem clipboard, o código cai logo embaixo */
 #quitaPix{display:flex;margin:12px auto 0;white-space:nowrap}
+/* no computador, o mesmo pix num QR embaixo do botão: o app do banco tá no celular */
+#quitaQr svg{max-width:200px;margin-top:12px} #quitaQr:empty{display:none}
 /* o perdoar mora no cartão do recebi, embaixo do recado, na terracota dele */
 #perdoaBtn{--tc:var(--perdoa);display:flex;margin:12px auto 0;white-space:nowrap} #quitaPixCode{margin-top:8px;text-align:left}
 .shares{display:grid;gap:4px}
@@ -630,7 +632,7 @@ html[data-escuro] .row.nv:before{background:color-mix(in srgb,var(--ri,var(--ink
 @keyframes avisoSai{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-60px)}}
 @keyframes avisoPisca{0%,100%{transform:translate(-50%,0)}45%{background:var(--paper);color:var(--green);transform:translate(-50%,0) scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.toast.show,.toast.recebe.show{animation:none;opacity:1}.toast.sai{animation:none}}
-@media (min-width:900px) and (min-height:600px){html{zoom:1.5}}
+@media (min-width:900px) and (min-height:600px){html{zoom:1.5} #quitaQr svg{max-width:140px}} /* com o zoom o QR sai com 210px: maior que isso empurra o quitei pra fora do notebook */
 #boot{display:none;margin:14px 0 2px} #boot .spin{width:22px;height:22px;border-width:3px}
 #app.loading>*:not(h1):not(#boot):not(.cordao){display:none} #app.loading #boot{display:block} #app.loading.nospin{display:none} #app.loading~.fab{display:none}
 /* a tela dos eventos com um evento aberto: a nota fica no lugar (sem recomeçar a impressora ao voltar), só não aparece */

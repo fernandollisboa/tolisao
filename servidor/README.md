@@ -5,7 +5,9 @@ Esta pasta é o **único backend**: um Worker da Cloudflare (`tolisa-api`) que f
 não consegue sozinho. Sem ele o app continua dividindo conta; o que some é o aviso no celular, a cobrança
 automática, a digital, o painel do dono e o MCP.
 
-Endereço: `https://tolisa-api.fernando-costa-fd0.workers.dev` (é o `const API` do `app.js`).
+Endereço: `https://api.tolisa.com.br`. O `https://tolisa-api.fernando-costa-fd0.workers.dev` é o mesmo Worker e continua no
+ar, pra quem ainda chama ele. O domínio próprio pede o `tolisa.com.br` como zona ativa na conta da Cloudflare do Worker, e o
+registro `api` quem cria é o deploy: não crie na mão.
 
 ## O que ele faz
 

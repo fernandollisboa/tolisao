@@ -2,12 +2,12 @@
 /* exported qrMatriz, qrSvg */
 // o QR do tô lisa, num arquivo só porque duas páginas desenham: o app (index.html) e a plaquinha de mesa (mesa/).
 // script comum, sem módulo: qrMatriz e qrSvg ficam globais pra quem carregar depois.
-// ---------- QR (modo byte, correção M, versões 1 a 6) ----------
+// ---------- QR (modo byte, versões 1 a 9) ----------
 // escrito à mão como o code128Widths e o crc16 do app.js: sai uma matriz de sim/não, e quem desenha
 // é a página (qrSvg) ou a comanda (fillRect). A versão 6 leva 106 bytes, o bastante pro link
-// do evento. O copia e cola do pix (~150 bytes) vai pedir as versões 7 a 9: bits de versão,
-// alinhamento em grade e blocos de tamanhos diferentes.
-// [blocos, bytes de dados por bloco, bytes de correção por bloco], da versão 1 à 6, correção M
+// do evento. O copia e cola do pix (106 a 200 bytes) usa da 7 à 9 na correção L, que dá conta numa tela
+// (não suja nem rasga) e mantém os blocos todos do mesmo tamanho.
+// [blocos, bytes de dados por bloco, bytes de correção por bloco]: da versão 1 à 6, correção M; da 7 à 9, L
 const QR_BLOCOS = [
   [1, 16, 10],
   [1, 28, 16],
@@ -15,8 +15,11 @@ const QR_BLOCOS = [
   [2, 32, 18],
   [2, 43, 24],
   [4, 27, 16],
+  [2, 78, 20],
+  [2, 97, 24],
+  [2, 116, 30],
 ];
-/** a matriz do QR, linha a linha (true é módulo preto), sem a borda branca; null se o texto passa de 106 bytes
+/** a matriz do QR, linha a linha (true é módulo preto), sem a borda branca; null se o texto passa de 230 bytes
  * @param {string} texto @returns {boolean[][] | null} */
 function qrMatriz(texto) {
   const bytes = [...new TextEncoder().encode(texto)];
@@ -73,14 +76,29 @@ function qrMatriz(texto) {
         const d = Math.max(Math.abs(dx), Math.abs(dy));
         if (cx + dx >= 0 && cx + dx < n && cy + dy >= 0 && cy + dy < n) poe(cx + dx, cy + dy, d !== 2 && d !== 4);
       }
-  // o pontilhado entre os cantos, o quadradinho de alinhamento (um só até a versão 6) e o módulo preto fixo
+  // o pontilhado entre os cantos, os quadradinhos de alinhamento e o módulo preto fixo
   for (let i = 8; i < n - 8; i++) {
     poe(i, 6, i % 2 === 0);
     poe(6, i, i % 2 === 0);
   }
-  if (v > 1)
+  // um quadradinho só até a versão 6; da 7 em diante, uma grade de 3 por 3 sem os três cantos
+  const meio = (n - 1) / 2,
+    alinha = v < 2 ? [] : v < 7 ? [[n - 7, n - 7]] : [[meio, 6], [6, meio], [meio, meio], [n - 7, meio], [meio, n - 7], [n - 7, n - 7]]; // prettier-ignore
+  for (const [cx, cy] of alinha)
     for (let dy = -2; dy <= 2; dy++)
-      for (let dx = -2; dx <= 2; dx++) poe(n - 7 + dx, n - 7 + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+      for (let dx = -2; dx <= 2; dx++) poe(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+  // da versão 7 em diante o número dela vai escrito em dois cantos: 6 bits e 12 de BCH (resto por 0x1f25)
+  if (v > 6) {
+    let r = v;
+    for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >> 11) * 0x1f25);
+    for (let i = 0; i < 18; i++) {
+      const preto = ((((v << 12) | r) >> i) & 1) === 1,
+        a = Math.floor(i / 3),
+        b = n - 11 + (i % 3);
+      poe(a, b, preto);
+      poe(b, a, preto);
+    }
+  }
   poe(8, n - 8, true);
   // o formato (correção e máscara) mora em volta dos cantos, em duas cópias
   /** @param {number} formato os 15 bits, já com o BCH e o xor */
@@ -125,10 +143,11 @@ function qrMatriz(texto) {
   MASCARAS.forEach((mascara, qual) => {
     for (let y = 0; y < n; y++)
       for (let x = 0; x < n; x++) m[y][x] = dado[y][x] ? base[y][x] : base[y][x] !== mascara(x, y);
-    // correção M é 00; os 10 bits de BCH saem do resto por 0x537
-    let r = qual;
+    // correção M é 00, L é 01; os 10 bits de BCH saem do resto por 0x537
+    const tipo = v > 6 ? 8 | qual : qual;
+    let r = tipo;
     for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >> 9) * 0x537);
-    poeFormato(((qual << 10) | r) ^ 0x5412);
+    poeFormato(((tipo << 10) | r) ^ 0x5412);
     const linhas = m.map((l) => l.map(Number).join('')),
       colunas = m.map((_, x) => m.map((l) => +l[x]).join(''));
     let pena = 0,
@@ -148,12 +167,12 @@ function qrMatriz(texto) {
   });
   return melhor;
 }
-/** o QR em SVG, com a borda branca de 4 módulos que o leitor precisa @param {string} texto */
-const qrSvg = (texto) => {
+/** o QR em SVG, com a borda branca de 4 módulos que o leitor precisa @param {string} texto @param {string} [nome] */
+const qrSvg = (texto, nome = 'QR do link') => {
   const m = qrMatriz(texto);
   if (!m) return '';
   let d = '';
   m.forEach((l, y) => l.forEach((preto, x) => preto && (d += `M${x} ${y}h1v1h-1z`)));
   const t = m.length + 8;
-  return `<svg viewBox="-4 -4 ${t} ${t}" shape-rendering="crispEdges" role="img" aria-label="QR do link"><rect x="-4" y="-4" width="${t}" height="${t}" fill="#fff"/><path d="${d}" fill="#222"/></svg>`;
+  return `<svg viewBox="-4 -4 ${t} ${t}" shape-rendering="crispEdges" role="img" aria-label="${nome}"><rect x="-4" y="-4" width="${t}" height="${t}" fill="#fff"/><path d="${d}" fill="#222"/></svg>`;
 };

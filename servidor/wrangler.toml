@@ -3,6 +3,8 @@
 name = "tolisa-api"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
+# o endereço da API. o workers.dev continua no ar: o app já aberto, o widget e quem ligou o MCP por ele ainda chamam lá
+routes = [{ pattern = "api.tolisa.com.br", custom_domain = true }]
 workers_dev = true
 
 [vars]

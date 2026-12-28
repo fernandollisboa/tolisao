@@ -75,7 +75,7 @@ O tô lisa dentro da conversa com o Claude. Quatro ferramentas: `criar_evento`, 
 `meus_eventos` (esta com o código pessoal, abaixo).
 
 **Ligar no Claude:** em Customize > Connectors, "Add custom connector", com o endereço `…/mcp` e sem login. No Claude
-Code: `claude mcp add --transport http tolisa https://tolisa-api.fernando-costa-fd0.workers.dev/mcp`.
+Code: `claude mcp add --transport http tolisa https://api.tolisa.com.br/mcp`.
 
 - **Sem login: a senha é o link do evento**, como no site. Só o nome ("churras") é recusado, porque evento antigo tem
   o nome por código e podia ser o de outra turma.

@@ -25,6 +25,7 @@ const solta = (nome, f) => { const t = fs.readFileSync(f).toString('base64'); co
 const CHEIO = `#mineRows .row:nth-child(n+2 of .sub) .ok{background:var(--green)!important;color:var(--card)!important}`;
 const pinta = html => `document.querySelectorAll('#mineRows .ok[data-settle]').forEach(b => { b.innerHTML = ${JSON.stringify(html)}; })`;
 (async () => {
+  if (process.argv[2] === 'folha') {
   const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM });
   for (const tema of ['papel', 'neon']) {
     const fotos = [];
@@ -39,7 +40,7 @@ const pinta = html => `document.querySelectorAll('#mineRows .ok[data-settle]').f
     await m.waitForTimeout(300);
     const f = path.join(T, `folha-${tema}.png`); await m.screenshot({ path: f, fullPage: true }); solta(`paguei-${tema}.png`, f);
   }
-  await b.close();
+  await b.close(); return; }
   // o vídeo: as mesmas letras, uma embaixo da outra, na piscada de quem deve pra três
   const partes = [];
   for (const [k, nome, html, css] of V.filter(v => 'ABDFGH'.includes(v[0]))) {

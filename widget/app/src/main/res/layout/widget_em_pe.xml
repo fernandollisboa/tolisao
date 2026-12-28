@@ -46,16 +46,28 @@
                     android:layout_height="wrap_content" />
             </LinearLayout>
 
-            <ImageView
+            <FrameLayout
                 android:id="@+id/conversa"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/circulo"
-                android:contentDescription="@string/conversa"
-                android:padding="7dp"
-                android:src="@drawable/balao"
-                android:tint="@color/papel" />
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="@string/conversa">
+                <ImageView
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/circulo"
+                    android:importantForAccessibility="no"
+                    android:padding="2dp"
+                    android:src="@drawable/diva" />
+                <ImageView
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:layout_gravity="bottom|end"
+                    android:background="@drawable/selo"
+                    android:importantForAccessibility="no"
+                    android:padding="3.5dp"
+                    android:src="@drawable/lapis" />
+            </FrameLayout>
         </LinearLayout>
         <ImageView
             android:layout_width="match_parent"

@@ -6,11 +6,11 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 
-/** O botão do balão: abre uma conversa nova no Claude. Não tem tela. O código pessoal não vai junto: é segredo. */
+/** O botão da diva: abre uma conversa nova no Claude, pra anotar um gasto. Não tem tela. O código pessoal não vai junto: é segredo. */
 public final class Conversa extends Activity {
     static final String CLAUDE = "com.anthropic.claude";
     static final Uri NOVA =
-            Uri.parse("https://claude.ai/new?q=" + Uri.encode("Usa o conector do tô lisa pra me ajudar com meus eventos: "));
+            Uri.parse("https://claude.ai/new?q=" + Uri.encode("Anota um gasto no tô lisa: "));
 
     @Override
     protected void onCreate(Bundle b) {

@@ -123,7 +123,10 @@ public class WidgetTest {
                 "Ana · praia · 20,00", "Fê · praia · 4,00", "eu devo · 30,10", "atualizado " + quando()), linhas(Tamanho.MAIOR));
         assertEquals(linhas(Tamanho.MAIOR), linhas(Tamanho.EM_PE));
         assertEquals("Bia · 1.000,00", linhas(Tamanho.PEQUENO).get(0));
-        for (Tamanho t : Tamanho.values()) assertEquals("R$ 1.234,50", diz(mostra(t, 257), R.id.total));
+        for (Tamanho t : Tamanho.values()) {
+            assertEquals("R$ 1.234,50", diz(mostra(t, 257), R.id.total));
+            assertEquals("me devem", diz(mostra(t, 257), R.id.rotulo));
+        }
     }
 
     @Test
@@ -188,7 +191,7 @@ public class WidgetTest {
     }
 
     @Test
-    public void oBalaoAbreOClaudeSemOCodigo() {
+    public void aDivaAbreOClaudeSemOCodigo() {
         Leitura.gaveta(c).edit().putString("codigo", "a".repeat(32)).commit();
         Activity a = Robolectric.buildActivity(Conversa.class).create().get();
         Intent i = shadowOf(a).getNextStartedActivity();

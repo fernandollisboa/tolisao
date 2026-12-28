@@ -8,7 +8,7 @@ As opções desenhadas antes de escolher o visual do `widget/`. Nomes e valores 
   pra trocar, no `Linhas.java` o `MAIOR` passa a usar a `linha_nota` em vez da `linha_pessoa`.
 - **O botão do Claude: a diva + lápis** (o 2 do `botao-*.png`). As outras cinco ficam guardadas, principalmente
   a diva na fichinha (3 e 4), que é a ficha do site.
-- **O botão de atualizar:** em escolha (`atualizar-*.png`, e as setas em pixel no `seta-*.png`); a de hoje tá na frente.
+- **O botão de atualizar:** a seta **F** do `seta-*.png`, em pixel. As outras ideias estão no `atualizar-*.png`.
 
 | arquivo | o que mostra | como refaz |
 | --- | --- | --- |

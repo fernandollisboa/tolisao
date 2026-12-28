@@ -53,19 +53,31 @@
                 android:layout_marginStart="8dp"
                 android:background="@drawable/moldura"
                 android:contentDescription="@string/atualiza"
-                android:padding="10dp"
+                android:padding="13dp"
                 android:src="@drawable/gira"
                 android:tint="@color/tinta" />
-            <ImageView
+            <FrameLayout
                 android:id="@+id/conversa"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:layout_marginStart="8dp"
-                android:background="@drawable/circulo"
-                android:contentDescription="@string/conversa"
-                android:padding="10dp"
-                android:src="@drawable/balao"
-                android:tint="@color/papel" />
+                android:contentDescription="@string/conversa">
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/circulo"
+                    android:importantForAccessibility="no"
+                    android:padding="2.5dp"
+                    android:src="@drawable/diva" />
+                <ImageView
+                    android:layout_width="21dp"
+                    android:layout_height="21dp"
+                    android:layout_gravity="bottom|end"
+                    android:background="@drawable/selo"
+                    android:importantForAccessibility="no"
+                    android:padding="4.5dp"
+                    android:src="@drawable/lapis" />
+            </FrameLayout>
         </LinearLayout>
         <ImageView
             android:layout_width="match_parent"

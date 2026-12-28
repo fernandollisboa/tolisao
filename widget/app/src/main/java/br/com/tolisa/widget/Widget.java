@@ -104,7 +104,7 @@ public class Widget extends AppWidgetProvider {
         }
         float cabe = largura(c, t, id) - t.botoes;
         letra.escreveInteiro(v, R.id.total, total, t.letraTotal, R.color.recebe, cabe);
-        if (t != Tamanho.PEQUENO) letra.escreve(v, R.id.rotulo, rotulo, 16, R.color.apagada, cabe);
+        letra.escreve(v, R.id.rotulo, rotulo, 16, R.color.apagada, cabe);
         return v;
     }
 

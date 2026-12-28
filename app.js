@@ -998,16 +998,20 @@
     });
     return n;
   }
-  /** @param {Map<string, number>} b @returns {Transfer[]} */
-  function settlements(b) {
+  /** quem paga quem: na fila, o maior devedor paga o maior credor. A fila é a do saldo só com os gastos, sem os
+   *  pagamentos: pagar uma parte não muda a vez de ninguém, e o resto segue com as mesmas duplas (#507)
+   *  @param {Map<string, number>} b @param {Room} s a sala de onde o `b` saiu @returns {Transfer[]} */
+  function settlements(b, s = state) {
+    const fila = balances({ ...s, expenses: s.expenses.filter((e) => e.kind !== 'payment') }),
+      vez = (x, y) => Math.abs(fila.get(y.id) || 0) - Math.abs(fila.get(x.id) || 0);
     const d = [],
       c = [];
     for (const [id, v] of b) {
       if (v < 0) d.push({ id, c: -v });
       else if (v > 0) c.push({ id, c: v });
     }
-    d.sort((x, y) => y.c - x.c);
-    c.sort((x, y) => y.c - x.c);
+    d.sort(vez);
+    c.sort(vez);
     const out = [];
     let i = 0,
       j = 0;
@@ -4383,7 +4387,7 @@
         s = aqui ? state : e.snap,
         eu = aqui ? me : e.me;
       if (!s || !eu) continue;
-      n[e.id] = settlements(balances(s)).filter((t) => t.from === eu || t.to === eu).length;
+      n[e.id] = settlements(balances(s), s).filter((t) => t.from === eu || t.to === eu).length;
       quem[e.id] = eu;
     }
     const k = JSON.stringify([n, quem]);

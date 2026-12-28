@@ -59,16 +59,19 @@ const MIGALHA = 2;
 /** o saldo de `pessoa` em centavos (positivo = tem a receber) @param {any} sala @param {string} pessoa */
 export const saldo = (sala, pessoa) => saldos(sala).get(pessoa) || 0;
 
-/** quem paga quanto pra quem, a mesma conta do settlements() do app.js: o maior devedor paga o maior credor
+/** quem paga quanto pra quem, a mesma conta do settlements() do app.js: o maior devedor paga o maior credor, na fila do
+ * saldo sem os pagamentos (pagar uma parte não muda as duplas)
  * @param {any} sala @returns {{ de: string, pra: string, c: number }[]} */
 export function acerto(sala) {
+  const fila = saldos({ ...sala, expenses: valores(sala?.expenses).filter((e) => e.kind !== 'payment') }),
+    vez = (x, y) => Math.abs(fila.get(y.id) || 0) - Math.abs(fila.get(x.id) || 0);
   const d = [],
     cr = [];
   for (const [id, v] of saldos(sala))
     if (v < 0) d.push({ id, c: -v });
     else if (v > 0) cr.push({ id, c: v });
-  d.sort((x, y) => y.c - x.c);
-  cr.sort((x, y) => y.c - x.c);
+  d.sort(vez);
+  cr.sort(vez);
   const st = [];
   let i = 0,
     j = 0;

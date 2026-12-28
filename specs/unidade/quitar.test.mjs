@@ -91,7 +91,7 @@ function evento(sala = CHURRAS) {
       noBanco()
         .expenses.filter((e) => e.kind === 'payment')
         .map((e) => app0.centavos(e)),
-    falta: () => app0.settlements(app0.balances(noBanco())).map((t) => [t.from, t.to, t.cents]),
+    falta: () => app0.settlements(app0.balances(noBanco()), noBanco()).map((t) => [t.from, t.to, t.cents]),
   };
 }
 

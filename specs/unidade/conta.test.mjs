@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { doApp, doSw } from './_recorte.mjs';
 import { sala } from './_salas.mjs';
+import festa from '../_festa.cjs';
 import * as servidor from '../../servidor/src/index.js';
 import { limpa, partesIguais, saldos } from '../../servidor/src/conta.js';
 
@@ -23,7 +24,7 @@ const SALAS = 2000;
 
 /** a sala como fica no banco: o app só grava o que passou pelo merge() */
 const noBanco = (s) => app.merge(s, s);
-const acertoDoApp = (s) => app.settlements(app.balances(s)).map(({ from, to, cents }) => [from, to, cents]);
+const acertoDoApp = (s) => app.settlements(app.balances(s), s).map(({ from, to, cents }) => [from, to, cents]);
 
 test('as três cópias da conta dão o mesmo acerto', () => {
   for (let semente = 1; semente <= SALAS; semente++) {
@@ -55,8 +56,9 @@ test('os saldos somam zero e ninguém fica com migalha de mais', () => {
 
 test('pagar o acerto deixa todo mundo quite, em no máximo n−1 pix', () => {
   for (let semente = 1; semente <= SALAS; semente++) {
-    const b = app.balances(noBanco(sala(semente))),
-      t = app.settlements(new Map(b));
+    const s = noBanco(sala(semente)),
+      b = app.balances(s),
+      t = app.settlements(new Map(b), s);
     for (const { from, to, cents } of t) {
       assert.ok(cents > 0 && from !== to, `sala(${semente}): ${from} → ${to} ${cents}`);
       b.set(from, b.get(from) + cents);
@@ -68,6 +70,65 @@ test('pagar o acerto deixa todo mundo quite, em no máximo n−1 pix', () => {
     );
     assert.ok(t.length <= Math.max(0, b.size - 1), `sala(${semente}): ${t.length} pix`);
   }
+});
+
+test('pagar só uma parte não muda quem deve pra quem (#507)', () => {
+  const dupla = ([de, pra]) => `${de} → ${pra}`;
+  for (let semente = 1; semente <= SALAS; semente++) {
+    const s = noBanco(sala(semente)),
+      turma = new Set(s.people.map((p) => p.id));
+    // gasto com quem saiu da turma não fecha a soma, e o semMigalha() joga a diferença no maior saldo, que muda a cada pagamento
+    if (s.expenses.some((e) => [e.payer, ...e.among].some((id) => !turma.has(id)))) continue;
+    // até 3 pagamentos seguidos, cada um numa linha do acerto: metade, quase tudo ou a linha inteira
+    for (let vez = 0; vez < 3; vez++) {
+      const antes = acertoDoApp(s);
+      if (!antes.length) break;
+      const [de, pra, c] = antes[(semente + vez) % antes.length],
+        paga = [Math.ceil(c / 2), Math.max(1, c - 100), c][(semente + vez) % 3];
+      s.expenses.push({
+        id: `pg${vez}`,
+        desc: 'Pagamento',
+        kind: 'payment',
+        amount: paga / 100,
+        payer: de,
+        among: [pra],
+        at: 9000 + vez,
+      });
+      const duplas = new Set(antes.map(dupla)),
+        // a migalha que o semMigalha() passa pro maior saldo pode abrir uma linha de até 3 centavos
+        nova = acertoDoApp(s).find((t) => t[2] > 3 && !duplas.has(dupla(t)));
+      assert.equal(nova, undefined, `sala(${semente}), pagamento ${vez + 1}: ${de} pagou ${paga} de ${c} pra ${pra}`);
+    }
+  }
+});
+
+test('a Lia paga R$ 50,00 e segue devendo só pro Fernando, com as outras duplas iguais (#507)', () => {
+  const { gente, gastos } = festa.bailedamada,
+    id = (n) => n.normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
+  const s = {
+    v: 2,
+    name: 'bailedamada',
+    updatedAt: 5000,
+    people: gente.map((n, i) => ({ id: id(n), name: n, at: i + 1 })),
+    expenses: gastos.map((g, i) => ({
+      id: `g${i}`,
+      desc: g['o quê'],
+      amount: +g.valor.replace(',', '.'),
+      payer: id(g.pagou),
+      among: g['divide entre'].split(', ').map(id),
+      at: 10 + i,
+    })),
+    deleted: [],
+  };
+  const pago = { id: 'p1', desc: 'Pagamento', kind: 'payment', amount: 50, payer: 'lia', among: ['fernando'], at: 99 };
+  const esperado = (lia) => [
+    ['mengla', 'fernando', 17443],
+    ['lia', 'fernando', lia],
+    ['klinsmann', 'fernando', 7361],
+    ['klinsmann', 'julia', 3472],
+  ];
+  assert.deepEqual(acertoDoApp(noBanco(s)), esperado(11784));
+  assert.deepEqual(acertoDoApp(noBanco({ ...s, expenses: [...s.expenses, pago] })), esperado(6784));
 });
 
 test('R$ 100,00 entre três: quem pagou fica com o centavo que sobra', () => {

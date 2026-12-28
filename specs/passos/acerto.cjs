@@ -1,5 +1,5 @@
 const fs = require('fs');
-const { Given, When, Then, expect, AGORA, sincroniza } = require('./_mundo.cjs');
+const { Given, When, Then, expect, AGORA, leQr, sincroniza } = require('./_mundo.cjs');
 
 const num = t => Number(t.replace(/[^\d,]/g, '').replace(',', '.'));
 const linhasDoAcerto = p => p.$$eval('#settle .row:not(.paid)', l => l.map(r => {
@@ -95,6 +95,29 @@ Then('o pix copiado é de R$ {num} pro/pra {word}', async ({ mundo }, valor, nom
   await expect.poll(() => mundo.p.evaluate(() => window.__copiado)).toBeTruthy();
   const c = campos(await mundo.p.evaluate(() => window.__copiado));
   expect([c['54'], c['59']]).toEqual([valor.toFixed(2), nome.normalize('NFD').replace(/[^A-Za-z ]/g, '').toUpperCase()]);
+});
+// o QR do cartão, lido como a câmera leria: é o mesmo código do copiar pix, com a chave no campo 26
+Then('o QR do cartão é um pix de R$ {num} pro/pra {word} na chave {string}', async ({ mundo }, valor, nome, chave) => {
+  await expect.poll(async () => {
+    const svg = await mundo.p.locator('#quitaQr svg').evaluate(s => s.outerHTML.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" '));
+    const c = campos(await leQr(mundo.p, 'data:image/svg+xml,' + encodeURIComponent(svg)) || '');
+    return [c['54'], c['59'], campos(c['26'] || '')['01']];
+  }).toEqual([valor.toFixed(2), nome.toUpperCase(), chave]);
+});
+// as chaves se buscam de novo a cada 30s: o relógio anda até lá
+When('o/a {word} troca a chave pix pra {string}', async ({ mundo }, quem, chave) => {
+  mundo.banco.pix(mundo.sala, mundo.pessoa(quem).id, chave);
+  await mundo.p.context().clock.runFor(30000);
+});
+// o dedo no lugar do mouse: a página pergunta pro aparelho com o que se aponta
+Given('que eu tô no celular', async ({ mundo }) => {
+  mundo.aparelho.push(() => {
+    const pergunta = window.matchMedia.bind(window);
+    window.matchMedia = q => pergunta(q.replace('(pointer: fine)', 'not all').replace('(pointer: coarse)', 'all'));
+  });
+});
+Then('o cartão tem copiar pix, mas não tem QR', async ({ mundo }) => {
+  await expect(mundo.p.locator('#overlayBox #quitaPix')).toBeVisible(); await expect(mundo.p.locator('#quitaQr')).toHaveCount(0);
 });
 
 // enviar pergunta antes pra quem é o link: "qualquer um" é o data-link-pra vazio

@@ -321,6 +321,53 @@ test('o mesmo gasto de novo pede confirmação, e com ela entra', async (t) => {
   assert.equal((await w.usa('anotar_gasto', gasto())).valor, 90);
 });
 
+test('quem_anota vira o autor do gasto, e o aviso sai pros outros com uma gravação só no KV', async (t) => {
+  const w = await novo(t);
+  for (const n of [0, 1, 2]) await w.inscreve(`p${n}`, n, undefined, sha256('k7f3q9'));
+  const antes = w.env.KV.gravacoes;
+  const r = await w.usa('anotar_gasto', gasto({ quem_anota: 'joao' }));
+  assert.equal(r.quem_anotou, 'João');
+  assert.deepEqual([w.sala().expenses[0].by, w.sala().expenses[0].byId], ['João', 'p2']);
+  assert.deepEqual([w.avisados(), w.env.KV.gravacoes - antes], [[0, 1], 1]);
+  // sem o nome: entra na conta, sem autor, e não avisa nem grava nada
+  assert.equal((await w.usa('anotar_gasto', gasto({ valor: 30 }))).quem_anotou, undefined);
+  assert.equal(w.sala().expenses[1].byId, undefined);
+  assert.deepEqual([w.avisados(), w.env.KV.gravacoes - antes], [[0, 1], 1]);
+  // nome que não está no evento: nada se grava, como nos outros nomes
+  assert.match((await w.usa('anotar_gasto', gasto({ valor: 40, quem_anota: 'Carla' }))).erro, /"Carla".*Não anotei/);
+  assert.equal(w.sala().expenses.length, 2);
+});
+
+test('o aviso que falha não desfaz o gasto nem vira erro', async (t) => {
+  const w = await novo(t);
+  await w.inscreve('p1', 1, undefined, sha256('k7f3q9'));
+  t.mock.method(console, 'error', () => {});
+  w.env.KV.put = async () => {
+    throw new Error('acabou a cota do dia');
+  };
+  assert.equal((await w.usa('anotar_gasto', gasto({ quem_anota: 'Ana' }))).quem_anotou, 'Ana');
+  assert.equal(w.sala().expenses.length, 1);
+});
+
+test('a resposta da gravação se perdeu: o gasto entra uma vez e o aviso também sai', async (t) => {
+  const w = await novo(t);
+  await w.inscreve('p1', 1, undefined, sha256('k7f3q9'));
+  w.respostaSePerde = true;
+  await w.usa('anotar_gasto', gasto({ quem_anota: 'Ana' }));
+  assert.deepEqual([w.sala().expenses.length, w.avisados()], [1, [1]]);
+});
+
+test('com muita gente inscrita, a chamada inteira fica nos 50 fetch do plano grátis', async (t) => {
+  const w = await novo(t);
+  const gente = Array.from({ length: 60 }, (_, i) => ({ id: `q${i}`, name: `Q${i}`, at: i + 1 }));
+  w.sala().people = gente;
+  for (const [i, p] of gente.entries()) await w.inscreve(p.id, i, undefined, sha256('k7f3q9'));
+  w.pedidos = [];
+  await w.usa('anotar_gasto', gasto({ quem_pagou: 'Q0', quem_anota: 'Q0' }));
+  assert.equal(w.enviados.length, 39);
+  assert.ok(w.pedidos.length + 2 * 4 <= 50, `${w.pedidos.length} fetch, sem contar as outras 4 tentativas`);
+});
+
 test('dois anotando ao mesmo tempo: os dois gastos ficam', async (t) => {
   const w = await novo(t);
   // os dois leem a sala antes de qualquer um gravar: o segundo leva 412 e refaz por cima do primeiro

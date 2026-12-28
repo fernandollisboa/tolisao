@@ -2,7 +2,7 @@ const { Given, When, Then } = require('@cucumber/cucumber');
 const assert = require('node:assert/strict');
 require('./_mundo.cjs');
 // quem grava precisa do banco falso do site, com as regras de verdade
-const { Banco } = require('../../../specs/_banco.cjs');
+const { Banco, sha256 } = require('../../../specs/_banco.cjs');
 
 /** "Ana, Bia e Caio" → ["Ana", "Bia", "Caio"] @param {string} t */
 const nomes = (t) => t.split(/\s*,\s*|\s+e\s+/).filter(Boolean);
@@ -32,6 +32,25 @@ When(
   /^(?:que )?eu (?:peço|pedi) pro Claude anotar (\d+) de "(.+)" que [ao] (\S+) pagou$/,
   function (valor, desc, quem) {
     return anota(this, valor, desc, quem);
+  },
+);
+Given(
+  /^que a (\S+), a (\S+) e o (\S+) ligaram o aviso do evento, nos aparelhos (\d+), (\d+) e (\d+)$/,
+  async function (a, b, c, na, nb, nc) {
+    const sala = sha256(new URL(this.link).searchParams.get('evento')),
+      { people } = this.firebase.arvore.rooms[sala];
+    for (const [nome, n] of [
+      [a, na],
+      [b, nb],
+      [c, nc],
+    ])
+      await this.inscreve(people.find((p) => p.name === nome).id, +n, undefined, sala);
+  },
+);
+When(
+  /^[ao] (\S+) pede pro Claude anotar (\d+) de "(.+)" que [ao] (\S+) pagou$/,
+  function (quem_anota, valor, descricao, quem_pagou) {
+    return claude(this, 'anotar_gasto', { evento: this.link, valor: +valor, descricao, quem_pagou, quem_anota });
   },
 );
 When('eu confirmo que é outro gasto', function () {

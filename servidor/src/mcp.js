@@ -2,8 +2,9 @@
 // Endereço: POST /mcp, sem login. A senha é o link do evento, como no site: quem tem o link lê e anota. A meus_eventos
 // é de todos os eventos de uma vez, só de leitura, com o código pessoal que o app cria (leitura.js).
 //
-// Não guarda nada: lê e grava a sala direto no Firebase, como o app. No KV, só a leitura do código pessoal. Cada chamada gasta 1 leitura e,
-// pra gravar, 1 gravação (até TENTATIVAS vezes, se outro aparelho gravar no meio).
+// Lê e grava a sala direto no Firebase, como o app. No KV, a leitura do código pessoal e, no gasto que diz quem anotou, a
+// marca do aviso no celular (1 gravação, só se tem alguém inscrito: o avisa() do index.js). Cada chamada gasta 1 leitura
+// e, pra gravar, 1 gravação (até TENTATIVAS vezes, se outro aparelho gravar no meio).
 // Pagamento, pix, edição e apagar ficam de fora de propósito: a IA pode errar, e isso se faz no site.
 //
 // Protocolo (Streamable HTTP, sempre resposta em JSON, nunca SSE), nas duas eras da spec no mesmo endereço:
@@ -22,9 +23,14 @@ const SITE = 'https://tolisa.com.br/';
 const MAX_CORPO = 16384; // cem nomes de 30 letras cabem com folga
 const REDE_MS = 8000; // o REDE_MS do app.js: o prazo de cada ida ao banco
 const TENTATIVAS = 5;
+// o plano grátis dá 50 fetch por execução: as TENTATIVAS gastam até 2 cada, o aviso relê a sala com mais 1, e o resto é push
+const MAX_PUSH = 50 - 2 * TENTATIVAS - 1;
 const JA_ANOTADO_MS = 12 * 3600 * 1000; // espelha o JA_ANOTADO_H do app.js
 const LISTA_MAX = 100; // a sala é de estranhos: a resposta não cresce sem limite
 const VALOR_MAX = 1e10; // o .validate do banco: amount < 10 bilhões
+
+/** o aviso no celular, o mesmo do POST /avisa: quem manda é o index.js, que importa este arquivo
+ * @typedef {(b: { sala: string, id: string }, env: any, teto: number) => Promise<unknown>} Avisa */
 
 /** erro que volta pro modelo ler e se corrigir (o isError do MCP); os outros viram uma frase só, sem detalhe */
 class Recado extends Error {}
@@ -180,16 +186,26 @@ async function criarEvento(a, env) {
   throw new Error('não achei um código livre');
 }
 
-async function anotarGasto(a, env) {
+/** @param {any} a @param {any} env @param {Avisa} avisa */
+async function anotarGasto(a, env, avisa) {
   const codigo = codigoDe(a.evento),
     id = await sha(codigo),
     c = centavos(a.valor),
     desc = linha(a.descricao, 'descricao', 60),
     pagou = linha(a.quem_pagou, 'quem_pagou', 30),
-    divide = a.quem_divide === undefined ? null : nomes(a.quem_divide, 'quem_divide');
+    divide = a.quem_divide === undefined ? null : nomes(a.quem_divide, 'quem_divide'),
+    anota = a.quem_anota === undefined ? null : linha(a.quem_anota, 'quem_anota', 30);
   if (a.repetido !== undefined && typeof a.repetido !== 'boolean') throw new Recado('repetido é true ou false.');
   const idGasto = sorteia(8);
-  const responde = (sala, e) => {
+  const responde = async (sala, e) => {
+    // sem saber quem anotou não avisa: a pessoa receberia o aviso do próprio gasto. O gasto já entrou, então aviso que
+    // falha não vira erro: o modelo acharia que não anotou, e anotaria de novo
+    if (e.byId)
+      try {
+        await avisa({ sala: id, id: e.id }, env, MAX_PUSH);
+      } catch (err) {
+        console.error(err);
+      }
     const nome = (x) => sala.people.find((p) => p.id === x)?.name ?? '?',
       base = c / e.among.length;
     return {
@@ -198,6 +214,7 @@ async function anotarGasto(a, env) {
       descricao: e.desc,
       valor: c / 100,
       quem_pagou: nome(e.payer),
+      ...(e.byId ? { quem_anotou: nome(e.byId) } : {}),
       divisao: e.among.map((x) => ({ nome: nome(x), valor: (e.shares?.[x] ?? base) / 100 })),
     };
   };
@@ -208,7 +225,8 @@ async function anotarGasto(a, env) {
     const entrou = sala.expenses.find((e) => e.id === idGasto);
     if (entrou) return responde(sala, entrou);
     // tudo de novo a cada volta: outro aparelho pode ter tirado alguém ou anotado o mesmo gasto
-    const [quemPagou] = acha(sala, [pagou]);
+    const [quemPagou] = acha(sala, [pagou]),
+      autor = anota ? acha(sala, [anota])[0] : null;
     const quem = new Set((divide ? acha(sala, divide) : sala.people).map((p) => p.id)),
       among = sala.people.filter((p) => quem.has(p.id)).map((p) => p.id);
     if (among.length > RACHA_MAX) throw new Recado(`Dá pra dividir entre até ${RACHA_MAX} pessoas: diz quem_divide.`);
@@ -230,6 +248,7 @@ async function anotarGasto(a, env) {
       );
     const partes = partesIguais(c, among, valem.length, quemPagou.id);
     const gasto = { id: idGasto, desc, amount: c / 100, payer: quemPagou.id, among, at: agora };
+    if (autor) Object.assign(gasto, { by: autor.name, byId: autor.id });
     if (partes) gasto.shares = partes;
     const nova = {
       ...sala,
@@ -334,6 +353,13 @@ const FERRAMENTAS = [
           description:
             'Os nomes de quem divide, com quem pagou junto se também entra na conta. Sem isso, divide entre todo mundo do evento',
         },
+        quem_anota: {
+          type: 'string',
+          maxLength: 30,
+          description:
+            'O nome, no evento, da pessoa que está te pedindo pra anotar. Com ele, os outros do gasto recebem o aviso no ' +
+            'celular e a nota diz quem anotou. Se não souber, pergunta uma vez; se ela não disser, anota sem: não avisa ninguém',
+        },
         repetido: {
           type: 'boolean',
           description:
@@ -391,8 +417,9 @@ const LISTA = FERRAMENTAS.map(({ faz: _, ...f }) => f);
 const INSTRUCOES =
   'tô lisa divide gastos entre amigos, em reais, sem cadastro. Cada evento tem um link, e o link é a senha. ' + DADOS;
 
-/** roda uma ferramenta e devolve o resultado do MCP @param {any} f @param {any} args @param {any} env */
-async function chama(f, args, env) {
+/** roda uma ferramenta e devolve o resultado do MCP @param {any} f @param {any} args @param {any} env
+ * @param {Avisa} avisa */
+async function chama(f, args, env, avisa) {
   const diz = (text, isError) => ({ content: [{ type: 'text', text }], isError });
   try {
     const { properties, required } = f.inputSchema;
@@ -408,7 +435,7 @@ async function chama(f, args, env) {
           .filter(Boolean)
           .join(' '),
       );
-    const r = await f.faz(args, env);
+    const r = await f.faz(args, env, avisa);
     return { ...diz(JSON.stringify(r), false), structuredContent: r };
   } catch (err) {
     if (err instanceof Recado) return diz(err.message, true);
@@ -466,8 +493,9 @@ function confere(msg, h) {
     throw new ErroRpc(400, -32020, 'o Mcp-Name não bate com o corpo');
 }
 
-/** responde um pedido; `nova` é a era da 2026-07-28 @param {any} msg @param {boolean} nova @param {any} env */
-async function atende(msg, nova, env) {
+/** responde um pedido; `nova` é a era da 2026-07-28 @param {any} msg @param {boolean} nova @param {any} env
+ * @param {Avisa} avisa */
+async function atende(msg, nova, env, avisa) {
   const p = msg.params || {},
     cache = nova ? { ttlMs: 3600000, cacheScope: 'public' } : {};
   if (msg.method === 'tools/list') return { tools: LISTA, ...cache };
@@ -477,7 +505,7 @@ async function atende(msg, nova, env) {
     const args = p.arguments ?? {};
     if (typeof args !== 'object' || Array.isArray(args))
       throw new ErroRpc(nova ? 400 : 200, -32602, 'arguments tem que ser um objeto');
-    return chama(f, args, env);
+    return chama(f, args, env, avisa);
   }
   if (nova && msg.method === 'server/discover')
     return { supportedVersions: [NOVA, ...ANTIGAS], capabilities: { tools: {} }, instructions: INSTRUCOES, ...cache };
@@ -493,8 +521,8 @@ async function atende(msg, nova, env) {
 }
 
 /** a rota /mcp inteira, com o Origin e o CORS dela @param {Request} req @param {any} env
- * @param {(origem: string) => boolean} origemOk as origens que a API já aceita */
-export async function mcp(req, env, origemOk) {
+ * @param {(origem: string) => boolean} origemOk as origens que a API já aceita @param {Avisa} avisa */
+export async function mcp(req, env, origemOk, avisa) {
   const origem = req.headers.get('Origin');
   if (origem && !origemOk(origem) && !claudeOk(origem)) return new Response(null, { status: 403 });
   const cors = origem
@@ -541,7 +569,7 @@ export async function mcp(req, env, origemOk) {
         supported: [NOVA, ...ANTIGAS],
         requested: cab.slice(0, 40),
       });
-    const r = await atende(msg, nova, env);
+    const r = await atende(msg, nova, env, avisa);
     const result = nova ? { resultType: 'complete', ...r, _meta: { [`${META}serverInfo`]: QUEM_SOU } } : r;
     return responde(200, { jsonrpc: '2.0', id, result });
   } catch (err) {

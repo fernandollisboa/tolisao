@@ -189,9 +189,7 @@ async function avisa(b, env, o, teto = FETCH_POR_VEZ) {
   );
   if (!avisar.size) return json(200, { avisados: 0 }, o);
   // uma listagem só pra sala (o plano grátis conta as listagens), e o teto de fetch por execução
-  const subs = (await lista(env.KV, `sub:${b.sala}:`))
-    .filter((k) => avisar.has(k.name.split(':')[2]))
-    .slice(0, teto);
+  const subs = (await lista(env.KV, `sub:${b.sala}:`)).filter((k) => avisar.has(k.name.split(':')[2])).slice(0, teto);
   if (!subs.length) return json(200, { avisados: 0 }, o);
   const marca = `avisado:${b.sala}:${b.id}`;
   if (await env.KV.get(marca)) return json(200, { avisados: 0, repetido: true }, o);
